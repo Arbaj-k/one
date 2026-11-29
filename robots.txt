@@ -36,4 +36,4 @@ Disallow: /
 User-agent: PerplexityBot
 Allow: /
 
-Sitemap: https://arbaj-k.github.io/one/sitemap.xml
+Sitemap: https://one-7na.pages.dev/sitemap.xml
