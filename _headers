@@ -5,6 +5,7 @@
   X-Frame-Options: DENY
   X-Permitted-Cross-Domain-Policies: none
   Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 /index.html
@@ -15,3 +16,9 @@
 
 /manifest.json
   Cache-Control: no-cache
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
