@@ -17,8 +17,27 @@
 /manifest.json
   Cache-Control: no-cache
 
-https://:project.pages.dev/*
-  X-Robots-Tag: noindex
 
-https://:version.:project.pages.dev/*
-  X-Robots-Tag: noindex
+/*.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/*.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/*.mjs
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/*.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.ico
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.woff2
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
