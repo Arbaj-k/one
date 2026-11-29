@@ -1,0 +1,45 @@
+name: One Pages production health
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: one-pages-health
+  cancel-in-progress: true
+
+jobs:
+  production-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production site availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://one-7na.pages.dev/"
+          HEADERS="$(mktemp)"
+          BODY="$(mktemp)"
+          STATUS="$(curl --silent --show-error --location --max-time 30 --dump-header "$HEADERS" --output "$BODY" --write-out '%{http_code}' "$URL")"
+          echo "HTTP status: $STATUS"
+          test "$STATUS" = "200"
+          grep -qi '^content-type:.*text/html' "$HEADERS"
+          grep -qi '^content-security-policy:' "$HEADERS"
+          grep -qi '^x-content-type-options: nosniff' "$HEADERS"
+          grep -qi '^strict-transport-security:' "$HEADERS"
+          grep -qi '<title>One' "$BODY"
+          grep -q 'id="page-content"' "$BODY"
+          echo "Production HTML and expected security headers are present."
+      - name: Check critical static assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in styles.css app.js service-worker.js manifest.json; do
+            code="$(curl --silent --show-error --location --max-time 20 --output /dev/null --write-out '%{http_code}' "https://one-7na.pages.dev/$path")"
+            echo "$path: HTTP $code"
+            test "$code" = "200"
+          done
