@@ -1124,7 +1124,7 @@ function shareSplitBillWhatsApp(id){
  if(!upiId){
   upiId=String(prompt('Add the payee UPI ID so it is included in the WhatsApp share (example: name@upi)')||'').trim();
   if(!upiId)return;
-  if(!/^[\\w.\\-]{2,256}@[A-Za-z]{2,64}$/.test(upiId)){toast('Enter a valid UPI ID');return}
+  if(!/^[\w.\-]{2,256}@[A-Za-z]{2,64}$/.test(upiId)){toast('Enter a valid UPI ID');return}
   bill.upiId=upiId;persist();
  }
  if(!/^[\\w.\\-]{2,256}@[A-Za-z]{2,64}$/.test(upiId)){toast('This bill has an invalid UPI ID. Edit it and try again.');return}
@@ -1716,22 +1716,22 @@ function aiRankDocumentChunks(chunks,question){
 function aiDocumentExtractedText(doc){
  const candidates=[doc?.extractedJson?.extracted_text,doc?.extractedText,doc?.ocrText,doc?.summary]
   .map(value=>String(value||'').trim())
-  .filter(value=>value&&!/^\\[(?:text extraction is processing|no readable text|no selectable text|text extraction could not finish)/i.test(value));
- const substantive=candidates.filter(value=>value.replace(/\\[Page \\d+\\]|\\[(?:OCR|No selectable text detected on this page\\.)\\]/gi,'').replace(/\\s/g,'').length>=12);
+  .filter(value=>value&&!/^\[(?:text extraction is processing|no readable text|no selectable text|text extraction could not finish)/i.test(value));
+ const substantive=candidates.filter(value=>value.replace(/\[Page \d+\]|\[(?:OCR|No selectable text detected on this page\.)\]/gi,'').replace(/\s/g,'').length>=12);
  if(substantive.length)return substantive.sort((a,b)=>b.length-a.length)[0];
  return candidates[0]||'';
 }
 function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
  const intent=aiQueryIntent(question),maxDocs=limits.maxDocs??6,maxChunks=limits.maxChunks??24,maxChars=limits.maxChars??30000;
  const rawQuestion=String(question||'');
- const mealMenuQuestion=/\\b(?:mess|menu|meal|breakfast|lunch|dinner|refreshment|snack|hostel|canteen|food)\\b|\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|(?:मेस|भोजन|नाश्ता|दोपहर का खाना|रात का खाना)/iu.test(rawQuestion);
- const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\\b|\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b|(?:इस|उस|इसमें|उसमें|दस्तावेज़|दस्तावेज|तस्वीर|फोटो|पीडीएफ|सेव|अपलोड|मेस|भोजन|नाश्ता)/iu.test(rawQuestion);
+ const mealMenuQuestion=/\b(?:mess|menu|meal|breakfast|lunch|dinner|refreshment|snack|hostel|canteen|food)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:मेस|भोजन|नाश्ता|दोपहर का खाना|रात का खाना)/iu.test(rawQuestion);
+ const documentQuestion=/\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:इस|उस|इसमें|उसमें|दस्तावेज़|दस्तावेज|तस्वीर|फोटो|पीडीएफ|सेव|अपलोड|मेस|भोजन|नाश्ता)/iu.test(rawQuestion);
  const documentList=(documents||[]).filter(doc=>doc&&doc.id&&(!targetDocId||doc.id===targetDocId));
  const candidates=documentList.map(doc=>{
   const savedText=aiDocumentExtractedText(doc);
   const structuredFallback=doc.extractedJson?.structured_data&&typeof doc.extractedJson.structured_data==='object'?JSON.stringify(doc.extractedJson.structured_data):'';
   const searchableText=savedText||structuredFallback;
-  const cachedChunks=Array.isArray(doc.chunks)?doc.chunks.filter(chunk=>String(chunk?.text||'').trim()&&!/^\\[(?:no readable text|no selectable text|text extraction is processing|text extraction could not finish)/i.test(String(chunk.text).trim())):[];
+  const cachedChunks=Array.isArray(doc.chunks)?doc.chunks.filter(chunk=>String(chunk?.text||'').trim()&&!/^\[(?:no readable text|no selectable text|text extraction is processing|text extraction could not finish)/i.test(String(chunk.text).trim())):[];
   const cachedText=cachedChunks.map(chunk=>String(chunk.text||'')).join(' ');
   // Rebuild from canonical OCR text whenever cached chunks are absent, stale,
   // or materially shorter than the persisted extraction.
@@ -2284,7 +2284,7 @@ function resolveAskDocumentId(question,targetDocId){
  if(previousFileReply){
   if(previousFileReply.documentId&&docs.some(doc=>doc.id===previousFileReply.documentId))return previousFileReply.documentId;
   for(const source of previousFileReply.sources||[]){
-   const label=String(source||'').replace(/^(?:File: |Document JSON: )/i,'').replace(/\\s+·\\s+(?:Page\\s+\\d+|original file).*$/i,'').replace(/\\s+[-–—]\\s+original file.*$/i,'').trim();
+   const label=String(source||'').replace(/^(?:File: |Document JSON: )/i,'').replace(/\s+·\s+(?:Page\s+\d+|original file).*$/i,'').replace(/\s+[-–—]\s+original file.*$/i,'').trim();
    const matched=docs.find(doc=>[doc.name,doc.originalName].some(name=>String(name||'').trim()===label));
    if(matched)return matched.id;
   }
@@ -3004,7 +3004,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   }
   if(deterministicReminderRequest&&!pendingAction){
    const parsed=window.OneCommands?.parseCommand?.(query)||{};
-   let title=query.replace(/^\\s*(?:(?:please|kindly)\\s+)?remind\\s+me\\s+(?:(?:to|for)\\s+)?/i,'')
+   let title=query.replace(/^\s*(?:(?:please|kindly)\s+)?remind\s+me\s+(?:(?:to|for)\s+)?/i,'')
     .replace(/\b(?:today|tomorrow|kal|aaj|parso|parson|at|around|by|am|pm|baje|daily|every day|weekly|every week|monthly|every month|on|about|my)\b/ig,' ')
     .replace(/\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/ig,' ')
     .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)?\b/ig,' ')
