@@ -1739,7 +1739,7 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
   const ranked=aiRankDocumentChunks(sourceChunks,question),matching=ranked.filter(chunk=>chunk.score>0);
   // Meal menus and explicit document questions need the complete saved extract:
   // a Monday query must not lose Monday's row because OCR wording scored poorly.
-  if((targetDocId||documentQuestion)&&(mealMenuQuestion||!matching.length)){
+  if(targetDocId||(mealMenuQuestion&&matching.length)){
    const complete=sourceChunks.map((item,index)=>({...item,index,score:Math.max(0.01,aiChunkIntentScore(item,intent))}))
     .filter(item=>String(item.text||'').trim()).slice(0,Math.min(maxChunks,32));
    if(complete.length)return {doc,matching:complete,docScore:targetDocId?100:10};
