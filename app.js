@@ -852,7 +852,7 @@ function overview(){
   <section class="today-greeting"><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1><p>Make today count.</p></section>
   <section class="today-ask" aria-label="Ask One">
    <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask One or log ₹…" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
-   <div class="today-ask-chips"><button type="button" data-question="Summarize today's priorities">Today’s priorities</button><button type="button" data-question="Log an expense">Log an expense</button></div>
+   <div class="today-ask-chips"><button type="button" data-question="Summarize today's priorities">Today’s priorities</button><button type="button" data-question="Log ₹240 metro">Log ₹240 metro</button></div>
   </section>
   <section class="today-quick-grid" aria-label="Quick capture">
    <button type="button" data-action="new-task"><span class="today-quick-icon">＋</span><b>Add task</b></button>
@@ -868,7 +868,7 @@ function overview(){
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
   <section class="today-card today-up-next home-coming-up">
-   <header><h2>Up next</h2><span>${open.length} open</span></header>
+   <header><h2>Up next</h2><span>${due.length+overdue.length} due</span></header>
    ${overdue.map(t=>'<article class="today-task-row is-overdue"><span class="today-task-alert">!</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>Overdue · '+dateFmt(t.due)+'</small></span></article>').join('')}
    ${tasksMarkup}
    <button type="button" class="today-view-all" data-page="tasks">View all tasks →</button>
