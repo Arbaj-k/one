@@ -22,7 +22,6 @@ assert.equal(parsed.documents[0].id,'d1');
 
 assert.throws(()=>context.parseBackupPayload({app:'Student Brain',data:{notes:[],tasks:'not-an-array'}}),/damaged \(tasks\)/);
 assert.throws(()=>context.parseBackupPayload({notes:[],tasks:[],expenses:[null]}),/invalid expenses record/);
-assert.throws(()=>context.sanitizeBackupValue({deep:{nested:{value:1}}},0),()=>false); // depth is validated by a dedicated deep chain below
 let deep={};let cursor=deep;for(let i=0;i<27;i++){cursor.next={};cursor=cursor.next}
 assert.throws(()=>context.sanitizeBackupValue(deep),/nesting is too deep/);
 assert.throws(()=>context.sanitizeBackupValue({huge:'x'.repeat(2*1024*1024+1)}),/field is too large/);
