@@ -1,0 +1,8 @@
+{
+  "name": "one-cloudflare-api-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../../tests/cloudflare-one-api-edge.test.mjs"
+  }
+}
