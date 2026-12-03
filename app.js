@@ -3274,11 +3274,32 @@ function action(name,id,extra){
  if(oneMutationActions.has(name))setTimeout(()=>{if((oneActionLocks.get(lockKey)||0)<=Date.now())oneActionLocks.delete(lockKey)},950);
  return result}
 function confirmDelete(key,id){const item=data[key].find(x=>x.id===id);if(!item)return;if(confirm(`Delete "${item.title||item.name||item.description}"? This cannot be undone.`)){data[key]=data[key].filter(x=>x.id!==id);persist();render();toast('Deleted')}}
-function exportData(){try{const payload={app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:migrateData(data)},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='student-brain-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup downloaded')}catch(err){console.warn("Operation failed; diagnostic details redacted.");toast('Could not create backup. Check browser storage and try again.')}}
+async function exportData(){
+ try{
+  const workspace=migrateData(data),attachments=[],maxAttachmentBytes=30*1024*1024;let totalBytes=0;
+  for(const record of workspace.documents||[]){
+   if(!record?.id)continue;
+   let stored=await getOriginalDocument(record.id),blob=stored?.blob||null;
+   if(!blob&&record.storagePath&&cloudReady&&cloudUser?.id&&cloudClient&&navigator.onLine){
+    const {data:cloudBlob,error}=await cloudClient.storage.from('one-user-documents').download(record.storagePath);
+    if(error)throw new Error('Could not retrieve original file "'+(record.originalName||record.name||record.id)+'": '+error.message);
+    blob=cloudBlob;
+   }
+   if(!blob)throw new Error('Original file missing for "'+(record.originalName||record.name||record.id)+'". Backup cancelled so it is not marked complete.');
+   if(blob.size>12*1024*1024)throw new Error('Original file exceeds the 12 MB per-file limit: '+(record.originalName||record.name||record.id));
+   totalBytes+=blob.size;if(totalBytes>maxAttachmentBytes)throw new Error('Original files exceed the 30 MB total backup limit. Export fewer documents at a time.');
+   attachments.push({id:String(record.id),name:String(record.originalName||record.name||stored?.name||'document').slice(0,255),type:String(record.mimeType||blob.type||stored?.type||'application/octet-stream'),size:blob.size,base64:await fileToBase64(blob)});
+  }
+  const payload={app:'Student Brain',backupVersion:2,exportedAt:new Date().toISOString(),data:workspace,attachments};
+  const serialized=JSON.stringify(payload);if(serialized.length>50*1024*1024)throw new Error('Backup exceeds the 50 MB export limit.');
+  const blob=new Blob([serialized],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='student-brain-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  toast('Complete backup downloaded · '+attachments.length+' original files included');
+ }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Could not create backup. Check browser storage and try again.')}
+}
 function sanitizeBackupValue(value,depth=0){
  if(depth>24)throw Error('Backup nesting is too deep.');
  if(value===null||typeof value==='boolean'||typeof value==='number')return value;
- if(typeof value==='string'){if(value.length>2*1024*1024)throw Error('A backup field is too large.');return value}
+ if(typeof value==='string'){if(value.length>18*1024*1024)throw Error('A backup field is too large.');return value}
  if(Array.isArray(value)){if(value.length>50000)throw Error('Backup contains too many records.');return value.map(item=>sanitizeBackupValue(item,depth+1))}
  if(typeof value==='object'){
   const out=Object.create(null);
@@ -3299,29 +3320,63 @@ function parseBackupPayload(parsed){
   if(key==='deletedCloudDocuments'&&Array.isArray(payload[key])&&payload[key].some(record=>typeof record.storagePath!=='string'||!record.storagePath||typeof record.ownerId!=='string'||!record.ownerId||typeof record.documentId!=='string'||!record.documentId||!Number.isFinite(Number(record.deletedAt))))throw Error('Backup contains an invalid cloud document deletion record.');
  }
  if(payload.aiPrivacy!==undefined&&(!payload.aiPrivacy||typeof payload.aiPrivacy!=='object'||Array.isArray(payload.aiPrivacy)||Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')))throw Error('Backup AI privacy settings are invalid.');
- return migrateData(payload);
+ const attachments=clean?.app==='Student Brain'&&Array.isArray(clean.attachments)?clean.attachments:[];
+ if(clean?.attachments!==undefined&&!Array.isArray(clean.attachments))throw Error('Backup attachments are invalid.');
+ const docIds=new Set((payload.documents||[]).map(item=>String(item.id||'')));
+ let attachmentBytes=0;const seen=new Set();
+ for(const item of attachments){
+  if(!item||typeof item!=='object'||typeof item.id!=='string'||!item.id||!docIds.has(item.id)||seen.has(item.id))throw Error('Backup contains an invalid or duplicate original-file reference.');
+  if(typeof item.name!=='string'||typeof item.type!=='string'||typeof item.base64!=='string'||!Number.isInteger(item.size)||item.size<1||item.size>12*1024*1024)throw Error('Backup contains invalid original-file metadata.');
+  if(!/^[A-Za-z0-9+/]*={0,2}$/.test(item.base64)||item.base64.length%4!==0||Math.floor(item.base64.length*3/4)-(item.base64.endsWith('==')?2:item.base64.endsWith('=')?1:0)!==item.size)throw Error('Backup original-file data is damaged.');
+  attachmentBytes+=item.size;if(attachmentBytes>30*1024*1024)throw Error('Original files exceed the 30 MB restore limit.');
+  seen.add(item.id);
+ }
+ if((payload.documents||[]).length!==attachments.length)throw Error('Backup is missing one or more original document files. No data has changed.');
+ const restored=migrateData(payload);restored._backupAttachments=attachments;return restored;
 }
 function updateRestorePreview(){
  const file=document.querySelector('#restore-file')?.files?.[0],preview=document.querySelector('#restore-preview');if(!preview)return;
  if(!file){preview.textContent='No backup selected. Current workspace data will remain unchanged until you confirm.';return}
- if(file.size>20*1024*1024){preview.textContent='File exceeds the 20 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
+ if(file.size>50*1024*1024){preview.textContent='File exceeds the 50 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
  const reader=new FileReader();
  reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
  reader.onerror=()=>{preview.textContent='Could not read this file. Select it again.'};reader.readAsText(file);
 }
-function restoreData(){
+async function restoreData(){
  const restoreStorageKey=workspaceStorageKey();
  const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}
- if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
+ if(f.size>50*1024*1024){toast('Backup too large (50 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
  const reader=new FileReader();
- reader.onload=()=>{try{
-  const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed);
+ reader.onload=async()=>{try{
+  const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed),attachments=next._backupAttachments||[];delete next._backupAttachments;
   const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
   if(restoreStorageKey!==workspaceStorageKey()){toast('Account changed while reading the backup. Select the file again in the correct account.');return}
-  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
+  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' with '+attachments.length+' original files and replace current workspace data? A recovery snapshot will be saved first.'))return;
   if(restoreStorageKey!==workspaceStorageKey()){toast('Account changed. Backup was not restored.');return}
-  localStorage.setItem(restoreStorageKey+'-pre-restore',JSON.stringify(migrateData(data)));data=next;persist();page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
- }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file')}};
+  const decoded=[];
+  for(const item of attachments){
+   const raw=atob(item.base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   const blob=new Blob([bytes],{type:item.type||'application/octet-stream'});
+   if(blob.size!==item.size)throw new Error('Original file failed integrity validation: '+item.name);
+   decoded.push({item,blob});
+  }
+  localStorage.setItem(restoreStorageKey+'-pre-restore',JSON.stringify(migrateData(data)));
+  for(const entry of decoded){
+   const file=typeof File==='function'?new File([entry.blob],entry.item.name,{type:entry.item.type,lastModified:Date.now()}):Object.assign(entry.blob,{name:entry.item.name});
+   await saveOriginalDocument(entry.item.id,file);
+  }
+  if(restoreStorageKey!==workspaceStorageKey()){toast('Workspace changed during restore. Current workspace was not replaced.');return}
+  for(const record of next.documents||[]){
+   delete record.storagePath;delete record.cloudUploadStatus;delete record.cloudUploadedAt;delete record.cloudMetadataSyncedAt;
+   record.cloudUploadStatus='pending';
+  }
+  data=next;persist();page='overview';render();
+  if(cloudReady&&cloudUser?.id&&navigator.onLine){
+   for(const record of data.documents||[]){const original=await getOriginalDocument(record.id);if(original?.blob)try{await syncOriginalDocumentToCloud(record,original.blob)}catch(error){record.cloudUploadStatus='pending';record.cloudUploadError=String(error.message||'Cloud upload pending').slice(0,240)}}
+   persist();
+  }
+  toast('Backup restored · '+attachments.length+' original files restored. Previous workspace snapshot retained.');
+ }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file. Current workspace was not replaced.') }};
  reader.onerror=()=>toast('Could not read backup file. Try selecting it again.');reader.readAsText(f);
 }
 function clearData(){if(confirm('Delete all Student Brain data saved in this browser? Export first if you need a backup.')){data=starter();persist();render();toast('Local data cleared')}}
