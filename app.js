@@ -3199,7 +3199,41 @@ function action(name,id,extra){
  return result}
 function confirmDelete(key,id){const item=data[key].find(x=>x.id===id);if(!item)return;if(confirm(`Delete "${item.title||item.name||item.description}"? This cannot be undone.`)){data[key]=data[key].filter(x=>x.id!==id);persist();render();toast('Deleted')}}
 function restoreData(){const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result);if(!parsed||!Array.isArray(parsed.notes)||!Array.isArray(parsed.tasks))throw Error('Invalid backup');if(!confirm('Restore this backup and replace current workspace data?'))return;data={...starter(),...parsed};persist();page='overview';render();toast('Backup restored')}catch(e){toast('Invalid Student Brain backup file')}};reader.readAsText(f)}
-function exportData(){try{const payload={app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:migrateData(data)},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='student-brain-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup downloaded')}catch(err){console.warn("Operation failed; diagnostic details redacted.");toast('Could not create backup. Check browser storage and try again.')}}
+async function blobToBackupBase64(blob){
+ const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';
+ for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+ return btoa(binary);
+}
+function backupBase64ToBlob(base64,type){
+ if(typeof base64!=='string'||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))throw Error('Backup contains an invalid attachment encoding.');
+ const binary=atob(base64),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:type||'application/octet-stream'});
+}
+async function backupBlobSha256(blob){
+ if(!crypto?.subtle)throw Error('Secure file integrity checks are unavailable in this browser.');
+ const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function exportData(){
+ try{
+  const docs=Array.isArray(data.documents)?data.documents:[],attachments=[];let totalBytes=0;
+  for(const doc of docs){
+   if(!doc?.fileStored)continue;
+   const saved=await getOriginalDocument(doc.id),blob=saved?.blob;
+   if(!blob)throw Error('Original attachment is missing from this browser: '+(doc.name||doc.originalName||doc.id)+'. Backup was not created.');
+   if(blob.size>12*1024*1024)throw Error('An attachment exceeds the 12 MB per-file backup limit.');
+   totalBytes+=blob.size;if(totalBytes>32*1024*1024)throw Error('Attachments exceed the 32 MB total backup limit. Export fewer documents at a time.');
+   attachments.push({id:doc.id,name:saved.name||doc.originalName||doc.name||'document',type:saved.type||doc.mimeType||'',size:blob.size,sha256:await backupBlobSha256(blob),base64:await blobToBackupBase64(blob)});
+  }
+  const payload={app:'Student Brain',backupVersion:2,exportedAt:new Date().toISOString(),data:migrateData(data),attachments};
+  const serialized=JSON.stringify(payload,null,2);
+  if(serialized.length>48*1024*1024)throw Error('Backup exceeds the 48 MB file limit. Export fewer documents at a time.');
+  const blob=new Blob([serialized],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='student-brain-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Backup downloaded · '+attachments.length+' original attachment(s) included');
+ }catch(err){console.warn('Backup export failed; diagnostic details redacted.');toast(err.message||'Could not create backup. Check browser storage and try again.')}
+}
 function sanitizeBackupValue(value,depth=0){
  if(depth>24)throw Error('Backup nesting is too deep.');
  if(value===null||typeof value==='boolean'||typeof value==='number')return value;
