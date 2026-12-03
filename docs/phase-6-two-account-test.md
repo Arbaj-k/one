@@ -21,14 +21,14 @@ node tests/two-account-live-isolation.mjs
 
 The script checks:
 - both tokens resolve to distinct Auth users;
-- `user_workspaces` and `user_documents` queries are filtered in both directions;
+- `user_workspaces`, `user_documents`, `ai_chat_messages`, `tasks`, `notes`, `projects`, `expenses`, `student_brain_note_embeddings`, `profiles`, and `user_profiles` owner-scoped queries are filtered in both directions;
 - A cannot insert document metadata with B's owner ID;
 - A can upload one disposable PNG-signature object to its own private staging folder;
 - B cannot retrieve that object;
 - the disposable object is deleted by A in a `finally` block.
 
 A successful run prints one PASS line per check and exits non-zero on any failed assertion.
-It does not create, update, or delete a workspace or document belonging to either account.
+It does not create, update, or delete a workspace or document belonging to either account. Mutation testing is currently performed against a disposable `user_documents` row and a private Storage object.
 The staging object is the only temporary write; if cleanup itself fails, the exact object
 path is printed in the assertion error for manual removal.
 
