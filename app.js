@@ -3518,7 +3518,7 @@ async function checkTaskReminders(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>checkTaskReminders());
 else checkTaskReminders();
 setInterval(checkTaskReminders,60000);window.addEventListener('focus',checkTaskReminders);
-window.addEventListener('online',()=>{if(cloudReady&&cloudUser){if(cloudRetryTimer)clearTimeout(cloudRetryTimer);cloudRetryDelay=1500;queueCloudSave().then(()=>refreshCloudWorkspace(cloudUser?.id)).catch(error=>console.warn("Operation failed; diagnostic details redacted."))}});
+// Reconnect recovery is handled by the refresh-first listener registered near initCloud().
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&cloudReady&&cloudUser&&cloudMode!=='synced')queueCloudSave()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTaskReminders()});
 
 function speakVoiceConfirmation(message){if(typeof window.isStudentBrainVoiceRepliesOn!=='function'||!window.isStudentBrainVoiceRepliesOn()||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='en-IN';window.speechSynthesis.speak(u)}
