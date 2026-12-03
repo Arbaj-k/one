@@ -3233,7 +3233,7 @@ function updateRestorePreview(){
 }
 function restoreData(){
  const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}
- if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
+ if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
  const reader=new FileReader();
  reader.onload=()=>{
   try{
