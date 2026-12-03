@@ -201,28 +201,39 @@ async function syncCloudDocumentMetadata(record){
 }
 async function syncPendingDocumentFiles(){
  if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
- for(const record of (data.documents||[])){
+ const ownerId=cloudUser.id,records=[...(data.documents||[])];
+ for(const record of records){
+  if(ownerId!==cloudUser?.id||!cloudReady)return;
   if(!record?.id||record.cloudUploadStatus==='uploading')continue;
   if(record.storagePath){
    const localVersion=Number(record.updated||record.ocrCompletedAt||record.jsonConvertedAt||record.createdAt||record.created||0);
    if(record.cloudMetadataSyncStatus!=='synced'||Number(record.cloudMetadataSyncedAt||0)<localVersion){
     await syncCloudDocumentMetadata(record);
    }
+   if(ownerId!==cloudUser?.id||!cloudReady)return;
    continue;
   }
   let stored;try{stored=await getOriginalDocument(record.id)}catch(_){}
+  if(ownerId!==cloudUser?.id||!cloudReady)return;
   if(!stored?.blob)continue;
   record.cloudUploadStatus='uploading';
   try{await syncOriginalDocumentToCloud(record,stored.blob)}
-  catch(error){record.cloudUploadStatus='pending';record.cloudUploadError=String(error.message||'Cloud upload failed').slice(0,300);console.warn('Document cloud sync failed; details redacted.')}
+  catch(error){
+   if(ownerId!==cloudUser?.id||!cloudReady)return;
+   record.cloudUploadStatus='pending';record.cloudUploadError=String(error.message||'Cloud upload failed').slice(0,300);console.warn('Document cloud sync failed; details redacted.');
+  }
  }
 }
 async function syncPendingDocumentDeletes(){
  if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
- for(const item of (Array.isArray(data.deletedCloudDocuments)?data.deletedCloudDocuments:[])){
-  if(!item?.storagePath||item.ownerId!==cloudUser.id)continue;
+ const ownerId=cloudUser.id,items=[...(Array.isArray(data.deletedCloudDocuments)?data.deletedCloudDocuments:[])];
+ for(const item of items){
+  if(ownerId!==cloudUser?.id||!cloudReady)return;
+  if(!item?.storagePath||item.ownerId!==ownerId)continue;
   const {error:storageError}=await cloudClient.storage.from('one-user-documents').remove([item.storagePath]);if(storageError)throw storageError;
-  const {error:metadataError}=await cloudClient.from('user_documents').delete().eq('user_id',cloudUser.id).eq('storage_path',item.storagePath);if(metadataError)throw metadataError;
+  if(ownerId!==cloudUser?.id||!cloudReady)return;
+  const {error:metadataError}=await cloudClient.from('user_documents').delete().eq('user_id',ownerId).eq('storage_path',item.storagePath);if(metadataError)throw metadataError;
+  if(ownerId!==cloudUser?.id||!cloudReady)return;
   data.deletedCloudDocuments=data.deletedCloudDocuments.filter(entry=>entry.storagePath!==item.storagePath);persist();
  }
 }
@@ -235,9 +246,9 @@ async function fileToBase64(blob){
 
 const WORKSPACE_STORE_KEY='latest';
 let workspaceWriteQueue=Promise.resolve();
-function saveWorkspaceSnapshot(snapshot){
+function saveWorkspaceSnapshot(snapshot,storageKey=workspaceStorageKey()){
  const safeCopy=JSON.parse(JSON.stringify(migrateData(snapshot)));
- const snapshotKey=workspaceIndexedDBKey();
+ const snapshotKey='workspace:'+storageKey;
  workspaceWriteQueue=workspaceWriteQueue.catch(()=>{}).then(async()=>{
   const db=await openAIFileDB();
   return new Promise((resolve,reject)=>{
@@ -250,25 +261,28 @@ function saveWorkspaceSnapshot(snapshot){
  });
  return workspaceWriteQueue;
 }
-async function readWorkspaceSnapshot(){
+async function readWorkspaceSnapshot(storageKey=workspaceStorageKey()){
+ const snapshotKey='workspace:'+storageKey;
  const db=await openAIFileDB();
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction('workspace','readonly'),req=tx.objectStore('workspace').get(workspaceIndexedDBKey());
+  const tx=db.transaction('workspace','readonly'),req=tx.objectStore('workspace').get(snapshotKey);
   req.onsuccess=()=>{db.close();resolve(req.result||null)};
   req.onerror=()=>{const err=req.error||new Error('IndexedDB read failed');db.close();reject(err)};
  });
 }
 async function migrateWorkspaceToIndexedDB(){
+ const storageKey=workspaceStorageKey();
  try{
-  const saved=await readWorkspaceSnapshot();
-  const current=JSON.parse(localStorage.getItem(workspaceStorageKey())||'{}');
+  const saved=await readWorkspaceSnapshot(storageKey);
+  const migrationMarker=storageKey+'-idb-migrated-at';
+  const current=JSON.parse(localStorage.getItem(storageKey)||'{}');
   const currentData=migrateData(current);
-  // Only seed/migrate if the IndexedDB copy is absent or older. Never overwrite
-  // a newer durable copy with stale localStorage content.
-  if(!saved||Number(saved.savedAt||0)<Number(localStorage.getItem(workspaceStorageKey()+'-idb-migrated-at')||0)){
-   await saveWorkspaceSnapshot(currentData);
+  // Keep every asynchronous IndexedDB operation pinned to the account whose
+  // workspace was selected when this migration began.
+  if(!saved||Number(saved.savedAt||0)<Number(localStorage.getItem(migrationMarker)||0)){
+   await saveWorkspaceSnapshot(currentData,storageKey);
   }
-  localStorage.setItem(workspaceStorageKey()+'-idb-migrated-at',String(Date.now()));
+  localStorage.setItem(migrationMarker,String(Date.now()));
   window.studentBrainStorageHealth={state:'ready',message:'IndexedDB safety copy active'};
  }catch(err){
   console.warn("Operation failed; diagnostic details redacted.");
