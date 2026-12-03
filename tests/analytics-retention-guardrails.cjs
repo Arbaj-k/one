@@ -21,7 +21,7 @@ assert.doesNotMatch(executableSql, /delete\s+from\s+(?!public\.one_analytics_eve
 assert.doesNotMatch(executableSql, /cron\.schedule\([^)]*\* \* \* \* \*/is, 'Job must not run every minute');
 assert.match(sql, /select cron\.schedule[\s\S]*?commit;/i, 'Schedule must be committed transactionally');
 
-for (const phrase of ['90 days', 'does not delete rows during migration', '10,000', '03:17 UTC', 'production approval', 'rollback']) {
+for (const phrase of ['90 days', 'does not delete rows during migration', '10,000', '03:17 UTC', 'explicit owner approval', 'rollback']) {
   assert.ok(docs.toLowerCase().includes(phrase.toLowerCase()), 'Retention documentation must include: ' + phrase);
 }
 console.log('Phase 7.4 analytics retention guardrails passed.');
