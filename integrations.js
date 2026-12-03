@@ -11,6 +11,23 @@
     {id:'whatsapp',name:'WhatsApp',desc:'Share reminders and updates through the official WhatsApp Business Platform.',scope:'Explicit message and recipient approval',status:'Business API setup required'}
   ];
   function page() {
+    if(!window.__oneGoogleStatusRefresh){
+      window.__oneGoogleStatusRefresh=true;
+      window.setTimeout(async()=>{
+        try{
+          const client=window.getOneSupabaseClient?.(),sessionResult=await client?.auth.getSession();
+          const session=sessionResult?.data?.session;
+          if(!session)return;
+          const {data,error}=await client.functions.invoke('google-oauth',{body:{action:'status'}});
+          if(error||!Array.isArray(data?.connections))return;
+          const connected=new Set(data.connections.map(x=>x.provider));
+          document.querySelectorAll('[data-google-connect]').forEach(button=>{
+            const card=button.closest('.integration-card'),status=card?.querySelector('.integration-status');
+            if(connected.has(button.dataset.googleConnect)){if(status)status.textContent='Connected';button.textContent='Reconnect Google';}
+          });
+        }catch(_){}
+      },400);
+    }
     return `<section class="integrations-page">
       <header class="integrations-hero"><div><div class="eyebrow">CONNECTED WORKSPACE</div><h1>Integrations</h1><p>Connect the tools you already use. Every connection stays optional and requires your permission.</p></div><span class="integration-count">6 integrations</span></header>
       <section class="integration-grid" aria-label="Available integrations">${providers.map(p=>`<article class="integration-card"><div class="integration-card-top"><span class="integration-icon" aria-hidden="true">${({calendar:'▦',gmail:'✉',drive:'▣',onedrive:'☁',upi:'₹',whatsapp:'◉'})[p.id]}</span><span class="integration-status">${esc(p.status)}</span></div><h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><small>Permission: ${esc(p.scope)}</small><button class="btn integration-connect" type="button" data-integration-info="${p.id}" ${['calendar','gmail','drive'].includes(p.id) ? 'data-google-connect="'+({calendar:'google_calendar',gmail:'gmail',drive:'google_drive'}[p.id])+'"' : (p.id==='upi'?'':'disabled')}>${['calendar','gmail','drive'].includes(p.id)?'Connect Google':(p.id==='upi'?'View import options':'Setup required')}</button></article>`).join('')}</section>
@@ -79,5 +96,10 @@
     if(e.target.closest('[data-integration-template]')){const blob=new Blob(['date,description,amount,type,category\n2026-12-01,Example transaction,250,debit,Food\n'],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='one-bank-statement-template.csv';a.click();URL.revokeObjectURL(url);return;}
     if(e.target.closest('[data-bank-import]')){const selected=[...document.querySelectorAll('[data-bank-row]:checked')].map(x=>preview[Number(x.dataset.bankRow)]).filter(Boolean);if(!selected.length){window.toast?.('Select at least one transaction.');return;}window.dispatchEvent(new CustomEvent('one:bank-import',{detail:{rows:selected}}));}
   });
+  const oauthResult=new URLSearchParams(location.search).get('google_oauth');
+  if(oauthResult){
+    window.setTimeout(()=>window.toast?.(oauthResult==='connected'?'Google service connected successfully.':('Google connection status: '+oauthResult.replaceAll('_',' '))),500);
+    const clean=new URL(location.href);clean.searchParams.delete('google_oauth');history.replaceState({},'',clean.pathname+clean.hash);
+  }
   window.OneIntegrations={page,parseStatement};
 })();
