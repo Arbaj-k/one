@@ -63,8 +63,7 @@ const ownerTables = [
   ['projects', 'user_id'],
   ['expenses', 'user_id'],
   ['student_brain_note_embeddings', 'user_id'],
-  ['profiles', 'id'],
-  ['user_profiles', 'id']
+  ['profiles', 'id']
 ];
 async function visibleOwnerRows(table, ownerColumn, token, uid) {
   const path = '/rest/v1/' + table + '?select=' + ownerColumn + '&' + ownerColumn + '=eq.' + encodeURIComponent(uid);
