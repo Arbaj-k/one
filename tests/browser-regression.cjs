@@ -140,6 +140,44 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')));
   assert.ok(saved.notes.some(n=>n.title==='Browser regression knowledge'&&n.content.includes('reliable browser')),'Knowledge note must persist across reload.');
 
+  // Restore reliability: successful restore keeps a pre-restore recovery snapshot.
+  await page.evaluate(()=>{history.pushState({sbPage:'backup'},'',location.href);window.dispatchEvent(new PopStateEvent('popstate',{state:{sbPage:'backup'}}));});
+  await page.locator('#restore-file').waitFor();
+  const makeBackup=(title)=>JSON.stringify({app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:{notes:[{id:'restore-fixture',title,content:'Restore reliability fixture.'}],tasks:[]}});
+  await page.locator('#restore-file').setInputFiles({name:'restore-success.json',mimeType:'application/json',buffer:Buffer.from(makeBackup('Restored workspace fixture'))});
+  await page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-action="restore-data"]').click();
+  await page.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').notes?.some(n=>n.title==='Restored workspace fixture')}catch{return false}},null,{timeout:10000});
+  let restoreState=await page.evaluate(()=>{
+    const key='student-brain-data-v1-guest';
+    return {current:JSON.parse(localStorage.getItem(key)||'{}'),snapshot:JSON.parse(localStorage.getItem(key+'-pre-restore')||'{}')};
+  });
+  assert.ok(restoreState.current.notes.some(n=>n.title==='Restored workspace fixture'),'Successful restore must commit the selected backup.');
+  assert.ok(restoreState.snapshot.notes.some(n=>n.title==='Browser regression knowledge'),'Successful restore must preserve the previous workspace snapshot.');
+
+  // Simulate quota failure on the final last-good write. The old workspace
+  // must remain active and the newly written recovery snapshot must roll back.
+  await page.evaluate(()=>{history.pushState({sbPage:'backup'},'',location.href);window.dispatchEvent(new PopStateEvent('popstate',{state:{sbPage:'backup'}}));});
+  await page.locator('#restore-file').waitFor();
+  await page.locator('#restore-file').setInputFiles({name:'restore-quota.json',mimeType:'application/json',buffer:Buffer.from(makeBackup('Must not replace current workspace'))});
+  await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(String(key).endsWith('-last-good'))throw new DOMException('Quota exceeded','QuotaExceededError');
+      return original.call(this,key,value);
+    };
+  });
+  await page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-action="restore-data"]').click();
+  await page.waitForFunction(()=>document.body.innerText.includes('Restore could not be saved because browser storage is full'),null,{timeout:10000});
+  restoreState=await page.evaluate(()=>{
+    const key='student-brain-data-v1-guest';
+    return {current:JSON.parse(localStorage.getItem(key)||'{}'),snapshot:JSON.parse(localStorage.getItem(key+'-pre-restore')||'{}')};
+  });
+  assert.ok(restoreState.current.notes.some(n=>n.title==='Restored workspace fixture'),'Quota failure must keep the previous workspace data.');
+  assert.ok(!restoreState.current.notes.some(n=>n.title==='Must not replace current workspace'),'Quota failure must not partially apply the new backup.');
+  await page.evaluate(()=>{delete Storage.prototype.setItem});
+
   await page.evaluate(()=>navigator.serviceWorker?.ready);
   const precached=await page.evaluate(async()=>{
     const workerSource=await (await fetch('./service-worker.js',{cache:'no-store'})).text();const assetCache=workerSource.match(/ASSET_CACHE\s*=\s*['\"]([^'\"]+)['\"]/);if(!assetCache)throw new Error('Service worker asset cache name is missing');const cache=await caches.open(assetCache[1]);
