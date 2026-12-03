@@ -707,7 +707,7 @@ function projectCard(p){
  return '<div class="card"><div class="row"><span class="stat-icon">▣</span><span class="tag '+(p.status==='Completed'?'green':'blue')+'">'+esc(p.status||'In progress')+'</span></div><h3 style="margin-top:17px">'+esc(p.name)+'</h3><p class="muted" style="font-size:12px;line-height:1.6;min-height:38px">'+esc(p.description||'No description yet.')+'</p><div class="row"><small class="muted">'+tasks.length+' tasks · '+dateFmt(p.targetDate)+'</small><button class="btn small" data-action="edit-project" data-id="'+p.id+'">Edit</button></div>'+(tasks.length?'<div class="progress"><span style="width:'+Math.round(done/tasks.length*100)+'%"></span></div>':'')+'<details class="project-related"><summary>Related items · '+related.length+'</summary>'+relatedItemsMarkup(related)+'</details></div>';
 }
 function scrollChatToBottom(){const chat=document.querySelector('#chat-messages');if(!chat||chat.dataset.followBottom!=='true')return;const scroll=()=>{if(chat.isConnected&&chat.dataset.followBottom==='true')chat.scrollTop=chat.scrollHeight;};scroll();requestAnimationFrame(()=>requestAnimationFrame(scroll));}
-function render(){try{const previousChat=page==='ask'?document.querySelector('#chat-messages'):null;const previousChatTop=previousChat?previousChat.scrollTop:0;const chatWasAtBottom=!previousChat||(previousChat.scrollHeight-previousChat.clientHeight-previousChat.scrollTop<48);document.body.classList.toggle('home-page',page==='overview');document.body.classList.toggle('ask-page',page==='ask');document.body.classList.toggle('has-page-back',page!=='overview'&&page!=='ask');let c=document.querySelector('#page-content');if(!c)throw Error('Main page container is missing');const pages={overview,ask,knowledge,vault:documentVault,uploads:uploadedItems,notes:notesOnly,planner,tasks,study:studyPlanner,backup:backupRestore,projects,expenses,loans:()=>{window.moneyTab='udhaar';return expenses()},settings,integrations:()=>window.OneIntegrations?.page()||'<section class="card"><h2>Integrations</h2><p>Integrations are loading…</p></section>',collaboration:()=>window.OneCollab?.page()||'<section class="card">Shared workspace is loading…</section>',profile:()=>window.OneProfile?.page()||'<section class="card">Profile is loading…</section>',memory:personalMemory,analytics:()=>window.OneAnalytics?.dashboardHTML()||'<section class="card">Analytics is loading…</section>'};c.innerHTML=(pages[page]||overview)();if(page==='overview')window.OneCollab?.enhanceDashboard(c);window.OneUpgrades?.enhance?.({root:c,page,data,persist,render,toast,openForm,workspaceKey:workspaceStorageKey(),navigate:(p,tab)=>{page=p;if(tab)window.moneyTab=tab;render();},money,dateFmt,today,uid,esc});updateNotificationBell();if(window.OneAnalytics)window.OneAnalytics.trackPage(page);if(page!=='overview'&&page!=='ask')c.insertAdjacentHTML('afterbegin',backHomeButton());if(page==='ask'){const currentChat=document.querySelector('#chat-messages');if(currentChat){currentChat.dataset.followBottom=chatWasAtBottom?'true':'false';currentChat.addEventListener('scroll',()=>{currentChat.dataset.followBottom=String(currentChat.scrollHeight-currentChat.clientHeight-currentChat.scrollTop<48)},{passive:true});if(chatWasAtBottom)scrollChatToBottom();else currentChat.scrollTop=previousChatTop;}}document.querySelector('.mobile-nav')?.remove();document.querySelector('.floating-create-button')?.remove();/* Home stays focused: create actions live inside their relevant sections/pages. */}catch(err){console.warn("Operation failed; diagnostic details redacted.");const c=document.querySelector('#page-content');if(c)c.innerHTML='<section class="card"><h2>Workspace could not load</h2><p>Refresh the page. If this continues, export your backup before clearing browser data, then share the browser console error.</p><small></small></section>';const msg=document.querySelector('#page-content small');if(msg)msg.textContent=String(err?.message||err)}}
+function render(){try{const previousChat=page==='ask'?document.querySelector('#chat-messages'):null;const previousChatTop=previousChat?previousChat.scrollTop:0;const chatWasAtBottom=!previousChat||(previousChat.scrollHeight-previousChat.clientHeight-previousChat.scrollTop<48);document.body.classList.toggle('home-page',page==='overview');document.body.classList.toggle('ask-page',page==='ask');document.body.classList.toggle('has-page-back',page!=='overview'&&page!=='ask');let c=document.querySelector('#page-content');if(!c)throw Error('Main page container is missing');const pages={overview,ask,knowledge,vault:documentVault,uploads:uploadedItems,notes:notesOnly,planner,tasks,study:studyPlanner,backup:backupRestore,projects,expenses,loans:()=>{window.moneyTab='udhaar';return expenses()},settings,integrations:()=>window.OneIntegrations?.page()||'<section class="card"><h2>Integrations</h2><p>Integrations are loading…</p></section>',collaboration:()=>window.OneCollab?.page()||'<section class="card">Shared workspace is loading…</section>',profile:()=>window.OneProfile?.page()||'<section class="card">Profile is loading…</section>',memory:personalMemory,analytics:()=>window.OneAnalytics?.dashboardHTML()||'<section class="card">Analytics is loading…</section>'};c.innerHTML=(pages[page]||overview)();if(page==='overview')window.OneCollab?.enhanceDashboard(c);window.OneUpgrades?.enhance?.({root:c,page,data,persist,render,toast,openForm,workspaceKey:workspaceStorageKey(),navigate:(p,tab)=>{page=p;if(tab)window.moneyTab=tab;render();},money,dateFmt,today,uid,esc});updateNotificationBell();if(window.OneAnalytics)window.OneAnalytics.trackPage(page);if(page!=='overview'&&page!=='ask')c.insertAdjacentHTML('afterbegin',backHomeButton());if(page==='ask'){const currentChat=document.querySelector('#chat-messages');if(currentChat){currentChat.dataset.followBottom=chatWasAtBottom?'true':'false';currentChat.addEventListener('scroll',()=>{currentChat.dataset.followBottom=String(currentChat.scrollHeight-currentChat.clientHeight-currentChat.scrollTop<48)},{passive:true});if(chatWasAtBottom)scrollChatToBottom();else currentChat.scrollTop=previousChatTop;}}document.querySelector('.floating-create-button')?.remove();/* Home stays focused: create actions live inside their relevant sections/pages. */}catch(err){console.warn("Operation failed; diagnostic details redacted.");const c=document.querySelector('#page-content');if(c)c.innerHTML='<section class="card"><h2>Workspace could not load</h2><p>Refresh the page. If this continues, export your backup before clearing browser data, then share the browser console error.</p><small></small></section>';const msg=document.querySelector('#page-content small');if(msg)msg.textContent=String(err?.message||err)}}
 function closeQuickAddMenu(){
  const root=document.querySelector('#modal-root');
  root?.querySelector('.create-radial-backdrop')?.remove();
@@ -836,35 +836,56 @@ function homeAttentionSection(){
  '</section>';
 }
 function overview(){
-  const greeting=oneWelcomeGreeting();
-  const open=data.tasks.filter(t=>!t.done),due=open.filter(t=>t.due&&t.due>=today()).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3),month=today().slice(0,7),spend=data.expenses.filter(e=>(e.kind||'expense')==='expense'&&e.date?.startsWith(month)).reduce((s,e)=>s+Number(e.amount||0),0);
-  const week=smartWeekSummary(),overdueTasks=open.filter(t=>t.due&&t.due<today()).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
- return `<div class="home-dashboard">
-  <div class="home-greeting"><div class="eyebrow">YOUR PERSONAL WORKSPACE</div><h1>${greeting.heading}${greeting.name?', '+esc(greeting.name):''}</h1><p class="subtitle">Everything in one place.</p></div>
-  <section class="home-hero">
-   <div class="home-hero-meta"><span class="eyebrow">✦ ASK ONE</span><span class="home-hero-powered">Ask anything</span></div>
-   <h2>What can I help you with?</h2>
-   <form class="home-brain-search" id="home-brain-search"><span class="home-search-symbol" aria-hidden="true">⌕</span><input id="home-brain-query" aria-label="Ask One" placeholder="Ask One anything…" autocomplete="off"><button class="home-mic-button" type="button" data-action="voice-quick-command" aria-label="Start voice assistant" title="Speak to One"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"></path></svg></button><button class="home-chat-open" type="button" data-page="ask" aria-label="Open Ask One chat" title="Open chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.4A7.5 7.5 0 1 1 20 11.5Z"></path><path d="M8 11h8M8 14h5"></path></svg><span>Chat</span></button></form>
-   <div class="home-prompts"><span>Try:</span><button type="button" data-question="Summarize today's priorities">Today's priorities</button><button type="button" data-question="Track an expense">Add expense</button><button type="button" data-question="Draft a note">New note</button></div>
+ const greeting=oneWelcomeGreeting(),todayDate=today(),month=todayDate.slice(0,7);
+ const open=(data.tasks||[]).filter(t=>!t.done);
+ const due=open.filter(t=>t.due&&t.due>=todayDate).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
+ const overdue=open.filter(t=>t.due&&t.due<todayDate).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,2);
+ const spend=(data.expenses||[]).filter(e=>(e.kind||'expense')==='expense'&&e.date?.startsWith(month)).reduce((n,e)=>n+Number(e.amount||0),0);
+ const budget=(data.moneyBudgets||[]).find(x=>x.month===month),limit=Number(budget?.amount||0),budgetPct=limit?Math.min(100,Math.round(spend/limit*100)):0;
+ const unpaid=(data.upcomingBills||[]).filter(b=>!b.paid),billTotal=unpaid.reduce((n,b)=>n+Math.max(0,Number(b.amount)||0),0);
+ const balance=Number(data.moneySettings?.currentBalance),hasBalance=data.moneySettings?.currentBalance!==null&&data.moneySettings?.currentBalance!==''&&Number.isFinite(balance);
+ const safe=hasBalance?balance-billTotal:null,followups=upcomingUdhaar();
+ const tasksMarkup=due.length?due.map(t=>'<article class="today-task-row"><button type="button" class="today-task-check" data-action="toggle-task" data-id="'+esc(t.id)+'" aria-label="Complete '+esc(t.title)+'">○</button><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+esc(t.due?dateFmt(t.due):'No due date')+(t.priority?' · '+esc(t.priority):'')+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">Nothing scheduled. You’re clear for now.</p>';
+ const followMarkup=followups.length?followups.slice(0,2).map(x=>'<article class="today-follow-row"><span class="today-follow-avatar" aria-hidden="true">'+esc((x.person||'?').slice(0,1).toUpperCase())+'</span><span class="today-task-copy"><b>'+esc(x.person||'Contact')+'</b><small>'+(x.kind==='lent'?'They owe you':'You owe them')+' · Due '+dateFmt(x.dueDate)+'</small></span><strong>'+money(x.amount)+'</strong></article>').join(''):'<p class="today-empty">No repayments due in the next 7 days.</p>';
+ const dateLabel=new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+ return `<div class="home-dashboard today-mobile-dashboard">
+  <section class="today-greeting"><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1><p>Make today count.</p></section>
+  <section class="today-ask" aria-label="Ask One">
+   <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask One or log ₹…" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
+   <div class="today-ask-chips"><button type="button" data-question="Summarize today's priorities">Today’s priorities</button><button type="button" data-question="Log an expense">Log an expense</button></div>
   </section>
-  <section class="card home-quick-actions" aria-labelledby="home-quick-actions-title">
-   <div class="home-quick-actions-heading"><div><h2 id="home-quick-actions-title">Quick actions</h2></div></div>
-   <div class="home-create-grid" aria-label="Create shortcuts">
-    <button class="home-create-action is-primary" type="button" data-action="new-task"><span aria-hidden="true">+</span><b>Add task</b></button>
-    <button class="home-create-action" type="button" data-action="new-note"><span aria-hidden="true">+</span><b>Save note</b></button>
-    <button class="home-create-action" type="button" data-action="new-expense"><span aria-hidden="true">+</span><b>Add expense</b></button>
-    <button class="home-create-action" type="button" data-action="quick-add-upload"><span aria-hidden="true">↑</span><b>Upload file</b></button>
-   </div>
+  <section class="today-quick-grid" aria-label="Quick capture">
+   <button type="button" data-action="new-task"><span class="today-quick-icon">＋</span><b>Add task</b></button>
+   <button type="button" data-action="new-expense"><span class="today-quick-icon">₹</span><b>Log expense</b></button>
+   <button type="button" data-action="new-note"><span class="today-quick-icon">▤</span><b>Save note</b></button>
+   <button type="button" data-action="quick-add-upload"><span class="today-quick-icon">↑</span><b>Upload</b></button>
   </section>
-  ${homeAttentionSection()}
-  <div class="grid stats home-stats">${stat('Open tasks',open.length,'Tasks & deadlines','◷','planner')}${stat('Uploaded items',(data.documents||[]).length,'PDFs & images','↥','uploads')}${stat('Notes',data.notes.length,'Written notes','▤','notes')}${stat('Money',money(spend),'Spent this month','₹','expenses')}</div>
-
-  <section class="card smart-briefing home-reminders"><header class="home-reminders-head"><div class="home-reminders-title"><div class="eyebrow">ONE INTELLIGENCE</div><h2>Reminders</h2><p class="muted">Your scheduled reminders</p></div><span class="tag blue home-reminder-count">${(data.tasks||[]).filter(t=>!t.done&&t.category==='Briefing').length} scheduled</span></header><div class="smart-briefing-list home-reminder-list">${(data.tasks||[]).filter(t=>!t.done&&t.category==='Briefing').sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,4).map(t=>'<article class="smart-briefing-item home-reminder-item"><div class="home-reminder-meta"><span class="tag blue">'+((t.repeatRule||'none')==='daily'?'Daily':dateFmt(t.due))+'</span><time>'+(t.reminderTime||'09:00')+'</time></div><b>'+esc(t.title)+'</b></article>').join('')||'<p class="muted">No reminders yet.</p>'}</div><div class="smart-briefing-actions home-reminder-actions"><button class="btn small" type="button" data-action="go-ask" aria-label="Set with Ask One">Create with Ask One ↗</button><button class="btn small" type="button" data-action="enable-reminders">Turn on alerts</button></div></section>
-  <section class="card home-coming-up home-upcoming"><header class="home-section-heading"><h2>Coming up</h2>${btn('View all →','go-planner',false,true)}</header><div class="home-upcoming-list">${due.length?due.map(homeComingTaskRow).join(''):empty('Nothing scheduled.','▦')}</div></section>
-  <section class="grid smart-insights-grid">
-   <article class="card smart-insight-card"><div class="eyebrow">LAST 7 DAYS</div><h2>Weekly review</h2><div class="smart-metric-grid"><div><small>Spent</small><b>${money(week.spent)}</b></div><div><small>Income</small><b>${money(week.income)}</b></div><div><small>Tasks done</small><b>${week.completed}</b></div><div><small>Overdue</small><b>${week.overdue}</b></div></div><p class="muted">From ${dateFmt(week.start)} to ${dateFmt(week.end)} · Net ${money(week.income-week.spent)}</p><button class="btn small" type="button" data-action="go-money-reports">Money details</button></article>
+  <section class="today-card today-money-card">
+   <header><div><h2>Money pulse</h2><p>Spent in ${esc(new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{month:'short'}))}</p></div><strong>${money(spend)}</strong></header>
+   <div class="today-budget-track"><span style="width:${budgetPct}%"></span></div>
+   <footer><span>${limit?money(Math.max(0,limit-spend))+' left in '+money(limit)+' budget':'No monthly budget set'}</span><button type="button" data-page="expenses">Money details ↗</button></footer>
+   ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
-
+  <section class="today-card today-up-next">
+   <header><h2>Up next</h2><span>${open.length} open</span></header>
+   ${overdue.map(t=>'<article class="today-task-row is-overdue"><span class="today-task-alert">!</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>Overdue · '+dateFmt(t.due)+'</small></span></article>').join('')}
+   ${tasksMarkup}
+   <button type="button" class="today-view-all" data-page="tasks">View all tasks →</button>
+  </section>
+  <section class="today-card today-followups">
+   <header><h2>Who needs a reply?</h2><span>${followups.length} pending</span></header>
+   ${followMarkup}
+   <button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button>
+  </section>
+  <section class="today-stat-grid" aria-label="Workspace counts">
+   <button type="button" data-page="tasks"><span>Tasks</span><b>${open.length}</b></button>
+   <button type="button" data-page="vault"><span>Vault</span><b>${(data.documents||[]).length}</b></button>
+  </section>
+  <section class="today-secondary">
+   <button type="button" data-page="notes">Notes <span>${(data.notes||[]).length} saved →</span></button>
+   <button type="button" data-page="projects">Projects <span>${(data.projects||[]).length} active →</span></button>
+   <button type="button" data-page="analytics">Weekly review <span>View insights →</span></button>
+  </section>
  </div>`;
 }
 async function autoProcessDocumentInsights(id){
