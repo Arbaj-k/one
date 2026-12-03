@@ -50,7 +50,7 @@ async function callback(req: Request) {
   const fail=(reason:string)=>Response.redirect(APP_RETURN+"?google_oauth="+encodeURIComponent(reason),303);
   if(!code||!state||state.length>200) return fail("invalid");
   const admin=adminClient(), hash=await sha(state);
-  const {data:row,error}=await admin.from("one_google_oauth_states").select("user_id,expires_at").eq("state_hash",hash).maybeSingle();
+  const {data:row,error}=await admin.from("one_google_oauth_states").select("user_id,provider,expires_at").eq("state_hash",hash).maybeSingle();
   if(error||!row||new Date(row.expires_at).getTime()<Date.now()) return fail("expired");
   await admin.from("one_google_oauth_states").delete().eq("state_hash",hash);
   const clientId=Deno.env.get("GOOGLE_CLIENT_ID")||"", clientSecret=Deno.env.get("GOOGLE_CLIENT_SECRET")||"";
@@ -99,7 +99,7 @@ Deno.serve(async req=>{
       const clientId=Deno.env.get("GOOGLE_CLIENT_ID")||"";
       if(!clientId) return json(req,{error:"Google OAuth is not configured on the server yet."},503);
       const state=b64(crypto.getRandomValues(new Uint8Array(32)));
-      const {error}=await admin.from("one_google_oauth_states").insert({state_hash:await sha(state),user_id:user.id,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
+      const {error}=await admin.from("one_google_oauth_states").insert({state_hash:await sha(state),user_id:user.id,provider,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
       if(error) return json(req,{error:"Could not start secure Google sign-in."},503);
       const scopes=[...new Set(Object.values(PROVIDERS).flatMap(p=>p.scopes)),"openid","email","profile"];
       const authUrl=new URL("https://accounts.google.com/o/oauth2/v2/auth");
