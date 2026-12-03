@@ -1512,7 +1512,7 @@ async function convertDocumentToJSON(id){
    }
   }catch(fileError){if(!storagePath)throw fileError;console.warn("Using the authenticated private Storage copy for visual extraction.");}
   if(!originalFile&&!storagePath)throw new Error('Original file is unavailable. Re-upload it or finish cloud sync before extraction.');
-  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText,originalFile,storagePath:!originalFile?storagePath:undefined})});
+  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.ocrStatus==='failed'?'':doc.extractedText,originalFile,storagePath:!originalFile?storagePath:undefined})});
   let payload={};try{payload=await response.json()}catch{}
   if(!response.ok)throw new Error(payload.error||'Document conversion failed.');
   if(!payload.json||typeof payload.json!=='object'||Array.isArray(payload.json)||!payload.json.structured_data||typeof payload.json.structured_data!=='object')throw new Error('Generated JSON did not pass validation.');
