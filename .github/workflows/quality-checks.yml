@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, phase-5-citation-integrity]
   workflow_dispatch:
 
 jobs:
