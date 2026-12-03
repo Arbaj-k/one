@@ -2943,7 +2943,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
  if(commandPrefix){
   const section=commandPrefix[1].toLowerCase(),body=(commandPrefix[2]||'').trim();
   if(section==='task')query=/^(?:add|create|make|task|todo)\b/i.test(body)?body:'add task '+body;
-  else if(section==='expense')query=/^(?:show|list|search)\b/i.test(body)?body:/^(?:delete|remove|edit|update)\b/i.test(body)?body.replace(/^(delete|remove|edit|update)\b/i,'$1 expense'):/^(?:add|save|record|log|track|spent|spend)\b/i.test(body)?body:'add expense '+body;
+  else if(section==='expense'){ /* Preserve the slash command so the deterministic Money handler receives it before generic command parsing. */ }
   else if(section==='income')query=/^(?:show|list|search)\b/i.test(body)?body:/^(?:delete|remove|edit|update)\b/i.test(body)?body.replace(/^(delete|remove|edit|update)\b/i,'$1 income'):/^(?:add|save|record|log|track)\b/i.test(body)?body:'add income '+body;
   else if(section==='udhaar')query=/^(?:show|list|search)\b/i.test(body)?body:/^(?:delete|remove|edit|update)\b/i.test(body)?body.replace(/^(delete|remove|edit|update)\b/i,'$1 udhaar'):/^(?:add|save|record|log|lent|borrowed|repay)\b/i.test(body)?body:'add udhaar '+body;
   else if(section==='routine')query=/^(?:add|create|save|show|list|search|delete|remove|edit|update)\b/i.test(body)?body:'add routine '+body;
