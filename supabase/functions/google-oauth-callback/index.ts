@@ -41,8 +41,10 @@ Deno.serve(async (req: Request) => {
     const { data: stateRow, error: stateError } = await admin.from("google_oauth_states")
       .select("user_id,provider,scopes,expires_at").eq("state_hash", stateHash).maybeSingle();
     if (stateError || !stateRow || Date.parse(stateRow.expires_at) <= Date.now()) return redirect("expired");
-    const { error: consumeError } = await admin.from("google_oauth_states").delete().eq("state_hash", stateHash);
+    const { data: consumed, error: consumeError } = await admin.from("google_oauth_states").delete()
+      .eq("state_hash", stateHash).select("state_hash").maybeSingle();
     if (consumeError) throw new Error("Could not consume OAuth state.");
+    if (!consumed) return redirect("replayed", stateRow.provider);
 
     const form = new URLSearchParams({
       code,
