@@ -187,7 +187,7 @@ for (const token of [
   'const tokenHits=qTokens.reduce((sum,token)=>sum+(searchable.includes(token)?1:0),0);',
   'const phraseHit=normalizedQuery.length>5&&searchable.includes(normalizedQuery)?4:0;',
   'const contentQuality=aiDocumentExtractedText(doc).trim().length?1:0;',
-  'targetDocId&&!matching.length',
+  'if((targetDocId||documentQuestion)&&(mealMenuQuestion||!matching.length)){',
   'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document)\\b',
   'if(!doc.extractedJson?.structured_data)await convertDocumentToJSON(doc.id)',
   'function persist()', 'function migrateData(raw)', 'function restoreData()',
