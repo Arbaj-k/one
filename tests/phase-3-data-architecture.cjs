@@ -2,12 +2,19 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const app=fs.readFileSync('app.js','utf8');
+const auth=fs.readFileSync('auth.js','utf8');
 const section=(start,end,label)=>{
  const a=app.indexOf(start),b=app.indexOf(end,a+start.length);
  assert.ok(a>=0&&b>a,label+' must exist');
  return app.slice(a,b);
 };
 const has=(value,label)=>assert.ok(app.includes(value),label);
+
+// Guest-first UX: account creation is an optional cloud-sync upgrade.
+assert.ok(auth.includes('id="one-continue-guest"'),"Authentication UI must offer a clear local guest path");
+assert.ok(auth.includes("$('#one-continue-guest')?.addEventListener('click',close)"),"Choosing guest mode must close the auth overlay without signing in");
+assert.ok(auth.includes("Sign in only to enable cloud sync across devices"),"Login copy must explain that accounts are optional");
+assert.ok(auth.includes("signInButton.textContent='Enable cloud sync'"),"The header action must present account mode as optional cloud sync");
 
 // Durable local-first storage and recovery.
 has("const DATA_SCHEMA_VERSION=4;","Workspace schema version must be explicit");
