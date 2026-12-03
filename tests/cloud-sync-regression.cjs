@@ -116,6 +116,14 @@ assert.ok(/if\(!confirm\([\s\S]*?\)\)\{return false\}/.test(guestMigrationSource
 assert.ok(guestMigrationSource.indexOf("localStorage.setItem(accountKey+'-pre-guest-merge-'+userId")<guestMigrationSource.indexOf('localStorage.setItem(accountKey,serialized)'),'Account recovery copy must be persisted before the merged workspace replaces account-local data');
 assert.ok(guestMigrationSource.includes("localStorage.setItem(guestKey")===false,'Guest migration must not overwrite or delete the original guest workspace');
 
+const guestHelperStart=app.indexOf('function hasGuestWorkspaceData(');
+const guestHelperEnd=app.indexOf('function migrateGuestWorkspaceToAccount(',guestHelperStart);
+assert.ok(guestHelperStart>=0&&guestHelperEnd>guestHelperStart,'Manual Guest import must detect available local Guest data');
+const guestHelperSource=app.slice(guestHelperStart,guestHelperEnd);
+assert.ok(guestHelperSource.includes("localStorage.getItem(KEY+'-guest')"),'Guest import detection must read the dedicated Guest workspace');
+assert.ok(app.includes("'import-guest-data':()=>{if(!cloudReady||!cloudUser)"),'Manual Guest import action must require an authenticated cloud account');
+assert.ok(app.includes('migrateGuestWorkspaceToAccount(cloudUser.id,workspaceStorageKey())'),'Manual import must reuse the protected merge flow');
+assert.ok(app.includes('data-action="import-guest-data">Import Guest data</button>'),'Settings must expose the manual Guest import action');
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
 // Phase 3 upload format guardrails.
