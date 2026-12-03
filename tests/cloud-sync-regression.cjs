@@ -75,6 +75,21 @@ const switchEnd=app.indexOf('\nwindow.OneWorkspace=',switchStart);
 assert.ok(switchStart>=0&&switchEnd>switchStart,'Account workspace switching function must exist');
 const switchSource=app.slice(switchStart,switchEnd);
 assert.match(switchSource,/stopWorkspaceRealtime\(\);[\s\S]*Promise\.allSettled\(\[\.\.\.cloudRefreshInFlight\.values\(\)\]\)/,'Account switching must stop realtime and drain in-flight cloud refreshes before changing storage scope');
+assert.match(switchSource,/const currentAuthUserId=window\.OneAuth\?\.getUser\?\.\(\)\?\.id\|\|null;[\s\S]*if\(nextUserId!==currentAuthUserId\)return;/,'Stale queued auth events must be ignored before touching workspace storage');
+assert.ok(switchSource.indexOf('await syncQueue')<switchSource.indexOf('activeWorkspaceUserId=nextUserId'),'Account storage scope must not change until queued cloud writes finish');
+assert.ok(switchSource.indexOf('await Promise.allSettled([...cloudRefreshInFlight.values()])')<switchSource.indexOf('activeWorkspaceKey=nextUserId?KEY'),'Account storage scope must not change until in-flight cloud refreshes settle');
+const queueStart=app.indexOf('function queueCloudSave(){');
+const queueEnd=app.indexOf('async function saveCloudSnapshot',queueStart);
+const queueSource=app.slice(queueStart,queueEnd);
+assert.ok(queueSource.includes('const ownerId=cloudUser.id'),'Every queued snapshot must capture its initiating account ID');
+assert.ok(queueSource.includes('workspaceStorageKey()+\'-pending-cloud\''),'Pending cloud marker must be written under the active account workspace key');
+assert.ok(queueSource.includes('saveCloudSnapshot(snapshot,ownerId)'),'Queued cloud write must retain its captured account ID');
+const saveStart=app.indexOf('async function saveCloudSnapshot(');
+const saveEnd=app.indexOf('async function refreshCloudWorkspace',saveStart);
+const saveSource=app.slice(saveStart,saveEnd);
+assert.ok((saveSource.match(/ownerId!==cloudUser\?\.id/g)||[]).length>=3,'Cloud writes must re-check account ownership before reads, retries and local application');
+assert.ok(saveSource.includes('if(ownerId!==cloudUser?.id)return;\\n    const mergedCurrent='),'A completed remote write must not apply its merged snapshot to a different active account');
+assert.ok(saveSource.includes('if(cloudReady&&cloudUser?.id===ownerId&&navigator.onLine)queueCloudSave()'),'Delayed retry must re-check the same account before replaying a queued write');
 
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
