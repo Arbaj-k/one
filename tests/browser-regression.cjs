@@ -127,8 +127,10 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const askInput=page.locator('#chat-input');
   await askInput.fill('/expense add 50 rupees in expense');
   await page.locator('#chat-form button[type="submit"]').click();
-  await page.getByText(/confirm expense\/income:.*₹\s*50/i).waitFor({timeout:15000});
-  await page.locator('[data-action="confirm-pending-action"]').last().click();
+  const expenseConfirmation=page.locator('[data-action="confirm-pending-action"]').last();
+  await expenseConfirmation.waitFor({timeout:15000});
+  assert.match(await page.locator('#chat-messages').innerText(),/₹\s*50/i,'Ask One must show the requested amount before confirmation');
+  await expenseConfirmation.click();
   await page.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').expenses?.some(e=>Number(e.amount)===50&&e.kind==='expense')}catch{return false}},null,{timeout:10000});
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')));
   assert.ok(saved.expenses.some(e=>Number(e.amount)===50&&e.kind==='expense'&&e.description==='Other'),'Ask One slash expense command should save a normal expense without person name.');
