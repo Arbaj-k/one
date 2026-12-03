@@ -136,3 +136,12 @@ assert.ok((pendingFilesSource.match(/ownerId!==cloudUser\?\.id\|\|!cloudReady/g)
 assert.ok(pendingDeletesSource.includes('const ownerId=cloudUser.id,items=[...(Array.isArray(data.deletedCloudDocuments)?data.deletedCloudDocuments:[])]'),'Pending document deletion sync must snapshot the initiating account and delete queue');
 assert.ok((pendingDeletesSource.match(/ownerId!==cloudUser\?\.id\|\|!cloudReady/g)||[]).length>=3,'Pending document deletion must re-check ownership after each remote await');
 assert.ok(pendingDeletesSource.includes(".eq('user_id',ownerId)"),'Document metadata deletion must use the captured owner ID, not mutable active account state');
+
+const queueCloudSaveStart=app.indexOf('function queueCloudSave(');
+const saveCloudSnapshotStart=app.indexOf('async function saveCloudSnapshot(',queueCloudSaveStart);
+const refreshCloudStart=app.indexOf('async function refreshCloudWorkspace(',saveCloudSnapshotStart);
+const queueCloudSource=app.slice(queueCloudSaveStart,saveCloudSnapshotStart);
+const saveCloudSource=app.slice(saveCloudSnapshotStart,refreshCloudStart);
+assert.ok(queueCloudSource.includes('storageKey=workspaceStorageKey()')&&queueCloudSource.includes("localStorage.setItem(storageKey+'-pending-cloud'"),'Cloud queue marker must be written under the workspace key captured when queued');
+assert.ok(queueCloudSource.includes('saveCloudSnapshot(snapshot,ownerId,storageKey)'),'Queued cloud save must carry its originating workspace key through the async chain');
+assert.ok(saveCloudSource.includes('storageKey=workspaceStorageKey()')&&saveCloudSource.includes("localStorage.removeItem(storageKey+'-pending-cloud')"),'Cloud save completion must remove only the originating account pending marker, never the currently active account marker');
