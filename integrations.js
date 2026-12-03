@@ -1,0 +1,78 @@
+(() => {
+  'use strict';
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  let preview = [];
+  const providers = [
+    {id:'calendar',name:'Google Calendar',desc:'Sync task due dates and reminders with your calendar.',scope:'Calendar read/write access',status:'OAuth setup required'},
+    {id:'gmail',name:'Gmail',desc:'Turn selected emails into One tasks or notes.',scope:'Read selected messages only',status:'OAuth setup required'},
+    {id:'drive',name:'Google Drive',desc:'Import and export documents from Drive.',scope:'Selected files access',status:'OAuth setup required'},
+    {id:'onedrive',name:'Microsoft OneDrive',desc:'Import and export documents from OneDrive.',scope:'Selected files access',status:'OAuth setup required'},
+    {id:'upi',name:'UPI · Paytm · Google Pay',desc:'Import transaction records where the provider or Android companion makes them available.',scope:'User-approved transaction data',status:'Import options'},
+    {id:'whatsapp',name:'WhatsApp',desc:'Share reminders and updates through the official WhatsApp Business Platform.',scope:'Explicit message and recipient approval',status:'Business API setup required'}
+  ];
+  function page() {
+    return `<section class="integrations-page">
+      <header class="integrations-hero"><div><div class="eyebrow">CONNECTED WORKSPACE</div><h1>Integrations</h1><p>Connect the tools you already use. Every connection stays optional and requires your permission.</p></div><span class="integration-count">6 integrations</span></header>
+      <section class="integration-grid" aria-label="Available integrations">${providers.map(p=>`<article class="integration-card"><div class="integration-card-top"><span class="integration-icon" aria-hidden="true">${({calendar:'▦',gmail:'✉',drive:'▣',onedrive:'☁',upi:'₹',whatsapp:'◉'})[p.id]}</span><span class="integration-status">${esc(p.status)}</span></div><h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><small>Permission: ${esc(p.scope)}</small><button class="btn integration-connect" type="button" data-integration-info="${p.id}" ${p.id==='upi'?'':'disabled'}>${p.id==='upi'?'View import options':'Setup required'}</button></article>`).join('')}</section>
+      <section class="card bank-import-card"><div class="bank-import-heading"><div><div class="eyebrow">FINANCE · IMPORT</div><h2>Bank statement CSV import</h2><p class="muted">Import a CSV statement stored on your device. Preview and select transactions before saving them to Money.</p></div><span class="integration-status local-status">Runs locally</span></div>
+      <div class="bank-import-controls"><label class="btn primary" for="one-bank-csv">Choose CSV statement</label><input id="one-bank-csv" type="file" accept=".csv,text/csv" hidden><button class="btn" type="button" data-integration-template>Download CSV template</button></div>
+      <p class="integration-help">Supported columns: date, description/narration, amount, type (debit/credit), category. Amounts are parsed as numbers; no bank login or credentials are requested.</p>
+      <div id="one-bank-preview" aria-live="polite"><p class="empty">Choose a CSV file to preview transactions. Nothing is saved until you confirm import.</p></div>
+      </section>
+      <section class="integration-safety"><b>Privacy & safety</b><p>Connections are not active until their official OAuth/API configuration is added. Bank CSV files are parsed in this browser. Review every transaction before importing; duplicates already in One are skipped.</p></section>
+    </section>`;
+  }
+  function parseCSV(text) {
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"')quoted=true;else if(ch===','){row.push(cell);cell='';}else if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell='';}else if(ch!=='\r')cell+=ch;}
+    if(cell.length||row.length){row.push(cell);rows.push(row);}
+    return rows.filter(r=>r.some(v=>String(v).trim()));
+  }
+  const key = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  function parseStatement(text) {
+    const raw=parseCSV(text);if(raw.length<2)throw new Error('CSV mein header aur kam se kam ek transaction hona chahiye.');
+    const headers=raw[0].map(key);
+    const find=names=>headers.findIndex(h=>names.includes(h));
+    const dateI=find(['date','transactiondate','valuedate','postingdate']);
+    const descI=find(['description','narration','details','particulars','merchant','remarks']);
+    const amountI=find(['amount','transactionamount','withdrawal','deposit','debit','credit']);
+    const typeI=find(['type','transactiontype','drcr','crdr']);
+    const categoryI=find(['category']);
+    if(dateI<0||descI<0||amountI<0)throw new Error('Required columns missing: date, description/narration, amount.');
+    return raw.slice(1).map((r,index)=>{
+      const date=String(r[dateI]||'').trim(),description=String(r[descI]||'').trim();
+      let amountText=String(r[amountI]||'').replace(/[₹,\s]/g,'').replace(/[()]/g,'');
+      let amount=Number(amountText);
+      if(!Number.isFinite(amount)||!date||!description||amount===0)return null;
+      let type=String(typeI>=0?r[typeI]:'').toLowerCase();
+      if(headers[amountI]==='withdrawal'||headers[amountI]==='debit')type='debit';
+      if(headers[amountI]==='deposit'||headers[amountI]==='credit')type='credit';
+      const debit=/debit|withdraw|dr|spent|expense/.test(type);
+      if(/\(/.test(String(r[amountI]||'')))amount=-Math.abs(amount);
+      if(debit)amount=-Math.abs(amount);
+      const normalizedDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?date:(()=>{const d=new Date(date);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)})();
+      if(!normalizedDate)return null;
+      return {date:normalizedDate,description,amount:Math.abs(amount),kind:amount<0?'expense':'income',category:String(categoryI>=0?r[categoryI]:'').trim()||'Other',source:'bank-csv',sourceRow:index+2};
+    }).filter(Boolean);
+  }
+  function fingerprint(x){return [x.date,String(x.description||'').trim().toLowerCase().replace(/\s+/g,' '),Number(x.amount).toFixed(2),x.kind].join('|');}
+  function showPreview(rows) {
+    preview=rows;
+    const root=document.querySelector('#one-bank-preview');if(!root)return;
+    if(!rows.length){root.innerHTML='<p class="empty">No valid transactions found. Check your CSV dates and columns.</p>';return;}
+    const table=rows.slice(0,100).map((r,i)=>`<tr><td><input type="checkbox" data-bank-row="${i}" checked aria-label="Import ${esc(r.description)}"></td><td>${esc(r.date)}</td><td>${esc(r.description)}</td><td>${r.kind==='expense'?'−':'+'}₹${r.amount.toFixed(2)}</td></tr>`).join('');
+    root.innerHTML=`<div class="bank-preview-summary"><b>${rows.length} valid transactions</b><span>Showing first ${Math.min(rows.length,100)}</span></div><div class="bank-preview-table-wrap"><table class="bank-preview-table"><thead><tr><th>Select</th><th>Date</th><th>Description</th><th>Amount</th></tr></thead><tbody>${table}</tbody></table></div><button class="btn primary" type="button" data-bank-import>Import selected transactions</button><small class="integration-help">Rows after the first 100 are not selected in this preview. Import in smaller CSV batches if needed.</small>`;
+  }
+  document.addEventListener('change',async e=>{
+    if(e.target.id!=='one-bank-csv')return;
+    const file=e.target.files?.[0];e.target.value='';if(!file)return;
+    if(file.size>5*1024*1024){window.toast?.('CSV must be 5 MB or smaller.');return;}
+    try{showPreview(parseStatement(await file.text()));}catch(err){const root=document.querySelector('#one-bank-preview');if(root)root.innerHTML='<p class="integration-error">'+esc(err.message||'Could not read CSV.')+'</p>';}
+  });
+  document.addEventListener('click',e=>{
+    const info=e.target.closest('[data-integration-info]');if(info){window.toast?.('UPI options: use the Android companion SMS sync where enabled, or import a bank CSV statement.');return;}
+    if(e.target.closest('[data-integration-template]')){const blob=new Blob(['date,description,amount,type,category\n2026-12-01,Example transaction,250,debit,Food\n'],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='one-bank-statement-template.csv';a.click();URL.revokeObjectURL(url);return;}
+    if(e.target.closest('[data-bank-import]')){const selected=[...document.querySelectorAll('[data-bank-row]:checked')].map(x=>preview[Number(x.dataset.bankRow)]).filter(Boolean);if(!selected.length){window.toast?.('Select at least one transaction.');return;}window.dispatchEvent(new CustomEvent('one:bank-import',{detail:{rows:selected}}));}
+  });
+  window.OneIntegrations={page};
+})();
