@@ -31,7 +31,7 @@ assert.ok(sanitizeSource.includes("depth>24"),"Backup nesting depth must be boun
 assert.ok(sanitizeSource.includes("value.length>2*1024*1024"),"Backup string fields must be bounded");
 assert.ok(sanitizeSource.includes("value.length>50000"),"Backup arrays must be bounded");
 assert.ok(sanitizeSource.includes("['__proto__','prototype','constructor']"),"Prototype-pollution keys must be removed");
-assert.ok(sanitizeSource.includes("payload.app==='Student Brain'"),"Versioned app backups must be recognized");
+assert.ok(sanitizeSource.includes("clean?.app==='Student Brain'"),"Versioned app backups must be recognized");
 assert.ok(sanitizeSource.includes("Array.isArray(payload.notes)")&&sanitizeSource.includes("Array.isArray(payload.tasks)"),"Backup core collections must be validated");
 assert.ok(sanitizeSource.includes("payload[key]!==undefined&&!Array.isArray(payload[key])"),"Optional collections must be type-checked");
 assert.ok(sanitizeSource.includes("Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')"),"AI privacy settings must be validated");
