@@ -185,7 +185,7 @@ for (const id of ['page-content', 'modal-root', 'toast']) {
 for (const token of [
   'function render()', 'function aiAnswer(question)', 'function processUploadedDocuments',
   'const structuredDocuments=rankedJson.map(({doc})=>',
-  'item.score>0||isDocumentContentQuestion(question)',
+  'const documentQuestion=isDocumentContentQuestion(question)||',
   'targetDocId&&!matching.length',
   'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document)\\b',
   'if(!doc.extractedJson?.structured_data)await convertDocumentToJSON(doc.id)',
