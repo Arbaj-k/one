@@ -860,13 +860,25 @@ function overview(){
    <button type="button" data-action="new-note"><span class="today-quick-icon">▤</span><b>Save note</b></button>
    <button type="button" data-action="quick-add-upload"><span class="today-quick-icon">↑</span><b>Upload</b></button>
   </section>
+  <section class="quick-note-widget today-quick-note" aria-label="Quick note capture">
+   <form id="home-quick-note-form" class="today-quick-note-form">
+    <label for="today-quick-note-content">Quick note</label>
+    <textarea id="today-quick-note-content" name="content" rows="2" maxlength="4000" placeholder="Capture a thought while it’s fresh…" required></textarea>
+    <div><input name="title" maxlength="120" placeholder="Title (optional)" aria-label="Note title"><button type="submit">Save note</button></div>
+   </form>
+  </section>
+  <section class="card smart-briefing today-briefing">
+   <header><div><h2>Daily briefing</h2><p>Reminders you’ve scheduled with One</p></div><span class="today-briefing-count">${(data.tasks||[]).filter(t=>!t.done&&t.category==='Briefing').length} scheduled</span></header>
+   <div class="today-briefing-list">${(data.tasks||[]).filter(t=>!t.done&&t.category==='Briefing').sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,3).map(t=>'<article><span>'+((t.repeatRule||'none')==='daily'?'Daily':dateFmt(t.due))+' · '+esc(t.reminderTime||'09:00')+'</span><b>'+esc(t.title)+'</b></article>').join('')||'<p class="today-empty">No briefings scheduled yet.</p>'}</div>
+   <footer><button type="button" data-action="go-ask">Set with Ask One ↗</button><button type="button" data-action="enable-reminders">Turn on alerts</button></footer>
+  </section>
   <section class="today-card today-money-card">
    <header><div><h2>Money pulse</h2><p>Spent in ${esc(new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{month:'short'}))}</p></div><strong>${money(spend)}</strong></header>
    <div class="today-budget-track"><span style="width:${budgetPct}%"></span></div>
    <footer><span>${limit?money(Math.max(0,limit-spend))+' left in '+money(limit)+' budget':'No monthly budget set'}</span><button type="button" data-page="expenses">Money details ↗</button></footer>
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
-  <section class="today-card today-up-next">
+  <section class="today-card today-up-next home-coming-up">
    <header><h2>Up next</h2><span>${open.length} open</span></header>
    ${overdue.map(t=>'<article class="today-task-row is-overdue"><span class="today-task-alert">!</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>Overdue · '+dateFmt(t.due)+'</small></span></article>').join('')}
    ${tasksMarkup}
