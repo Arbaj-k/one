@@ -13,7 +13,7 @@ The Phase 6 branch contains additional code and automated regression guards, but
 | Guest-first startup | `guest-offline-regression.cjs` | Fresh browser profile, reload and storage persistence | Automated source guard; browser suite pending |
 | Optional account/cloud sync | `cloud-sync-regression.cjs`, `guest-offline-regression.cjs` | Sign-in, sign-out, account switch, reconnect and multi-device | Partial; real accounts/devices pending |
 | Offline recovery | Source guard + browser regression | Edit offline, close/reopen browser, reconnect and verify no lost/duplicate writes | Not fully verified |
-| Backup/restore | `backup-restore-regression.cjs` | Restore real export, malformed backup, low-storage and interrupted write | Source guard only; binary attachments not bundled |
+| Backup/restore | `backup-restore-regression.cjs` | Restore real export, malformed backup, attachment hashes, low-storage and interrupted write | JSON export now embeds original files (32 MB aggregate / 12 MB per file) with SHA-256 verification; real browser storage/quota tests pending |
 | AI citations/privacy | Phase 5 regression tests | Test real uploaded documents with privacy toggles and two accounts | Staging pending |
 | Gemini integration | `gemini-integration-guardrails.cjs` | Valid key, quota, timeout fallback and deployed function version | Live pending |
 | RLS/account isolation | `security-audit-regression.cjs`, `two-account-live-isolation.mjs` | Two-account live SELECT/INSERT/UPDATE/DELETE for workspaces/documents and private Storage read/overwrite/delete checks | Source test expanded; live staging execution pending |
@@ -30,7 +30,7 @@ Do not mark the release ready until all of these are completed:
 3. **Live Supabase verification.** Inspect applied RLS policies, table grants, storage bucket visibility, RPC execution grants, Edge Function deployed versions and JWT verification settings.
 4. **Live Gemini verification.** Confirm a valid authenticated request, missing JWT, invalid input, rate limit, controlled timeout/fallback and provider error handling against staging.
 5. **Browser recovery.** Test guest data after reload, offline edits followed by reconnect, duplicate prevention, account switching, browser restart, and storage quota failure.
-6. **Backup integrity.** Test an actual export/restore cycle. Add original binary attachments to the backup format and verify hashes before calling document backup complete.
+6. **Backup integrity.** Test an actual export/restore cycle with original binary attachments, verify SHA-256 hashes, and exercise interrupted writes and low-storage rollback.
 7. **Security operations.** Confirm secrets exist only in the intended server-side secret store; inspect redacted logs; verify CORS from both approved origins and rejection of unapproved and `null` origins.
 8. **Human release approval.** Review the diff and known risks, then explicitly approve merge and deployment. Neither is authorized by this checklist.
 
@@ -53,8 +53,8 @@ Use a clean staging deployment and a disposable test account.
 
 ## Known risks not closed by Phase 6 source changes
 
-- JSON backup does not currently include original binary document attachments.
-- Restore rollback is best-effort across browser storage APIs; it cannot guarantee atomicity if rollback itself fails or storage is exhausted.
+- JSON backup version 2 includes original binary document attachments as Base64 with SHA-256 verification (32 MB aggregate / 12 MB per file, 48 MB JSON cap). Large archives can consume substantial browser memory; verify on target devices and storage quotas before release.
+- Restore rollback is best-effort across browser storage APIs; it cannot guarantee atomicity if rollback itself fails or storage is exhausted. Attachment restore is staged in IndexedDB and prior colliding file blobs are retained for rollback.
 - Two-account live test now covers cross-account SELECT filtering for workspaces/documents, forged metadata INSERT, disposable document-metadata UPDATE/DELETE denial, and private Storage read/overwrite/delete isolation. The script is still awaiting execution against staging with two valid test-account tokens.
 - No live Supabase policy/grant inspection or two-account run has been completed in this work.
 - Gemini source guards do not prove deployed credentials, model availability, quota or fallback behavior.
