@@ -3274,14 +3274,17 @@ function updateRestorePreview(){
  reader.onerror=()=>{preview.textContent='Could not read this file. Select it again.'};reader.readAsText(file);
 }
 function restoreData(){
+ const restoreStorageKey=workspaceStorageKey();
  const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}
  if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
  const reader=new FileReader();
  reader.onload=()=>{try{
   const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed);
   const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
+  if(restoreStorageKey!==workspaceStorageKey()){toast('Account changed while reading the backup. Select the file again in the correct account.');return}
   if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
-  localStorage.setItem(workspaceStorageKey()+'-pre-restore',JSON.stringify(migrateData(data)));data=next;persist();page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
+  if(restoreStorageKey!==workspaceStorageKey()){toast('Account changed. Backup was not restored.');return}
+  localStorage.setItem(restoreStorageKey+'-pre-restore',JSON.stringify(migrateData(data)));data=next;persist();page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
  }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file')}};
  reader.onerror=()=>toast('Could not read backup file. Try selecting it again.');reader.readAsText(f);
 }
