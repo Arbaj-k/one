@@ -20,7 +20,7 @@ assert.equal(parsed.notes[0].id,'n1');
 assert.equal(parsed.tasks[0].id,'t1');
 assert.equal(parsed.documents[0].id,'d1');
 
-assert.throws(()=>context.parseBackupPayload({app:'Student Brain',data:{notes:[],tasks:'not-an-array'}}),/damaged \(tasks\)/);
+assert.throws(()=>context.parseBackupPayload({app:'Student Brain',data:{notes:[],tasks:[],expenses:'not-an-array'}}),/damaged \\(expenses\\)/);
 assert.throws(()=>context.parseBackupPayload({notes:[],tasks:[],expenses:[null]}),/invalid expenses record/);
 let deep={};let cursor=deep;for(let i=0;i<27;i++){cursor.next={};cursor=cursor.next}
 assert.throws(()=>context.sanitizeBackupValue(deep),/nesting is too deep/);
