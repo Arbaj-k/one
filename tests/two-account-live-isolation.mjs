@@ -160,6 +160,25 @@ try {
   assert.ok([400, 401, 403, 404].includes(crossRead.status),
     'Account B must not retrieve Account A private staging object; received HTTP ' + crossRead.status);
   console.log('PASS Storage: Account B cannot retrieve Account A private staging object (HTTP ' + crossRead.status + ')');
+
+  const overwrite = await request(objectPath, tokenB, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png', 'x-upsert': 'true' },
+    body: new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7])
+  });
+  assert.ok([400, 401, 403, 404, 409].includes(overwrite.status),
+    'Account B must not overwrite Account A private object; received HTTP ' + overwrite.status);
+
+  const crossDelete = await request(objectPath, tokenB, { method: 'DELETE' });
+  assert.ok([400, 401, 403, 404].includes(crossDelete.status),
+    'Account B must not delete Account A private object; received HTTP ' + crossDelete.status);
+
+  const ownerRead = await request(objectPath, tokenA);
+  assert.equal(ownerRead.status, 200, 'Account A object must remain accessible after Account B mutation attempts');
+  const ownerBytes = new Uint8Array(await ownerRead.arrayBuffer());
+  assert.deepEqual([...ownerBytes], [137, 80, 78, 71, 13, 10, 26, 10],
+    'Account B must not overwrite Account A private object bytes');
+  console.log('PASS Storage: Account B cannot overwrite or delete Account A private staging object');
 } finally {
   const cleanup = await request(objectPath, tokenA, { method: 'DELETE' });
   assert.ok([200, 204, 404].includes(cleanup.status),
