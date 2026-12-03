@@ -1996,7 +1996,9 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
   throw new Error(result.error||('AI request failed (HTTP '+response.status+').'));
  }
  if(typeof result.answer!=='string'||!result.answer.trim())throw new Error('AI returned an empty answer. Please try again.');
- return {answer:result.answer.trim(),sources:Array.isArray(result.sources)?result.sources.filter(source=>typeof source==='string').slice(0,20):[]};
+ const allowedSourceSet=new Set(body.allowedSources);
+ const verifiedSources=Array.isArray(result.sources)?result.sources.filter(source=>typeof source==='string'&&allowedSourceSet.has(source)).slice(0,20):[];
+ return {answer:result.answer.trim(),sources:verifiedSources};
 }
 
 function isAskOneReadOnlyQuestion(question){
