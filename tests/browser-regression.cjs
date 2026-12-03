@@ -30,7 +30,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.locator('#up-focus-btn').click();
   await page.locator('[data-upgrade="preset"][data-mins="5"]').click();
   await page.waitForFunction(()=>!!localStorage.getItem('one-focus-timer-v1:student-brain-data-v1-guest'));
-  await page.locator('[data-upgrade="stop-focus"]').click();
+  await page.locator('#one-focus-modal [data-upgrade="stop-focus"]').click();
 
   // Today should expose direct, keyboard-accessible quick actions without changing the existing visual shell.
   for (const label of ['Add task','Save note','Add expense','Upload file']) {
