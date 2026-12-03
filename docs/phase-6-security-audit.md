@@ -92,8 +92,8 @@ order by grantee;
 
 ## Known limitations / follow-up
 
-- The live Supabase SQL/RLS state has not been queried from the connected production project in this pass.
+- The live Supabase SQL/RLS state has not been queried from the connected production project in this pass. The two-account script now includes bidirectional owner-filtered SELECT checks for ten core account tables, while mutation checks remain focused on disposable document metadata and Storage objects.
 - Two-account live tests have not been run because dedicated staging user JWTs were not supplied.
-- The two-account script does not yet perform cross-user UPDATE and DELETE attempts; it is not a full CRUD isolation proof.
+- The two-account script performs cross-user UPDATE/DELETE attempts for a disposable document metadata row and read/overwrite/delete attempts for a private Storage object. It does not yet perform mutation tests for every core table; this is not exhaustive CRUD proof.
 - Source-level tests cannot verify production secrets, live CORS behavior, deployed function versions, provider quota or real request limits.
 - The repository's separate security hardening checklist retains CDN Subresource Integrity/self-hosting work as an open item; exact SRI hashes must be computed from the deployed bytes, never guessed.
