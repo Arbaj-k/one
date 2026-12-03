@@ -28,7 +28,7 @@ The script checks:
 - the disposable object is deleted by A in a `finally` block.
 
 A successful run prints one PASS line per check and exits non-zero on any failed assertion.
-It does not create, update, or delete a workspace or document belonging to either account. Mutation testing is currently performed against a disposable `user_documents` row and a private Storage object.
+It does not create, update, or delete a workspace or document belonging to either account. Mutation testing is currently performed against a disposable `user_documents` row and a private Storage object (without assuming a SELECT policy on the staging bucket).
 The staging object is the only temporary write; if cleanup itself fails, the exact object
 path is printed in the assertion error for manual removal.
 
