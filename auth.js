@@ -4,6 +4,7 @@
   const URL = 'https://tcthrfpkydcmenxwajfg.supabase.co';
   const KEY = 'sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT';
   const REDIRECT = location.origin + location.pathname;
+  // Guest mode is the default. Authentication is only an opt-in cloud-sync upgrade.
   let client = null, session = null, view = 'login';
   const $ = (s) => document.querySelector(s);
   const normalizeEmail = (value='') => String(value).trim().toLowerCase();
@@ -25,11 +26,13 @@
       <section class="one-auth-card">
         <div class="one-auth-brand"><span class="one-auth-mark">✦</span><div><strong>One</strong><small>Your personal assistant</small></div></div>
         
-        <div class="one-auth-kicker">YOUR SPACE, YOUR DATA</div>
+        <div class="one-auth-kicker">LOCAL-FIRST · YOUR SPACE, YOUR DATA</div>
         <h1 id="one-auth-title">${view==='signup'?'Create your account':view==='reset'?'Reset your password':view==='update'?'Choose a new password':view==='sent'?'Check your inbox':'Welcome back'}</h1>
-        <p class="one-auth-sub">${view==='signup'?'Create a secure account to access One across devices.':view==='reset'?'We’ll email you a secure password reset link.':view==='update'?'Choose a new password for your account.':view==='sent'?'Follow the link in your email to continue.':'Sign in to securely access your personal workspace.'}</p>
+        <p class="one-auth-sub">${view==='signup'?'Create an account only if you want secure cloud sync across devices.':view==='reset'?'We’ll email you a secure password reset link.':view==='update'?'Choose a new password for your account.':view==='sent'?'Follow the link in your email to continue.':'Your workspace works without an account. Sign in only to enable cloud sync across devices.'}</p>
         ${view==='sent'?'<p class="one-auth-note">If the email does not arrive, check spam or request another link.</p>':`
-        ${view!=='reset'?'<button id="one-google" class="one-auth-google" type="button"><span class="google-g">G</span> Continue with Google</button><div class="one-auth-divider"><span>or continue with email</span></div>':''}
+        <button type="button" id="one-continue-guest" class="one-auth-guest"><span>Continue with local workspace</span><small>No account · Saved on this device</small></button>
+        <div class="one-auth-divider"><span>OPTIONAL CLOUD SYNC</span></div>
+        ${view!=='reset'?'<button id="one-google" class="one-auth-google" type="button"><span class="google-g">G</span> Continue with Google</button><div class="one-auth-divider"><span>or use email</span></div>':''}
         <form id="one-auth-form" novalidate>
           ${view==='signup'?'<label>Full name<input name="name" autocomplete="name" maxlength="80" placeholder="Your name" required></label>':''}
           ${view==='update'?'':'<label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>'}
@@ -40,7 +43,7 @@
         <div id="one-auth-message" class="one-auth-message" role="status" aria-live="polite" hidden></div>
         <div class="one-auth-switch">${view==='login'?'New to One? <button id="one-switch" type="button">Create account</button>':view==='signup'?'Already have an account? <button id="one-switch" type="button">Log in</button>':view==='reset'?'<button id="one-switch" type="button">Back to log in</button>':'<button id="one-switch" type="button">Back to log in</button>'}</div>
         
-        <button type="button" id="one-continue-guest" class="one-auth-link">Continue without signing in</button><p class="one-auth-legal">Use a local workspace without an account. Sign in only when you want account-based cloud sync.</p>
+        <p class="one-auth-legal">Your local workspace stays on this browser. Cloud sync is optional.</p>
       </section></div>`;
     $('#one-auth-root').hidden=false;
 
@@ -144,7 +147,7 @@
     try{const auth=getClient();const {data,error}=await auth.auth.getSession();if(error)throw error;session=data.session;
       auth.auth.onAuthStateChange((event,next)=>{session=next;if(next?.user){paintUser(next.user);document.body.classList.remove('one-auth-required');if(event==='SIGNED_IN')upsertProfile(next.user)}else if(event==='SIGNED_OUT'){close();window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}}});
       if(session?.user){paintUser(session.user);await upsertProfile(session.user);close()}else{$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));close()}
-      $('#one-signin')?.addEventListener('click',()=>open('login'));const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open('login');
+      const signInButton=$('#one-signin');if(signInButton){signInButton.textContent='Enable cloud sync';signInButton.setAttribute('aria-label','Enable optional cloud sync with an account');signInButton.title='Optional: sign in to sync across devices'}signInButton?.addEventListener('click',()=>open('login'));const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open('login');
       if(location.hash.includes('type=recovery')){open('update');status('Choose a new password.');}
     }catch(err){console.warn("Operation failed; diagnostic details redacted.");close();}
   }
