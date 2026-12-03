@@ -7,7 +7,7 @@ const migrationPath = path.join(__dirname, '..', 'supabase', 'migrations', '2026
 const sql = fs.readFileSync(migrationPath, 'utf8');
 const docs = fs.readFileSync(path.join(__dirname, '..', 'docs', 'phase-7-analytics-retention.md'), 'utf8');
 
-assert.match(sql, /^begin;/i, 'Migration must be transactional');
+assert.match(sql, /^\uFEFF?\s*(?:--[^\n]*\n\s*)*begin;/i, 'Migration must be transactional');
 assert.match(sql, /create or replace function public\.purge_one_analytics_events_90d/i);
 assert.match(sql, /created_at\s*<\s*\(statement_timestamp\(\)\s*-\s*interval\s+'90 days'\)/i, 'Purge cutoff must be fixed at 90 days');
 assert.match(sql, /order by created_at asc, id asc\s+limit safe_batch_size/i, 'Purge must use deterministic bounded batches');
