@@ -14,7 +14,7 @@ Use One to capture information, keep track of tasks and projects, record expense
 - **Money & Udhaar:** Record expenses and money lent or borrowed, and review the associated totals and entries.
 - **Personal knowledge:** Save useful facts and learning material. Add supported PDFs or images to extract text and make relevant information available to retrieval.
 - **Ask My Brain / Ask AI:** Ask natural-language questions. The retrieval flow searches relevant saved workspace information and, when available, document text, then provides an answer grounded in matching context. Results depend on what was saved, extracted, and indexed; AI can still be incomplete or wrong.
-- **Backup and restore:** Export workspace data as JSON and restore a validated backup. A safety snapshot is made before restore.
+- **Backup and restore:** Version 2 JSON backups include workspace records and original PDF/image files (up to 30 MB of attachments total and 12 MB per file). Restore validates the records and attachments, stages original files with rollback on file-write failure, and saves a recovery snapshot before replacing the active workspace. Account restores re-upload originals under the currently signed-in account; old version 1 metadata-only backups remain supported.
 - **Installable web app:** Use the responsive interface on desktop or mobile and install it where the browser supports PWA installation.
 
 Feature availability can depend on the version deployed, account state, configured services, and browser support.
@@ -80,7 +80,7 @@ The actual context available to AI depends on the data you have saved and the re
 
 - **Local data:** One can persist workspace information in browser storage. Browser data can be lost when site data is cleared, a browser profile is removed, or a device is lost.
 - **Backups:** Export a JSON backup regularly and before testing restore, clearing browser data, or moving to another device. Keep the backup somewhere safe.
-- **Uploaded files:** Extracted text and workspace records may be stored locally. Original PDFs/images may remain in browser IndexedDB and may not be included in a JSON workspace export.
+- **Uploaded files:** Extracted text and workspace records may be stored locally. Version 2 JSON backups include originals from IndexedDB or the signed-in account's private Storage. If any original is unavailable, export fails instead of silently producing an incomplete backup. Backups are limited to 50 MB total.
 - **AI processing:** Relevant excerpts and eligible file content may be sent to the configured AI service to answer a question. Avoid submitting sensitive personal, financial, medical, or confidential work information unless you understand and accept the service provider's terms.
 - **Cloud sync:** Cloud behavior depends on Supabase availability, authentication, schema, and correct RLS policies. A visible public anon/publishable key is not a substitute for access control.
 - **Secrets:** Never expose a Supabase service-role key or Gemini API key in client-side code. Keep privileged keys on trusted server-side infrastructure.
