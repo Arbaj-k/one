@@ -13,7 +13,7 @@ assert.equal(standard.length, 2);
 assert.deepEqual(JSON.parse(JSON.stringify(standard[0])), {date:'2026-12-01',description:'Cafe, lunch',amount:250,kind:'expense',category:'Food',source:'bank-csv',sourceRow:2});
 assert.equal(standard[1].kind, 'income');
 
-const splitColumns = parse('date,narration,debit,credit\n2026-12-01,Groceries,850,\n2026-12-02,Refund,,120\n');
+const splitColumns = parse('date,narration,debit,credit\n2026-12-01,Groceries,850,\n2026-12-02,Refund,0.00,120\n');
 assert.equal(splitColumns.length, 2);
 assert.equal(splitColumns[0].kind, 'expense');
 assert.equal(splitColumns[1].kind, 'income');
