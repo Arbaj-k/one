@@ -155,7 +155,7 @@ assert.ok(source.includes('function smartWeekSummary()'), 'Weekly review summary
 assert.ok(source.includes('function smartProjectProgress()'), 'Project progress intelligence is missing');
 assert.ok(source.includes('function upcomingUdhaar()'), 'Upcoming Udhaar summary is missing');
 assert.ok(!source.slice(source.indexOf('function overview(){'),source.indexOf('async function summarizeDocument')).includes('upcomingUdhaar()'), 'Home dashboard must keep repayment reminders out of its layout.');
-assert.ok(source.includes('Daily briefing'), 'Today dashboard daily briefing is missing');
+assert.ok(!source.slice(source.indexOf('function overview(){'),source.indexOf('async function summarizeDocument')).includes('today-briefing'), 'Today dashboard should follow the compact Stitch layout without an extra briefing card.');
 assert.ok(source.includes('const reminderIntent='), 'Natural-language reminders are missing');
 assert.ok(source.includes('actionResult=await chatActionIntent(query);'), 'Ask One text messages must await action handling before read-only routing');
 assert.ok(source.includes('(?:add|create|make)\\s+(?:kar|karo|kar\\s+do)'), 'Hinglish add-task commands must be recognized');
