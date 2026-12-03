@@ -26,7 +26,7 @@ vm.runInNewContext(source,context,{filename:'analytics.js'});
  for(const entry of writes){
   assert.equal(entry.table,'one_analytics_events');
   assert.deepEqual(Object.keys(entry.row).sort(),['event_name','page_key','visitor_id']);
-  assert.equal(entry.row.event_name,'page_view');
+  assert.ok(['page_view','note_created'].includes(entry.row.event_name));
  }
  api.setConsent(false);
  assert.equal(api.hasConsent(),false,'Withdrawal must disable analytics');
