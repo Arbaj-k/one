@@ -1,0 +1,26 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const css=fs.readFileSync(path.join(root,'accessibility-mobile.css'),'utf8');
+const shell=fs.readFileSync(path.join(root,'kuro-shell.js'),'utf8');
+const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+
+assert.match(html,/<a class="skip-link" href="#page-content">Skip to workspace content<\/a>/,'Keyboard users need a visible-on-focus skip link.');
+assert.match(html,/<main class="main" aria-label="One workspace">/,'The workspace must expose a named main landmark.');
+assert.match(html,/<section id="page-content" class="content" tabindex="-1" aria-label="Workspace content"><\/section>/,'Skip-link target must be focusable and named.');
+assert.match(html,/<nav class="mobile-nav" aria-label="Primary navigation">/,'Mobile navigation must have a landmark label.');
+assert.match(html,/aria-controls="one-more-nav" aria-haspopup="true"/,'More navigation button must identify its controlled menu.');
+assert.match(html,/<div id="one-more-nav" class="one-more-nav" hidden>/,'More menu must start hidden.');
+assert.match(html,/href="accessibility-mobile\.css"/,'Accessibility CSS must be loaded.');
+assert.match(css,/\.skip-link:focus\{transform:translateY\(0\)/,'Skip link must become visible on keyboard focus.');
+assert.match(css,/min-height:48px!important/,'Mobile navigation targets must meet a 44px minimum.');
+assert.match(css,/@media\(prefers-reduced-motion:reduce\)/,'Reduced-motion preference must be respected.');
+assert.match(css,/@media\(forced-colors:active\)/,'Forced-colors mode must retain focus visibility.');
+assert.match(css,/env\(safe-area-inset-bottom\)/,'Mobile navigation must respect device safe areas.');
+assert.match(shell,/setAttribute\('aria-current','page'\)/,'Active navigation item must expose current page state.');
+assert.match(app,/setAttribute\('aria-expanded',String\(!panel\.hidden\)\)/,'More menu must expose expanded state.');
+assert.match(app,/setAttribute\('aria-expanded','false'\)/,'More menu must reset expanded state when closed.');
+console.log('Phase 7.5 accessibility and mobile guardrails passed.');
