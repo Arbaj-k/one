@@ -59,10 +59,10 @@ for (const [key,slug] of [['task','ai-task-manager'],['notes','notes-and-memory'
  assert.ok(files.sitemap.includes(base+'features/'+slug+'/'),'missing '+slug+' in sitemap');
 }
 assert.ok(files.robots.includes('Sitemap: '+base+'sitemap.xml'));
-for (const bot of ['Googlebot','Google-Extended','OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot']) {
+for (const bot of ['Googlebot','OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot']) {
  assert.match(files.robots,new RegExp('User-agent: '+bot+'\\nAllow: \\/'),bot+' should be allowed');
 }
-for (const bot of ['GPTBot','ClaudeBot']) {
+for (const bot of ['GPTBot','ClaudeBot','Google-Extended']) {
  assert.match(files.robots,new RegExp('User-agent: '+bot+'\\nDisallow: \\/'),bot+' training crawler should be disallowed');
 }
 assert.match(files.llms,/^# One/m);
