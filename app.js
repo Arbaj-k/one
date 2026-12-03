@@ -3129,7 +3129,8 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   }
   // Deterministic note, memory, project and Money writes must be handled locally
   // before the AI action planner can reinterpret or cross-route them.
-  const workspaceCreateIntent=/^\s*(?:(?:please|kindly)\s+)?(?:save|add|create|remember|record|log)\b.*\b(?:note|memory|project|expense|income|money|task|todo|spend|spent|spending)\b/i.test(query)
+  const workspaceCreateIntent=/^\s*\/expense\b/i.test(query)
+    ||/^\s*(?:(?:please|kindly)\s+)?(?:save|add|create|remember|record|log)\b.*\b(?:note|memory|project|expense|income|money|task|todo|spend|spent|spending)\b/i.test(query)
     ||/^\s*(?:remember|yaad rakhna)\b/i.test(query)
     ||/^\s*(?:i\s+)?(?:spent|paid|received|earned|lent|borrowed|repaid)\b/i.test(query)
     ||/^\s*[a-z][a-z'-]*\s+returned\b/i.test(query)
