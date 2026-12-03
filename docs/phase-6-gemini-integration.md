@@ -35,3 +35,13 @@ Run from a controlled environment against the intended Supabase project:
 | All candidates fail before HTTP response | HTTP 502, `GEMINI_NETWORK` |
 
 Do not intentionally exhaust a production quota or generate repeated load. For timeout/fallback scenarios, use a controlled test harness or staging-only fault injection rather than manipulating production secrets or quota.
+
+## Observed production telemetry (2026-12-03)
+
+A read-only Supabase log review of the currently deployed `student-brain-ai` function (version 35) found 10 requests in the available log window: 9 HTTP 200 responses (average execution about 2.1 seconds; maximum about 4.8 seconds) and 1 HTTP 502 response.
+
+The corresponding provider diagnostics for the failed request showed:
+- Primary model `gemini-3.5-flash-lite`: HTTP 503 (upstream unavailable).
+- Configured fallback `gemini-2.5-flash`: HTTP 404 / `NOT_FOUND` (model or endpoint unavailable to this key).
+
+This confirms that the production endpoint has been serving successful requests, but also demonstrates a real fallback-model configuration failure. It does **not** prove that the latest Phase 6 branch is deployed or that fallback recovery now succeeds. The production function remains version 35 during this audit. Revalidate with a controlled staging request after an explicitly approved deployment; do not deploy from this draft PR automatically.
