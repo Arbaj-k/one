@@ -1,0 +1,33 @@
+name: Phase 3 Data Architecture Regression
+
+on:
+  push:
+    branches:
+      - phase-3-data-architecture
+  pull_request:
+    branches:
+      - phase-2-unified-authentication
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-3-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workspace-regression:
+    name: Workspace and backup regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run workspace regression suite
+        run: node tests/cloud-sync-regression.cjs
