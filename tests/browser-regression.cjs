@@ -109,8 +109,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const restoredAttachmentData=await page.evaluate(async(ids)=>Promise.all(ids.map(async id=>{const record=await getOriginalDocument(id);return record?.blob?new TextDecoder().decode(await record.blob.arrayBuffer()):null})),expectedAttachmentIds);
   assert.deepEqual(restoredAttachmentData,['fake-png-fixture','%PDF-1.4 fake fixture'],'Restore must recover original binary bytes exactly from the exported backup');
 
-  // Return home before using the dashboard shortcut for Money & Udhaar.
-  await page.locator('.back-home-icon').click();
+  // Restore returns to the overview dashboard; no extra back-navigation is required.
+  await page.locator('body.home-page').waitFor({timeout:5000});
   // Exercise Money & Udhaar create form and verify the amount/category record.
   await page.locator('.stat-card[data-page="expenses"]').first().click();
   await page.locator('[data-action="new-expense"]').first().click();
