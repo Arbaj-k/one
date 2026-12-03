@@ -59,8 +59,8 @@ async function callback(req: Request) {
   const tokens=await exchange.json();
   if(!exchange.ok||!tokens.access_token) return fail("exchange_failed");
   const scopes=String(tokens.scope||"").split(" ").filter(Boolean);
-  const allowed=Object.entries(PROVIDERS).filter(([,p])=>p.scopes.every(s=>scopes.includes(s)));
-  if(!allowed.length) return fail("scope_missing");
+  const provider=String(row.provider||"");
+  if(!(provider in PROVIDERS)||!PROVIDERS[provider as keyof typeof PROVIDERS].scopes.every(scope=>scopes.includes(scope))) return fail("scope_missing");
   const expiry=new Date(Date.now()+Math.max(60,Number(tokens.expires_in)||3600)*1000).toISOString();
   for(const provider of [row.provider]) {
     const {error:saveError}=await admin.from("one_google_connections").upsert({
