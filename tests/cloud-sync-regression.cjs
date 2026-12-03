@@ -124,6 +124,14 @@ assert.ok(guestHelperSource.includes("localStorage.getItem(KEY+'-guest')"),'Gues
 assert.ok(app.includes("'import-guest-data':()=>{if(!cloudReady||!cloudUser)"),'Manual Guest import action must require an authenticated cloud account');
 assert.ok(app.includes('migrateGuestWorkspaceToAccount(cloudUser.id,workspaceStorageKey())'),'Manual import must reuse the protected merge flow');
 assert.ok(app.includes('data-action="import-guest-data">Import Guest data</button>'),'Settings must expose the manual Guest import action');
+const workspaceCardStart=app.indexOf('function workspaceModeCard()');
+const workspaceCardEnd=app.indexOf('function settings()',workspaceCardStart);
+assert.ok(workspaceCardStart>=0&&workspaceCardEnd>workspaceCardStart,'Settings must expose a workspace mode card');
+const workspaceCardSource=app.slice(workspaceCardStart,workspaceCardEnd);
+assert.ok(workspaceCardSource.includes('Guest workspace')&&workspaceCardSource.includes('Account workspace'),'Workspace card must clearly identify Guest and Account modes');
+assert.ok(workspaceCardSource.includes('data-action="switch-workspace"'),'Workspace card must expose a switch action');
+assert.ok(app.includes("'switch-workspace':()=>{if(cloudReady&&cloudUser){window.OneAuth?.logout?.()}else{window.OneAuth?.open?.('login')}}"),'Switch action must use existing safe logout or optional sign-in flow');
+assert.ok(workspaceCardSource.includes('unless you explicitly choose to clear it'),'Workspace switch must explain that local data is retained by default');
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
 // Phase 3 upload format guardrails.
