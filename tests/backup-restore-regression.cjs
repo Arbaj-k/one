@@ -41,7 +41,7 @@ assert.ok(restore.indexOf('await saveWorkspaceSnapshot(next)')<restore.indexOf('
 assert.ok(restore.includes('await saveWorkspaceSnapshot(previousData).catch'),'Failed restore must attempt to roll back the IndexedDB snapshot');
 assert.ok(restore.includes("previousLastGood===null")&&restore.includes("localStorage.setItem(key+'-last-good',previousLastGood)"),'Failed restore must restore the last-known-good localStorage copy');
 assert.ok(restore.includes('if(cloudReady&&cloudUser)queueCloudSave()'),'Successful account restore must queue cloud sync after local persistence');
-assert.ok(restore.includes('file.size>20*1024*1024'),'Restore must enforce the 20 MB input limit');
+assert.ok(restore.includes('file.size>48*1024*1024'),'Restore must enforce the 48 MB input limit');
 
 
 const attachmentBackup={...valid,attachments:[{id:'d1',name:'Lecture.pdf',type:'application/pdf',size:5,sha256:'a'.repeat(64),base64:'aGVsbG8='}]};
