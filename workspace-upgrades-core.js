@@ -150,7 +150,7 @@ function openCommand(){
  document.body.appendChild(wrap);renderCommandResults('');var input=el('up-cmd-input');if(input){input.focus();input.addEventListener('input',function(){renderCommandResults(input.value)})}
 }
 function enhance(ctx){
- S=ctx;if(!S||!S.root)return;
+ S=ctx;if(!S||!S.root)return;TIMER_KEY='one-focus-timer-v1:'+String(ctx.workspaceKey||'guest');
  var top=q(document,'.topbar-right');
  if(top&&!el('up-cmd-btn')){var cb=document.createElement('button');cb.type='button';cb.id='up-cmd-btn';cb.className='up-top-btn';cb.dataset.upgrade='open-command';cb.textContent='⌘K';cb.title='Command palette (Ctrl+K)';top.prepend(cb)}
  if(top&&!el('up-focus-btn')){var fb=document.createElement('button');fb.type='button';fb.id='up-focus-btn';fb.className='up-top-btn';fb.dataset.upgrade='open-focus';fb.textContent='⏱ Focus';top.prepend(fb)}
