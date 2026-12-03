@@ -97,3 +97,11 @@ Record the following for each production release:
 - Production smoke result:
 - Rollback deployment ID:
 - Known limitations and approver:
+
+## Consolidated release candidate
+
+- Integration review: [PR #113](https://github.com/Arbaj-k/one/pull/113), targeting `main`.
+- It consolidates Phase 7.1–7.6 in dependency order so the complete release candidate can be tested as one diff.
+- The underlying Phase 7.5–7.6 branch's final CI run passed, including browser regression tests and the secret safety scan.
+- PR #113 itself must receive fresh required checks on its own head SHA before it can be considered merge-ready.
+- This integration PR is review-only: no merge or production deployment is implied.
