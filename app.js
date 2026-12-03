@@ -3232,17 +3232,34 @@ function updateRestorePreview(){
  reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
  reader.onerror=()=>{preview.textContent='Could not read this file. Select it again.'};reader.readAsText(file);
 }
-function restoreData(){
- const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}
- if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
- const reader=new FileReader();
- reader.onload=()=>{try{
-  const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed);
+async function restoreData(){
+ const file=document.querySelector('#restore-file')?.files?.[0];
+ if(!file){toast('Choose a JSON backup first');return}
+ if(file.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}
+ if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){toast('Choose a JSON backup file');return}
+ try{
+  const parsed=JSON.parse(await file.text());
+  const next=parseBackupPayload(parsed);
   const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
   if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
-  localStorage.setItem(workspaceStorageKey()+'-pre-restore',JSON.stringify(migrateData(data)));data=next;persist();page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
- }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file')}};
- reader.onerror=()=>toast('Could not read backup file. Try selecting it again.');reader.readAsText(f);
+  const key=workspaceStorageKey(),previousRaw=localStorage.getItem(key),previousLastGood=localStorage.getItem(key+'-last-good'),previousData=migrateData(data);
+  localStorage.setItem(key+'-pre-restore',JSON.stringify({app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:previousData}));
+  try{
+   await saveWorkspaceSnapshot(next);
+   const serialized=JSON.stringify(next);
+   localStorage.setItem(key,serialized);
+   localStorage.setItem(key+'-last-good',serialized);
+   data=next;
+  }catch(writeError){
+   if(previousRaw===null)localStorage.removeItem(key);else localStorage.setItem(key,previousRaw);
+   if(previousLastGood===null)localStorage.removeItem(key+'-last-good');else localStorage.setItem(key+'-last-good',previousLastGood);
+   await saveWorkspaceSnapshot(previousData).catch(()=>{});
+   data=previousData;
+   throw new Error('Restore could not be completed. Your previous workspace has been kept.');
+  }
+  if(cloudReady&&cloudUser)queueCloudSave();
+  page='overview';render();toast('Backup restored. Previous workspace is saved as a recovery snapshot.');
+ }catch(err){console.warn('Backup restore failed; diagnostic details redacted.');toast(err.message||'Invalid backup file. No workspace data was changed.')}
 }
 function clearData(){if(confirm('Delete all Student Brain data saved in this browser? Export first if you need a backup.')){data=starter();persist();render();toast('Local data cleared')}}
 document.addEventListener('click',e=>{const moreToggle=e.target.closest('[data-action="toggle-more-nav"]');if(moreToggle){const panel=document.querySelector('#one-more-nav');if(panel){panel.hidden=!panel.hidden;moreToggle.setAttribute('aria-expanded',String(!panel.hidden))}return}if(e.target.closest('#one-more-nav')||e.target.closest('.mobile-nav')){const panel=document.querySelector('#one-more-nav');if(panel)panel.hidden=true;document.querySelector('[data-action="toggle-more-nav"]')?.setAttribute('aria-expanded','false')}const replay=e.target.closest('[data-one-command-replay]');if(replay){const q=replay.dataset.oneCommandReplay||'';const input=document.querySelector('#chat-input');if(input)input.value=q;sendChat(q);return}const moneyTab=e.target.closest('[data-money-tab]');if(moneyTab){window.moneyTab=moneyTab.dataset.moneyTab;page='expenses';render();return}const copyButton=e.target.closest('[data-copy-message]');if(copyButton){const index=Number(copyButton.dataset.copyMessage);const message=data.messages[index];if(message){const value=String(message.content||'');if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>toast('Message copied')).catch(()=>toast('Could not copy message'));}else{const temp=document.createElement('textarea');temp.value=value;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();try{document.execCommand('copy');toast('Message copied')}catch(_){toast('Could not copy message')}temp.remove();}}return}const choice=e.target.closest('[data-choice-name]');if(choice){const form=choice.closest('form');const input=form?.querySelector('[name="'+choice.dataset.choiceName+'"]');if(input){input.value=choice.dataset.choiceValue;choice.parentElement.querySelectorAll('[data-choice-name="'+choice.dataset.choiceName+'"]').forEach(option=>{const selected=option===choice;option.classList.toggle('is-selected',selected);option.setAttribute('aria-pressed',selected?'true':'false')})}return}if(e.target.closest('.create-radial-backdrop')){e.preventDefault();closeQuickAddMenu();return}const backdrop=e.target.closest('.modal-backdrop');if(backdrop&&e.target===backdrop){e.preventDefault();e.stopPropagation();action('close-modal');return}if(e.target.closest('.modal')){const modalAction=e.target.closest('[data-action]');if(modalAction){e.preventDefault();e.stopPropagation();action(modalAction.dataset.action,modalAction.dataset.id);return}return}const close=e.target.closest('[data-action="close-modal"]');if(close){e.preventDefault();e.stopPropagation();action('close-modal');return}if(e.target.closest('.modal'))return;const pg=e.target.closest('[data-page]');if(pg){document.querySelector('#modal-root').innerHTML='';page=pg.dataset.page;history.pushState({sbPage:page},'',location.href);render();return}const splitSettle=e.target.closest('[data-action="split-settle"]');if(splitSettle){recordSplitPayment(splitSettle.dataset.id,splitSettle.dataset.person||'');return}const splitShare=e.target.closest('[data-action="split-share-whatsapp"]');if(splitShare){shareSplitBillWhatsApp(splitShare.dataset.id);return}const splitUpi=e.target.closest('[data-action="split-copy-upi"]');if(splitUpi){copySplitBillUpi(splitUpi.dataset.id,splitUpi.dataset.person,Number(splitUpi.dataset.amount||0));return}const a=e.target.closest('[data-action]');if(a){action(a.dataset.action,a.dataset.id,a.dataset.minutes??a.dataset.index);return}const q=e.target.closest('[data-question]');if(q){sendChat(q.dataset.question);return}});
