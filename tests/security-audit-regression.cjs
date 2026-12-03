@@ -63,4 +63,4 @@ for(const table of ['user_workspaces','user_documents','ai_chat_messages','tasks
 has(twoAccount,/visibleOwnerRows\(table, ownerColumn, tokenA, idB\)/,'Two-account test must check Account A cannot read B-owned rows');
 has(twoAccount,/visibleOwnerRows\(table, ownerColumn, tokenB, idA\)/,'Two-account test must check Account B cannot read A-owned rows');
 
-console.log('Security source guardrails passed: exact CORS allowlists, JWT ownership, rate limits, private document path/signature checks, push dispatch secret, Group Trip device proof, account deletion confirmation, forced RLS, private buckets and ten-table two-account SELECT coverage.');
+console.log('Security source guardrails passed: exact CORS allowlists, JWT ownership, rate limits, private document path/signature checks, push dispatch secret, Group Trip device proof, account deletion confirmation, forced RLS, private buckets and nine-table two-account SELECT coverage.');
