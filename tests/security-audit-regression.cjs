@@ -10,6 +10,7 @@ const trips=read('supabase/functions/one-group-trips/index.ts');
 const bank=read('supabase/functions/bank-sms-sync/index.ts');
 const deletion=read('supabase/functions/account-delete/index.ts');
 const migration=read('supabase/migrations/202611220003_security_isolation_rate_limits_document_quarantine.sql');
+const twoAccount=read('tests/two-account-live-isolation.mjs');
 
 function has(source,pattern,message){assert.match(source,pattern,message)}
 function lacks(source,pattern,message){assert.doesNotMatch(source,pattern,message)}
@@ -56,4 +57,10 @@ has(migration,/grant execute on function public\.one_consume_rate_limit\(text,in
 has(migration,/values\('one-document-staging','one-document-staging',false/,'Staging bucket must remain private');
 has(migration,/update storage\.buckets set public=false/,'Original document bucket must remain private');
 
-console.log('Security source guardrails passed: exact CORS allowlists, JWT ownership, rate limits, private document path/signature checks, push dispatch secret, Group Trip device proof, account deletion confirmation, forced RLS and private buckets.');
+for(const table of ['user_workspaces','user_documents','ai_chat_messages','tasks','notes','projects','expenses','student_brain_note_embeddings','profiles','user_profiles']){
+ assert.ok(twoAccount.includes("'"+table+"'"), 'Two-account staging check must include '+table);
+}
+has(twoAccount,/visibleOwnerRows\(table, ownerColumn, tokenA, idB\)/,'Two-account test must check Account A cannot read B-owned rows');
+has(twoAccount,/visibleOwnerRows\(table, ownerColumn, tokenB, idA\)/,'Two-account test must check Account B cannot read A-owned rows');
+
+console.log('Security source guardrails passed: exact CORS allowlists, JWT ownership, rate limits, private document path/signature checks, push dispatch secret, Group Trip device proof, account deletion confirmation, forced RLS, private buckets and ten-table two-account SELECT coverage.'); exact CORS allowlists, JWT ownership, rate limits, private document path/signature checks, push dispatch secret, Group Trip device proof, account deletion confirmation, forced RLS and private buckets.');
