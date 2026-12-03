@@ -43,7 +43,7 @@ const valid=backupContext.parseBackupPayload({app:'Student Brain',backupVersion:
 assert.equal(valid.notes.length,1);
 assert.equal(valid.tasks.length,1);
 assert.throws(()=>backupContext.parseBackupPayload({notes:{},tasks:[]}),/valid One backup/);
-assert.throws(()=>backupContext.sanitizeBackupValue({a:'x'.repeat(2*1024*1024+1}),0),/too large/);
+assert.throws(()=>backupContext.sanitizeBackupValue({a:'x'.repeat(2*1024*1024+1)},0),/too large/);
 const poisoned=backupContext.sanitizeBackupValue(JSON.parse('{"__proto__":{"polluted":true},"safe":1}'));
 assert.equal(poisoned.safe,1);
 assert.equal(Object.prototype.polluted,undefined);
