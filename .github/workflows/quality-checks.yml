@@ -21,6 +21,8 @@ jobs:
         run: node --check app.js
       - name: Check live two-account test syntax
         run: node --check tests/two-account-live-isolation.mjs
+      - name: Check live Gemini smoke test syntax
+        run: node --check tests/gemini-live-smoke.mjs
       - name: Run smoke tests
         run: node tests/smoke.test.cjs
       - name: Run SEO guardrails
