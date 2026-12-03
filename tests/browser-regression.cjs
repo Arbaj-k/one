@@ -142,7 +142,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
 
   // Restore reliability: successful restore keeps a pre-restore recovery snapshot.
   await page.locator('.kuro-side-foot [data-page="settings"]').click();
-  await page.locator('[data-page="backup"]').first().click();
+  await page.evaluate(()=>{history.pushState({sbPage:'backup'},'',location.href);window.dispatchEvent(new PopStateEvent('popstate',{state:{sbPage:'backup'}}));});
+  await page.locator('#restore-file').waitFor();
   const makeBackup=(title)=>JSON.stringify({app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:{notes:[{id:'restore-fixture',title,content:'Restore reliability fixture.'}],tasks:[]}});
   await page.locator('#restore-file').setInputFiles({name:'restore-success.json',mimeType:'application/json',buffer:Buffer.from(makeBackup('Restored workspace fixture'))});
   await page.once('dialog',dialog=>dialog.accept());
@@ -158,7 +159,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Simulate quota failure on the final last-good write. The old workspace
   // must remain active and the newly written recovery snapshot must roll back.
   await page.locator('.kuro-side-foot [data-page="settings"]').click();
-  await page.locator('[data-page="backup"]').first().click();
+  await page.evaluate(()=>{history.pushState({sbPage:'backup'},'',location.href);window.dispatchEvent(new PopStateEvent('popstate',{state:{sbPage:'backup'}}));});
+  await page.locator('#restore-file').waitFor();
   await page.locator('#restore-file').setInputFiles({name:'restore-quota.json',mimeType:'application/json',buffer:Buffer.from(makeBackup('Must not replace current workspace'))});
   await page.evaluate(()=>{
     const original=Storage.prototype.setItem;
