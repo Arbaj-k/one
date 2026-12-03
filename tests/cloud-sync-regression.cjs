@@ -141,6 +141,19 @@ assert.ok(switchFn.includes("new CustomEvent('one:auth-changed'")&&switchFn.incl
 assert.ok(!switchFn.includes('auth.signOut')&&!switchFn.includes('window.OneAuth?.logout?.()'),'Switching workspaces must not sign out or delete account session');
 
 assert.ok(workspaceCardSource.includes('unless you explicitly choose to clear it'),'Workspace switch must explain that local data is retained by default');
+const workspaceKeyStart=app.indexOf("function workspaceStorageKey()");
+const workspaceKeyEnd=app.indexOf("const DATA_SCHEMA_VERSION",workspaceKeyStart);
+const workspaceKeySource=app.slice(workspaceKeyStart,workspaceKeyEnd);
+assert.ok(workspaceKeySource.includes("return activeWorkspaceKey"),'All local reads and writes must resolve through the active workspace key');
+assert.ok(app.includes("activeWorkspaceKey=nextUserId?KEY+'-user-'+nextUserId:KEY+'-guest'"),'Every signed-in account must receive a distinct local storage namespace from Guest');
+assert.ok(app.includes("const markerKey=KEY+'-guest-migration-'+userId"),'Guest-to-account merge decisions must be tracked independently for each account');
+assert.ok(app.includes("if(!confirm('You have data in this browser’s Guest workspace."),'Guest data must never merge into an account without explicit confirmation');
+const cloudRefreshStart=app.indexOf('async function refreshCloudWorkspace(');
+const cloudRefreshEnd=app.indexOf('function subscribeWorkspaceRealtime(',cloudRefreshStart);
+const cloudRefreshSource=app.slice(cloudRefreshStart,cloudRefreshEnd);
+assert.ok(cloudRefreshSource.includes(".eq('user_id',ownerId)"),'Cloud workspace and document metadata reads must be scoped to the captured account owner');
+assert.ok(app.includes("filter:'user_id=eq.'+ownerId"),'Realtime subscription must filter updates to the active account only');
+assert.ok(app.includes("localStorage.setItem(KEY+'-legacy-recovery',legacy)"),'Legacy workspace migration must preserve a recovery copy before claiming it');
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
 // Phase 3 upload format guardrails.
