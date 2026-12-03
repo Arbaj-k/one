@@ -25,6 +25,7 @@ assert.ok(source.includes('setTimeout(()=>controller.abort(),30000)'), 'Ask One 
 assert.ok(source.includes('signal:controller.signal'), 'AI request must use the abort signal');
 assert.ok(html.includes('quality-guardrails.css'), 'Shared UI guardrails must load on every page');
 assert.ok(fs.readFileSync('service-worker.js','utf8').includes('"./quality-guardrails.css"'), 'Shared UI guardrails must be precached');
+assert.ok(fs.readFileSync('service-worker.js','utf8').includes('c.match(r,{ignoreSearch:true})'), 'Offline asset cache must match versioned URLs to their precached assets');
 assert.ok(qualityCss.includes('overflow-y:auto!important'), 'Ask One history must scroll vertically');
 assert.ok(qualityCss.includes(':focus-visible'), 'Controls must have visible keyboard focus');
 assert.ok(qualityCss.includes('overflow-wrap:anywhere'), 'Long text must wrap without clipping');
@@ -38,7 +39,7 @@ assert.ok(source.includes('if(!targetDocId&&asksTimetableContext&&'), 'Only expl
 assert.ok(source.includes('const asksTimetable=/\\b(?:time ?table|timetable|class ?schedule|lecture ?schedule|periods?|lectures?|classes|which subject|what subject|friday|monday|tuesday|wednesday|thursday|saturday|sunday)'), 'Timetable questions must use uploaded document context even when the user does not mention PDF/image');
 assert.ok(source.includes('(hasUploadedDocuments&&(asksTimetable||'), 'Uploaded timetable and referenced-document questions must bypass Tasks/Notes clarification');
 assert.ok(source.includes('pdf|image|photo|document|file)\\s+(?:se|mein|me|ka|ki|ke|ko|par|about|from)'), 'Hindi/Hinglish document references must trigger document Q&A');
-assert.ok(source.includes('return (mentionsFile&&(asksContent||refersToCurrentFile)&&!isFileLookup)||(hasUploadedDocuments&&(asksTimetable||((refersToCurrentFile||asksDocumentField)&&asksContent&&!strongWorkspaceIntent)));'), 'Document and contextual timetable questions must route to document evidence without stealing workspace commands');
+assert.ok(source.includes('return (mentionsFile&&(asksContent||refersToCurrentFile)&&!isFileLookup)||(hasUploadedDocuments&&(asksTimetable||asksExamDetails||((refersToCurrentFile||asksDocumentField)&&asksContent&&!strongWorkspaceIntent)));'), 'Document and contextual timetable questions must route to document evidence without stealing workspace commands');
 assert.ok(source.includes('const expenses=asksMoney?'), 'Unrelated money records must not be sent to AI');
 assert.ok(source.includes('const studySessions=asksRoutines?'), 'Unrelated routine records must not be sent to AI');
 assert.ok(source.includes('function isAskOneReadOnlyQuestion(question)'), 'Ask One must identify read-only questions before action planning');
@@ -51,7 +52,7 @@ assert.ok(source.includes("action==='add_udhaar'") && source.includes("type==='c
 assert.ok(source.includes('confirm-pending-action') && source.includes('cancel-pending-action'), 'Ask One must expose inline confirmation controls');
 
 // Universal retrieval must not fall back to unrelated records when a query has no match.
-assert.ok(source.includes('else selectedTasks=matches.map(item=>item.task).slice(0,40);'), 'Task retrieval must return only matched records');
+assert.ok(source.includes('else if(matches.length)selectedTasks=matches.map(item=>item.task).slice(0,40);'), 'Task retrieval must return only matched records');
 assert.ok(source.includes('selectedProjects=matches.map(item=>item.project).slice(0,15);'), 'Project retrieval must return only matched records');
 assert.ok(source.includes('selectedMemories=ranked.map(item=>item.memory).slice(0,15);'), 'Memory retrieval must return only matched records');
 
@@ -184,9 +185,9 @@ for (const id of ['page-content', 'modal-root', 'toast']) {
 for (const token of [
   'function render()', 'function aiAnswer(question)', 'function processUploadedDocuments',
   'const structuredDocuments=rankedJson.map(({doc})=>',
-  'item.score>0||isDocumentContentQuestion(question)',
-  'targetDocId&&!matching.length',
-  'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document)\\b',
+  'const documentQuestion=isDocumentContentQuestion(question)||',
+  'if((targetDocId||documentQuestion)&&(mealMenuQuestion||!matching.length))',
+  'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\\b',
   'if(!doc.extractedJson?.structured_data)await convertDocumentToJSON(doc.id)',
   'function persist()', 'function migrateData(raw)', 'function restoreData()',
   'function exportData()', 'function studyPlanner()', 'function projects()',

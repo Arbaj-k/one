@@ -19,7 +19,7 @@ assert.match(source, /if \(historyError && !isMissingRelation\(historyError\)\) 
 
 // Preserve a retry path: revoke sessions only after storage and row cleanup,
 // immediately before deleting the auth identity.
-const cleanup = source.indexOf('await removeFolder(userId)');
+const cleanup = source.indexOf('await removeFolder("one-user-documents", userId)');\nassert.ok(source.includes('await removeFolder("one-document-staging", userId)'), 'Account deletion must also remove abandoned staged uploads');
 const history = source.indexOf('whatsapp_processed_messages');
 const revoke = source.indexOf('admin.auth.admin.signOut(token, "global")');
 const deleteUser = source.indexOf('admin.auth.admin.deleteUser(userId)');
