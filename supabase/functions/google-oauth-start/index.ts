@@ -54,6 +54,7 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const state = [...crypto.getRandomValues(new Uint8Array(32))].map((v) => v.toString(16).padStart(2, "0")).join("");
+    await admin.from("google_oauth_states").delete().lt("expires_at", new Date().toISOString());
     const { error: insertError } = await admin.from("google_oauth_states").insert({
       state_hash: await sha256(state),
       user_id: authData.user.id,
