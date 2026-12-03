@@ -92,7 +92,7 @@
   });
   const startObserver = () => {
     const root = document.querySelector('#page-content');
-    if (root) observer.observe(root, { childList: true, subtree: true });
+    if (root) observer.observe(root, { childList: true });
     const params = new URLSearchParams(location.search);
     if (params.get('integration') === 'google') {
       const nav = document.querySelector('[data-page="integrations"]');
