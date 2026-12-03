@@ -642,6 +642,10 @@ assert.ok(app.includes("today|aaj|abhi|आज"), 'Hindi today wording must be re
 assert.ok(app.includes("tomorrow|kal|next day|कल"), 'Hindi tomorrow wording must be recognized.');
 const sendChatCode=app.slice(app.indexOf('async function sendChat('),app.indexOf('function action(',app.indexOf('async function sendChat(')));
 assert.ok(sendChatCode.indexOf('chatActionIntent(query)') < sendChatCode.indexOf('requestStudentBrainAI(query'), 'Local reminder/briefing actions must run before document AI retrieval.');
+const moneyWriteRoute=sendChatCode.indexOf('const explicitMoneyWriteIntent=');
+const localMoneyBypass=sendChatCode.indexOf('if(localReadOrManage&&!explicitMoneyWriteIntent&&!documentContentRequest)');
+assert.ok(moneyWriteRoute>=0&&localMoneyBypass>moneyWriteRoute, 'Explicit expense/income writes must bypass generic local command routing and reach Ask One confirmation.');
+assert.ok(sendChatCode.includes('if(workspaceCreateIntent)'), 'Explicit money writes must reach the deterministic workspace action confirmation path.');
 
 // Ask One routing regression: core query, action and document regexes must be real regexes.
 assert.ok(app.includes(String.raw`normalizedQuery.split(/\s+/)`), 'Document retrieval must tokenize natural-language queries.');
