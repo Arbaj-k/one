@@ -90,6 +90,13 @@ const saveSource=app.slice(saveStart,saveEnd);
 assert.ok((saveSource.match(/ownerId!==cloudUser\?\.id/g)||[]).length>=3,'Cloud writes must re-check account ownership before reads, retries and local application');
 assert.ok(saveSource.includes('if(ownerId!==cloudUser?.id)return;\\n    const mergedCurrent='),'A completed remote write must not apply its merged snapshot to a different active account');
 assert.ok(saveSource.includes('if(cloudReady&&cloudUser?.id===ownerId&&navigator.onLine)queueCloudSave()'),'Delayed retry must re-check the same account before replaying a queued write');
+const refreshStart=app.indexOf('async function refreshCloudWorkspace(');
+const refreshEnd=app.indexOf('function subscribeWorkspaceRealtime(',refreshStart);
+const refreshSource=app.slice(refreshStart,refreshEnd);
+const metadataFetch=refreshSource.indexOf(".select('storage_path,file_name,mime_type,byte_size,extracted_text,metadata,updated_at')");
+const metadataGuard=refreshSource.indexOf('if(ownerId!==cloudUser?.id||!cloudReady)return;',metadataFetch);
+const applySnapshot=refreshSource.indexOf('data=merged;',metadataFetch);
+assert.ok(metadataFetch>=0&&metadataGuard>metadataFetch&&applySnapshot>metadataGuard,'Cloud refresh must re-check account ownership after the awaited document metadata query and before applying joined data');
 
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
