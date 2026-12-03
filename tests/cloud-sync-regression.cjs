@@ -14,11 +14,13 @@ const context={
 };
 vm.runInNewContext(app.slice(start,end)+'\nthis.mergeWorkspaceSnapshots=mergeWorkspaceSnapshots;this.trackWorkspaceDeletionTombstones=trackWorkspaceDeletionTombstones;',context);
 const local={tasks:[{id:'local-new',title:'Local task',updated:200}],notes:[{id:'same',title:'Local version',updated:300}],deletedRecords:[{collection:'tasks',id:'deleted-task',deletedAt:400}]};
-const remote={tasks:[{id:'remote-new',title:'Remote task',updated:150},{id:'deleted-task',title:'Stale remote task',updated:999}],notes:[{id:'same',title:'Remote version',updated:100}],deletedRecords:[]};
+const remote={tasks:[{id:'remote-new',title:'Remote task',updated:150},{id:'deleted-task',title:'Stale remote task',updated:399}],notes:[{id:'same',title:'Remote version',updated:100}],deletedRecords:[]};
 const merged=context.mergeWorkspaceSnapshots(local,remote);
 assert.deepEqual(Array.from(merged.tasks.map(x=>x.id)).sort(),['local-new','remote-new']);
 assert.equal(merged.notes[0].title,'Local version');
 assert.ok(merged.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='deleted-task'));
+const recreated=context.mergeWorkspaceSnapshots({tasks:[{id:'deleted-task',title:'Newer recreation',updated:500}],deletedRecords:[]},{tasks:[],deletedRecords:[{collection:'tasks',id:'deleted-task',deletedAt:400}]});
+assert.equal(recreated.tasks[0]?.title,'Newer recreation','A genuinely newer record must survive an older deletion tombstone');
 const privacyMerge=context.mergeWorkspaceSnapshots({aiPrivacy:{notes:false,tasks:true,documents:false}},{aiPrivacy:{notes:true,tasks:false,documents:true,money:false}});
 assert.equal(privacyMerge.aiPrivacy.notes,false,'A local privacy opt-out must not be overwritten by a remote opt-in');
 assert.equal(privacyMerge.aiPrivacy.tasks,false,'A remote privacy opt-out must not be overwritten by a local opt-in');
