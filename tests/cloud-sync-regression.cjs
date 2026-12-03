@@ -106,6 +106,16 @@ const metadataGuard=refreshSource.indexOf('if(ownerId!==cloudUser?.id||!cloudRea
 const applySnapshot=refreshSource.indexOf('data=merged;',metadataFetch);
 assert.ok(metadataFetch>=0&&metadataGuard>metadataFetch&&applySnapshot>metadataGuard,'Cloud refresh must re-check account ownership after the awaited document metadata query and before applying joined data');
 
+const guestMigrationStart=app.indexOf('function migrateGuestWorkspaceToAccount(');
+const guestMigrationEnd=app.indexOf('function switchAccountWorkspace(',guestMigrationStart);
+assert.ok(guestMigrationStart>=0&&guestMigrationEnd>guestMigrationStart,'Guest-to-account migration helper must exist');
+const guestMigrationSource=app.slice(guestMigrationStart,guestMigrationEnd);
+assert.ok(guestMigrationSource.includes("if(localStorage.getItem(markerKey))return false;"),'Completed guest migrations must remain idempotent');
+assert.ok(guestMigrationSource.includes("if(!confirm('You have data in this browser"),'Guest migration must ask before merging personal data into an account');
+assert.ok(/if\(!confirm\([\s\S]*?\)\)\{return false\}/.test(guestMigrationSource),'Declining a guest migration must defer it without permanently marking it skipped');
+assert.ok(guestMigrationSource.indexOf("localStorage.setItem(accountKey+'-pre-guest-merge-'+userId")<guestMigrationSource.indexOf('localStorage.setItem(accountKey,serialized)'),'Account recovery copy must be persisted before the merged workspace replaces account-local data');
+assert.ok(guestMigrationSource.includes("localStorage.setItem(guestKey")===false,'Guest migration must not overwrite or delete the original guest workspace');
+
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
 // Phase 3 upload format guardrails.
