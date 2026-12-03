@@ -35,23 +35,26 @@
     const find=names=>headers.findIndex(h=>names.includes(h));
     const dateI=find(['date','transactiondate','valuedate','postingdate']);
     const descI=find(['description','narration','details','particulars','merchant','remarks']);
-    const amountI=find(['amount','transactionamount','withdrawal','deposit','debit','credit']);
+    const amountI=find(['amount','transactionamount']);
+    const debitI=find(['debit','withdrawal','withdrawalamount']);
+    const creditI=find(['credit','deposit','depositamount']);
     const typeI=find(['type','transactiontype','drcr','crdr']);
     const categoryI=find(['category']);
-    if(dateI<0||descI<0||amountI<0)throw new Error('Required columns missing: date, description/narration, amount.');
+    if(dateI<0||descI<0||(amountI<0&&debitI<0&&creditI<0))throw new Error('Required columns missing: date, description/narration, amount or debit/credit.');
     return raw.slice(1).map((r,index)=>{
       const date=String(r[dateI]||'').trim(),description=String(r[descI]||'').trim();
-      let amountText=String(r[amountI]||'').replace(/[₹,\s]/g,'').replace(/[()]/g,'');
-      let amount=Number(amountText);
+      let rawAmount=amountI>=0?String(r[amountI]||'').trim():'';
+      let amount=rawAmount?Number(rawAmount.replace(/[₹,\s]/g,'').replace(/[()]/g,'')):NaN;
+      if(!rawAmount&&debitI>=0&&String(r[debitI]||'').trim()){rawAmount=String(r[debitI]);amount=-Math.abs(Number(rawAmount.replace(/[₹,\s]/g,'')));}
+      else if(!rawAmount&&creditI>=0&&String(r[creditI]||'').trim()){rawAmount=String(r[creditI]);amount=Math.abs(Number(rawAmount.replace(/[₹,\s]/g,'')));}
       if(!Number.isFinite(amount)||!date||!description||amount===0)return null;
-      let type=String(typeI>=0?r[typeI]:'').toLowerCase();
-      if(headers[amountI]==='withdrawal'||headers[amountI]==='debit')type='debit';
-      if(headers[amountI]==='deposit'||headers[amountI]==='credit')type='credit';
-      const debit=/debit|withdraw|dr|spent|expense/.test(type);
-      if(/\(/.test(String(r[amountI]||'')))amount=-Math.abs(amount);
-      if(debit)amount=-Math.abs(amount);
-      const normalizedDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?date:(()=>{const d=new Date(date);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)})();
-      if(!normalizedDate)return null;
+      const type=String(typeI>=0?r[typeI]:'').toLowerCase();
+      if(rawAmount.includes('('))amount=-Math.abs(amount);
+      if(/debit|withdraw|dr|spent|expense/.test(type))amount=-Math.abs(amount);
+      if(/credit|deposit|cr|income/.test(type))amount=Math.abs(amount);
+      const parts=date.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+      const normalizedDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?date:(parts?parts[3]+'-'+parts[2].padStart(2,'0')+'-'+parts[1].padStart(2,'0'):(()=>{const d=new Date(date);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)})());
+      if(!normalizedDate||Number.isNaN(Date.parse(normalizedDate))||new Date(normalizedDate+'T00:00:00Z').toISOString().slice(0,10)!==normalizedDate)return null;
       return {date:normalizedDate,description,amount:Math.abs(amount),kind:amount<0?'expense':'income',category:String(categoryI>=0?r[categoryI]:'').trim()||'Other',source:'bank-csv',sourceRow:index+2};
     }).filter(Boolean);
   }
@@ -74,5 +77,5 @@
     if(e.target.closest('[data-integration-template]')){const blob=new Blob(['date,description,amount,type,category\n2026-12-01,Example transaction,250,debit,Food\n'],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='one-bank-statement-template.csv';a.click();URL.revokeObjectURL(url);return;}
     if(e.target.closest('[data-bank-import]')){const selected=[...document.querySelectorAll('[data-bank-row]:checked')].map(x=>preview[Number(x.dataset.bankRow)]).filter(Boolean);if(!selected.length){window.toast?.('Select at least one transaction.');return;}window.dispatchEvent(new CustomEvent('one:bank-import',{detail:{rows:selected}}));}
   });
-  window.OneIntegrations={page};
+  window.OneIntegrations={page,parseStatement};
 })();
