@@ -162,7 +162,37 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   assert.ok(await page.locator('#page-content').count());
-  await page.context().setOffline(false);
+
+  // Guest edits made while offline must survive reload and a tab restart.
+  await page.locator('.back-home-icon').click();
+  await page.locator('.stat-card[data-page="notes"]').first().click();
+  await page.locator('[data-action="new-note"]').first().click();
+  const offlineNoteForm=page.locator('#edit-form');
+  await offlineNoteForm.locator('[name="title"]').fill('Offline recovery regression');
+  await offlineNoteForm.locator('[name="content"]').fill('Saved locally while disconnected; must survive reload and tab restart.');
+  await offlineNoteForm.locator('button[type="submit"]').click();
+  await page.getByText('Offline recovery regression',{exact:true}).waitFor();
+  let offlineSaved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
+  assert.ok(offlineSaved.notes.some(n=>n.title==='Offline recovery regression'),'Offline guest edit must persist locally before reconnecting.');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
+  offlineSaved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
+  assert.ok(offlineSaved.notes.some(n=>n.title==='Offline recovery regression'),'Offline edit must survive a reload while disconnected.');
+
+  // Closing and reopening the tab in the same browser profile preserves local storage.
+  await page.close();
+  const recoveredPage=await context.newPage();
+  recoveredPage.on('pageerror',e=>errors.push(e.message));
+  await recoveredPage.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  await recoveredPage.waitForSelector('#page-content');
+  const afterTabRestart=await recoveredPage.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
+  assert.ok(afterTabRestart.notes.some(n=>n.title==='Offline recovery regression'),'Offline edit must survive closing and reopening the tab.');
+  await context.setOffline(false);
+  await recoveredPage.reload({waitUntil:'domcontentloaded'});
+  await recoveredPage.waitForSelector('#page-content');
+  const afterReconnect=await recoveredPage.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
+  assert.ok(afterReconnect.notes.some(n=>n.title==='Offline recovery regression'),'Guest data must remain intact after reconnect.');
+  page=recoveredPage;
 
   // Long Ask One histories must remain visible and scrollable.
   await page.evaluate(()=>{
