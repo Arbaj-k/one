@@ -499,7 +499,7 @@ assert.ok(app.includes("window.addEventListener('online',()=>{if(cloudReady&&clo
 assert.ok(app.includes("activeWorkspaceKey=nextUserId?KEY+'-user-'+nextUserId:KEY+'-guest'") && app.includes("restoreSyncMeta(nextUserId)"), 'Sync metadata and local workspace keys must remain account-scoped.');
 assert.ok(app.includes('function aiPrivacyControls()') && app.includes('data-ai-share'), 'Settings must expose per-category AI data-sharing controls.');
 assert.ok(app.includes("money:false") && app.includes("if(!privacy.money)selectedWorkspace.expenses=[]"), 'Money data must be excluded from AI by default and when disabled.');
-assert.ok(app.includes('const sourceAllowed=source=>') && app.includes('privacy.documents?context.inlineFile:undefined'), 'Disabled categories must also be excluded from AI source permissions and inline files.');
+assert.ok(app.includes('const sourceAllowed=source=>') && app.includes('allowedSources:context.sources.filter(sourceAllowed)') && app.includes('inlineFile:allowDocumentContext?context.inlineFile:undefined'), 'Disabled categories must also be excluded from AI source permissions and inline files.');
 assert.ok(app.includes("function exportData()") && app.includes("function restoreData()") && app.includes("function parseBackupPayload"), 'Workspace export and validated restore must remain available.');
 
 // Better Personal Memory: project relationships and grounded AI citations.
