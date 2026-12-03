@@ -1931,11 +1931,9 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
 async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  const token=await getStudentBrainAIToken(),context=await buildStudentBrainAIRequest(question,targetDocId);
  const privacy={notes:data.aiPrivacy?.notes===true,tasks:data.aiPrivacy?.tasks===true,projects:data.aiPrivacy?.projects===true,documents:data.aiPrivacy?.documents===true,money:data.aiPrivacy?.money===true,memories:data.aiPrivacy?.memories===true,people:data.aiPrivacy?.people===true};
- // A direct question about an uploaded file is an explicit, one-request
- // instruction to use that file. Never include documents marked private or
- // opted out of AI sharing, and do not change the user's persistent settings.
- const explicitDocumentQuestion=isDocumentContentQuestion(question);
- const allowDocumentContext=privacy.documents||explicitDocumentQuestion;
+ // The AI-sharing toggle is authoritative, including for direct file questions.
+ // A question must never override a user's documents opt-out setting.
+ const allowDocumentContext=privacy.documents;
  const selectedWorkspace={...context.workspace};
  if(!privacy.notes)selectedWorkspace.notes=[];
  if(!privacy.tasks)selectedWorkspace.tasks=[];
