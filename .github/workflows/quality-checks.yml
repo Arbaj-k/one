@@ -21,6 +21,8 @@ jobs:
         run: node --check app.js
       - name: Run smoke tests
         run: node tests/smoke.test.cjs
+      - name: Run finance insights guardrails
+        run: node tests/money-insights.cjs
       - name: Run integrations CSV import tests
         run: node tests/integrations-import.cjs
       - name: Run collaboration and dashboard widget tests
