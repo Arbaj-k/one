@@ -124,7 +124,7 @@ function udhaarMessage(personName){
   else if(x.kind==='borrowed')borrowed+=amount;else if(x.kind==='borrowed_repayment')repaid+=amount;
   if(x.dueDate&&(!due||x.dueDate<due))due=x.dueDate;
  });
- var fmt=S.money?S.money:S=>String(S);
+ var fmt=function(amount){return S.money?S.money(amount):String(amount)};
  if(lent-received>0)return 'Hi '+personName+', gentle reminder: '+fmt(lent-received)+' udhaar is pending'+(due?' (due '+(S.dateFmt?S.dateFmt(due):due)+')':'')+'. Please settle when convenient. Thanks!';
  if(borrowed-repaid>0)return 'Hi '+personName+', note from One: I owe you '+fmt(borrowed-repaid)+(due?' (due '+(S.dateFmt?S.dateFmt(due):due)+')':'')+'. Will settle soon!';
  return '';
