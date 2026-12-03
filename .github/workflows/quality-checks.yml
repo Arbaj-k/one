@@ -19,6 +19,8 @@ jobs:
           node-version: 20
       - name: Check app JavaScript syntax
         run: node --check app.js
+      - name: Check live two-account test syntax
+        run: node --check tests/two-account-live-isolation.mjs
       - name: Run smoke tests
         run: node tests/smoke.test.cjs
       - name: Run SEO guardrails
