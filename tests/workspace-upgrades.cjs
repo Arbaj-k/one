@@ -12,6 +12,7 @@ assert.match(app,/bindSubtaskForm/);
 assert.match(app,/subtasksJson/);
 assert.match(html,/workspace-upgrades\.js/);
 assert.match(html,/workspace-upgrades\.css/);
+assert.ok(html.indexOf('workspace-upgrades.js')<html.indexOf('app.js'),'upgrade hooks must load before app initial render');
 for(const feature of ['Focus Timer','Daily Habits','toggle-subtask','save-category-budget','open-command','receipt','Ctrl K'])assert.ok(js.toLowerCase().includes(feature.toLowerCase()),'missing '+feature);
 assert.match(js,/localStorage/);
 assert.match(js,/focusSessions/);
