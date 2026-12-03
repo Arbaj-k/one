@@ -513,21 +513,27 @@ async function refreshCloudWorkspace(ownerId=cloudUser?.id){
 }
 function subscribeWorkspaceRealtime(ownerId){
  stopWorkspaceRealtime();
- if(!cloudClient||!ownerId)return;
- workspaceChannel=cloudClient.channel('one-workspace-'+ownerId)
+ if(!cloudClient||!ownerId||ownerId!==cloudUser?.id||!cloudReady)return;
+ const channel=cloudClient.channel('one-workspace-'+ownerId);
+ workspaceChannel=channel
   .on('postgres_changes',{event:'*',schema:'public',table:'user_workspaces',filter:'user_id=eq.'+ownerId},payload=>{
-   if(ownerId!==cloudUser?.id||!cloudReady||!payload.new?.workspace_data)return;
+   if(workspaceChannel!==channel||ownerId!==cloudUser?.id||!cloudReady||!payload.new?.workspace_data)return;
    const remote=payload.new.workspace_data,merged=mergeWorkspaceSnapshots(data,remote);
    const remoteText=JSON.stringify(migrateData(remote));
    data=merged;
-   writeLocalWorkspace(data).then(()=>render()).catch(error=>console.warn("Operation failed; diagnostic details redacted."));
+   writeLocalWorkspace(data).then(()=>{
+    if(workspaceChannel!==channel||ownerId!==cloudUser?.id||!cloudReady)return;
+    render();
+   }).catch(error=>console.warn("Operation failed; diagnostic details redacted."));
    if(JSON.stringify(merged)!==remoteText)queueCloudSave();
    else{lastSyncedAt=payload.new.updated_at||new Date().toISOString();setCloudMode('synced')}
   }).subscribe(status=>{
+   if(workspaceChannel!==channel||ownerId!==cloudUser?.id||!cloudReady)return;
    if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn("Operation failed; diagnostic details redacted.");
   });
 }
 async function activateCloudWorkspace(userId){
+ const isCurrent=()=>cloudReady&&cloudUser?.id===userId&&(window.OneAuth?.getUser?.()?.id||null)===userId;
  restoreSyncMeta(userId);
  if(!cloudClient)throw new Error('Cloud sync client is unavailable.');
  const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
@@ -535,11 +541,14 @@ async function activateCloudWorkspace(userId){
  if(sessionData.session?.user?.id!==userId)throw new Error('Your sign-in session is not ready for cloud sync. Please sign in again.');
  cloudUser=sessionData.session.user;cloudReady=true;setCloudMode('loading');
  await refreshCloudWorkspace(userId);
+ if(!isCurrent())return;
  await syncPendingDocumentDeletes();
+ if(!isCurrent())return;
  await syncPendingDocumentFiles();
+ if(!isCurrent())return;
  subscribeWorkspaceRealtime(userId);
- // Recover older uploads with missing/failed OCR automatically after private cloud files sync.
- setTimeout(()=>recoverLegacyDocumentText().catch(()=>{}),1800);
+ // Delayed recovery must not run against a different account's active workspace.
+ setTimeout(()=>{if(isCurrent())recoverLegacyDocumentText().catch(()=>{})},1800);
 }
 function initCloud(){
  try{
