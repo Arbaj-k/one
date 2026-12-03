@@ -106,7 +106,7 @@ function enhanceBudget(root){
 function receiptInfo(doc){
  var raw=String(doc.extractedText||doc.ocrText||doc.extractedJson&&doc.extractedJson.extracted_text||''),j=doc.extractedJson||{},amount=Number(j.total||j.amount||j.grand_total||0);
  if(!amount){var lines=raw.split(/\n/),cand=[];lines.forEach(function(line){var score=/(grand total|net amount|total payable|amount paid|total)/i.test(line)?3:0;var re=/(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/ig,m;while((m=re.exec(line))){var n=Number(m[1].replace(/,/g,''));if(n>0&&n<10000000)cand.push({n:n,score:score})}});cand.sort(function(a,b){return b.score-a.score||b.n-a.n});amount=cand[0]?cand[0].n:0}
- if(!amount&&!/(receipt|invoice|bill|gst|total|paid|merchant|upi|order|₹|rs\\.?|inr)/i.test(raw+' '+String(doc.name||'')))return null;
+ if(!amount&&!/(receipt|invoice|bill|gst|total|paid|merchant|upi|order|₹|rs\.?|inr)/i.test(raw+' '+String(doc.name||'')))return null;
  var vendor=String(j.merchant||j.vendor||j.store||'').trim()||raw.split(/\n/).map(function(x){return x.trim()}).find(function(x){return x.length>2&&x.length<50&&/[a-z]/i.test(x)})||doc.name||'Receipt';
  var cat=/food|cafe|restaurant|swiggy|zomato|grocery/i.test(vendor+' '+raw)?'Food':/uber|ola|metro|fuel|petrol|train|bus/i.test(vendor+' '+raw)?'Travel':'Other';
  return {amount:amount,vendor:vendor.slice(0,60),category:cat,date:today()};
