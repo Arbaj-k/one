@@ -31,9 +31,9 @@ const next=context.trackWorkspaceDeletionTombstones(previous,{tasks:[],notes:[{i
 assert.ok(next.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),'Local deletion must create a cloud tombstone');
 const after=context.mergeWorkspaceSnapshots(next,{tasks:[{id:'removed',title:'Stale task',updated:999999}],notes:[],deletedRecords:[]});
 assert.equal(after.tasks.some(x=>x.id==='removed'),false,'A deleted record must not resurrect from a stale remote snapshot');
-const recreated=context.mergeWorkspaceSnapshots(next,{tasks:[{id:'removed',title:'Newer recreation',updated:Date.now()+60000}],notes:[],deletedRecords:[]});
-assert.equal(recreated.tasks.find(x=>x.id==='removed')?.title,'Newer recreation','A genuinely newer edit/recreation must supersede an older tombstone');
-assert.equal(recreated.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),false,'Superseded tombstones must be removed');
+const recreatedAfterTombstone=context.mergeWorkspaceSnapshots(next,{tasks:[{id:'removed',title:'Newer recreation',updated:Date.now()+60000}],notes:[],deletedRecords:[]});
+assert.equal(recreatedAfterTombstone.tasks.find(x=>x.id==='removed')?.title,'Newer recreation','A genuinely newer edit/recreation must supersede an older tombstone');
+assert.equal(recreatedAfterTombstone.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),false,'Superseded tombstones must be removed');
 assert.ok(after.notes.some(x=>x.id==='kept'),'Unchanged records must survive merge');
 const has=(needle,label)=>assert.ok(app.includes(needle),label);
 const uploadFn=fs.readFileSync('supabase/functions/one-document-upload/index.ts','utf8');
