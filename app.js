@@ -3331,7 +3331,7 @@ function parseBackupPayload(parsed){
   attachmentBytes+=item.size;if(attachmentBytes>30*1024*1024)throw Error('Original files exceed the 30 MB restore limit.');
   seen.add(item.id);
  }
- if((payload.documents||[]).length!==attachments.length)throw Error('Backup is missing one or more original document files. No data has changed.');
+ if(Number(clean?.backupVersion||1)>=2&&(payload.documents||[]).length!==attachments.length)throw Error('Backup is missing one or more original document files. No data has changed.');
  const restored=migrateData(payload);restored._backupAttachments=attachments;return restored;
 }
 function updateRestorePreview(){
@@ -3339,7 +3339,7 @@ function updateRestorePreview(){
  if(!file){preview.textContent='No backup selected. Current workspace data will remain unchanged until you confirm.';return}
  if(file.size>50*1024*1024){preview.textContent='File exceeds the 50 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
  const reader=new FileReader();
- reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
+ reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records · '+(payload._backupAttachments||[]).length+' original files. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
  reader.onerror=()=>{preview.textContent='Could not read this file. Select it again.'};reader.readAsText(file);
 }
 async function restoreData(){
