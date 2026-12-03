@@ -236,7 +236,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
 
   // Mobile layout: the old navigation was intentionally removed; verify
   // replacement home shortcuts remain reachable and each destination fits.
-  const mobile=await context.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  const mobile=await context.newPage();
+  await mobile.setViewportSize({width:390,height:844});
   const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
   await mobile.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await mobile.waitForSelector('#page-content');
