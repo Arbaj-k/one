@@ -1,7 +1,8 @@
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
-const doc = readFileSync(new URL('../docs/phase-6-release-readiness.md', import.meta.url), 'utf8');
+const doc = fs.readFileSync(path.join(__dirname, '../docs/phase-6-release-readiness.md'), 'utf8');
 const required = [
   ['release decision', /\*\*Current decision: NOT READY FOR PRODUCTION RELEASE\.\*\*/],
   ['final-head CI gate', /CI green on the final PR head/i],
