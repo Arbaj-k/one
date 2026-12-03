@@ -86,3 +86,10 @@ assert.ok(app.includes('documentFileForOcr(file)'), 'HEIC/HEIF OCR must use a br
 assert.ok(app.includes("'-pending-cloud'"), 'Offline workspace changes must retain a local pending-cloud snapshot');
 assert.ok(app.includes("window.addEventListener('online'"), 'Workspace sync must retry when connectivity returns');
 assert.ok(app.includes('return queueCloudSave()'), 'Reconnect handler must queue a fresh merged workspace snapshot');
+const reconnectHandlers=app.match(/window\.addEventListener\('online',\(\)=>\{if\(cloudReady&&cloudUser\)/g)||[];
+assert.equal(reconnectHandlers.length,1,'Workspace cloud sync must have one reconnect handler to avoid racing stale writes against refresh');
+const reconnectStart=app.indexOf("window.addEventListener('online',()=>{if(cloudReady&&cloudUser){\n const ownerId=cloudUser.id;");
+const reconnectEnd=app.indexOf("window.addEventListener('focus'",reconnectStart);
+assert.ok(reconnectStart>=0&&reconnectEnd>reconnectStart,'Refresh-first reconnect recovery handler must exist');
+const reconnectSource=app.slice(reconnectStart,reconnectEnd);
+assert.ok(reconnectSource.indexOf('refreshCloudWorkspace(ownerId)')<reconnectSource.indexOf('queueCloudSave()'),'Reconnect must refresh/merge remote state before replaying queued local changes');
