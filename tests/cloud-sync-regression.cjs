@@ -92,7 +92,7 @@ const queueStart=app.indexOf('function queueCloudSave(){');
 const queueEnd=app.indexOf('async function saveCloudSnapshot',queueStart);
 const queueSource=app.slice(queueStart,queueEnd);
 assert.ok(queueSource.includes('const ownerId=cloudUser.id'),'Every queued snapshot must capture its initiating account ID');
-assert.ok(queueSource.includes('workspaceStorageKey()+\'-pending-cloud\''),'Pending cloud marker must be written under the active account workspace key');
+assert.ok(queueSource.includes('storageKey=workspaceStorageKey()')&&queueSource.includes("localStorage.setItem(storageKey+'-pending-cloud'"),'Pending cloud marker must be written under the workspace key captured when queued');
 assert.ok(queueSource.includes('saveCloudSnapshot(snapshot,ownerId,storageKey)'),'Queued cloud write must retain its captured account ID and workspace key');
 const saveStart=app.indexOf('async function saveCloudSnapshot(');
 const saveEnd=app.indexOf('async function refreshCloudWorkspace',saveStart);
