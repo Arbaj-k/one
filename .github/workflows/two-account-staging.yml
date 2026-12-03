@@ -1,0 +1,41 @@
+name: Two-account Supabase staging isolation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: two-account-staging-isolation
+  cancel-in-progress: false
+
+jobs:
+  isolation:
+    name: Verify two-account RLS and Storage isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      TEST_USER_A_ACCESS_TOKEN: ${{ secrets.STAGING_TEST_USER_A_ACCESS_TOKEN }}
+      TEST_USER_B_ACCESS_TOKEN: ${{ secrets.STAGING_TEST_USER_B_ACCESS_TOKEN }}
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Verify staging secrets are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_URL SUPABASE_ANON_KEY TEST_USER_A_ACCESS_TOKEN TEST_USER_B_ACCESS_TOKEN; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required GitHub Actions secret for ${name}."
+              exit 1
+            fi
+          done
+      - name: Run live two-account isolation test
+        run: node tests/two-account-live-isolation.mjs

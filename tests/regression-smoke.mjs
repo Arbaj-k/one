@@ -307,7 +307,7 @@ assert.match(app, /localStorage\.getItem\(workspaceStorageKey\(\)\+'-last-good'\
 assert.match(app, /function parseBackupPayload\(parsed\)/, 'Restore must validate the backup payload before replacing workspace data.');
 assert.match(app, /function updateRestorePreview\(\)/, 'Restore file selection must provide a validation preview.');
 assert.match(app, /id="restore-preview"/, 'Backup and restore page must expose accessible restore feedback.');
-assert.match(app, /localStorage\.setItem\(workspaceStorageKey\(\)\+'-pre-restore'/, 'Restore must preserve an account-scoped pre-restore recovery snapshot.');
+assert.match(app, /localStorage\.setItem\(key\+'-pre-restore'/, 'Restore must preserve an account-scoped pre-restore recovery snapshot.');
 assert.match(css, /\.restore-preview/, 'Restore preview needs a visible responsive style.');
 assert.match(css, /@media\(max-width:700px\)[\s\S]*\.backup-grid/, 'Backup/restore layout must be polished for mobile.');
 
@@ -642,6 +642,10 @@ assert.ok(app.includes("today|aaj|abhi|आज"), 'Hindi today wording must be re
 assert.ok(app.includes("tomorrow|kal|next day|कल"), 'Hindi tomorrow wording must be recognized.');
 const sendChatCode=app.slice(app.indexOf('async function sendChat('),app.indexOf('function action(',app.indexOf('async function sendChat(')));
 assert.ok(sendChatCode.indexOf('chatActionIntent(query)') < sendChatCode.indexOf('requestStudentBrainAI(query'), 'Local reminder/briefing actions must run before document AI retrieval.');
+const moneyWriteRoute=sendChatCode.indexOf('const explicitMoneyWriteIntent=');
+const localMoneyBypass=sendChatCode.indexOf('if(localReadOrManage&&!explicitMoneyWriteIntent&&!documentContentRequest)');
+assert.ok(moneyWriteRoute>=0&&localMoneyBypass>moneyWriteRoute, 'Explicit expense/income writes must bypass generic local command routing and reach Ask One confirmation.');
+assert.ok(sendChatCode.includes('if(workspaceCreateIntent)'), 'Explicit money writes must reach the deterministic workspace action confirmation path.');
 
 // Ask One routing regression: core query, action and document regexes must be real regexes.
 assert.ok(app.includes(String.raw`normalizedQuery.split(/\s+/)`), 'Document retrieval must tokenize natural-language queries.');
@@ -694,7 +698,7 @@ assert.ok(!app.includes('window.getOneWorkspaceData')&&!app.includes('window.dat
 assert.ok(app.includes('window.OneWorkspaceMetrics=')&&securityAnalyticsSource.includes('window.OneWorkspaceMetrics?.()'), 'Analytics may access aggregate metrics only, not raw workspace records.');
 assert.ok(!securityAnalyticsSource.includes('getWorkspaceSnapshot')&&!securityAnalyticsSource.includes('student-brain-data-v1')&&!securityAnalyticsSource.includes('window.data'), 'Analytics must not scan or transmit workspace records from localStorage.');
 assert.ok(app.includes('sanitizeBackupValue')&&app.includes("'__proto__','prototype','constructor'")&&app.includes('Backup nesting is too deep'), 'Backup restore must strip prototype-pollution keys and enforce nesting/size bounds.');
-assert.ok(app.includes('20*1024*1024')&&app.includes('parseBackupPayload'), 'Backup restore must enforce the 20 MB limit and validate its schema.');
+assert.ok(app.includes('48*1024*1024')&&app.includes('parseBackupPayload')&&app.includes('validateBackupAttachments'), 'Backup restore must enforce the 48 MB limit and validate its schema and attachment manifest.');
 assert.ok(app.includes('data.aiPrivacy?.notes===true')&&app.includes('data.aiPrivacy?.money===true')&&app.includes('selectedWorkspace.structuredDocuments=[]'), 'AI payloads must fail closed for disabled categories, including structured documents.');
 assert.ok(app.includes("note?.isPrivate===true")&&securityIntelligenceSource.includes("visibility==='private'"), 'Private notes must be excluded from AI retrieval and connected-knowledge context.');
 assert.ok(app.includes('people:data.aiPrivacy?.people===true')&&app.includes('selectedWorkspace.followUps=[]'), 'People/follow-up context must require its own explicit AI-sharing opt-in.');

@@ -3074,6 +3074,9 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
    reply({answer:'Reminder list abhi load nahi ho paayi. Koi data change nahi kiya.',sources:['Reminders']});return;
   }
 
+  // Explicit money writes must use the confirmation + persistence verification flow.
+  // Do not let the generic local command parser consume them first.
+  const explicitMoneyWriteIntent=/\b(?:add|save|record|log|spent|spend|earned|received|salary|kharcha|kharch|khaye|khaya|bought)\b/i.test(query)&&/\b(?:spending|expense|expenses|income|salary|rupee|rupees|rs\.?|₹|kharcha|kharch|biryani|food)\b/i.test(query);
   // Route workspace list/search and explicit task/note/project/money management to
   // the local command engine before AI planning, document retrieval or OCR fallback.
   const parsedLocal=window.OneCommands?.parseCommand?.(query);
@@ -3098,7 +3101,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
     reply({answer:docs.length?'Active workspace mein '+docs.length+' uploaded file'+(docs.length===1?' hai':'s hain')+':\\n'+names.join('\\n'):'Is active account workspace mein abhi koi uploaded file record nahi mila.',sources:['Uploaded Items'],fileResults:docs.map(doc=>({id:doc.id,name:doc.name||doc.originalName,type:doc.type,tags:doc.tags||[]}))});
     return;
   }
-  if(localReadOrManage&&!documentContentRequest){
+  if(localReadOrManage&&!explicitMoneyWriteIntent&&!documentContentRequest){
    const localResult=window.OneCommands?.executeCommand?.(query);
    if(localResult?.answer){reply(localResult,{pendingAction:!!window.OneCommands?.hasPending?.()});return}
   }
@@ -3107,7 +3110,6 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   }
   // A null targetDocId means the question did not uniquely identify one file; it
   // does NOT mean there are no uploads. Let document retrieval search all saved files.
-  const explicitMoneyWriteIntent=/\b(?:add|save|record|log|spent|spend|earned|received|salary|kharcha|kharch|khaye|khaya|bought)\b/i.test(query)&&/\b(?:spending|expense|expenses|income|salary|rupee|rupees|rs\.?|₹|kharcha|kharch|biryani|food)\b/i.test(query);
   if(isSpendingAmountQuestion(query)&&!targetDocId&&!explicitMoneyWriteIntent){
    reply(answerSpendingAmount(query));return;
   }
@@ -3199,7 +3201,46 @@ function action(name,id,extra){
  return result}
 function confirmDelete(key,id){const item=data[key].find(x=>x.id===id);if(!item)return;if(confirm(`Delete "${item.title||item.name||item.description}"? This cannot be undone.`)){data[key]=data[key].filter(x=>x.id!==id);persist();render();toast('Deleted')}}
 function restoreData(){const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result);if(!parsed||!Array.isArray(parsed.notes)||!Array.isArray(parsed.tasks))throw Error('Invalid backup');if(!confirm('Restore this backup and replace current workspace data?'))return;data={...starter(),...parsed};persist();page='overview';render();toast('Backup restored')}catch(e){toast('Invalid Student Brain backup file')}};reader.readAsText(f)}
-function exportData(){try{const payload={app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:migrateData(data)},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='student-brain-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup downloaded')}catch(err){console.warn("Operation failed; diagnostic details redacted.");toast('Could not create backup. Check browser storage and try again.')}}
+async function blobToBackupBase64(blob){
+ const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';
+ for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+ return btoa(binary);
+}
+function backupBase64ToBlob(base64,type){
+ if(typeof base64!=='string'||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))throw Error('Backup contains an invalid attachment encoding.');
+ const binary=atob(base64),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:type||'application/octet-stream'});
+}
+async function backupBlobSha256(blob){
+ if(!crypto?.subtle)throw Error('Secure file integrity checks are unavailable in this browser.');
+ const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function exportData(){
+ try{
+  const docs=Array.isArray(data.documents)?data.documents:[],attachments=[];let totalBytes=0;
+  for(const doc of docs){
+   if(!doc?.fileStored)continue;
+   const saved=await getOriginalDocument(doc.id);let blob=saved?.blob;
+   if(!blob&&cloudReady&&cloudUser&&doc.storagePath){
+    const {data:cloudBlob,error:cloudError}=await cloudClient.storage.from('one-user-documents').download(doc.storagePath);
+    if(cloudError||!cloudBlob)throw Error('Could not retrieve the cloud original for '+(doc.name||doc.originalName||doc.id)+'. Backup was not created.');
+    blob=cloudBlob;
+   }
+   if(!blob)throw Error('Original attachment is missing from this browser and its cloud copy: '+(doc.name||doc.originalName||doc.id)+'. Backup was not created.');
+   if(blob.size>12*1024*1024)throw Error('An attachment exceeds the 12 MB per-file backup limit.');
+   totalBytes+=blob.size;if(totalBytes>32*1024*1024)throw Error('Attachments exceed the 32 MB total backup limit. Export fewer documents at a time.');
+   attachments.push({id:doc.id,name:saved.name||doc.originalName||doc.name||'document',type:saved.type||doc.mimeType||'',size:blob.size,sha256:await backupBlobSha256(blob),base64:await blobToBackupBase64(blob)});
+  }
+  const payload={app:'Student Brain',backupVersion:2,exportedAt:new Date().toISOString(),data:migrateData(data),attachments};
+  const serialized=JSON.stringify(payload,null,2);
+  if(serialized.length>48*1024*1024)throw Error('Backup exceeds the 48 MB file limit. Export fewer documents at a time.');
+  const blob=new Blob([serialized],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='student-brain-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Backup downloaded · '+attachments.length+' original attachment(s) included');
+ }catch(err){console.warn('Backup export failed; diagnostic details redacted.');toast(err.message||'Could not create backup. Check browser storage and try again.')}
+}
 function sanitizeBackupValue(value,depth=0){
  if(depth>24)throw Error('Backup nesting is too deep.');
  if(value===null||typeof value==='boolean'||typeof value==='number')return value;
@@ -3213,7 +3254,9 @@ function sanitizeBackupValue(value,depth=0){
  throw Error('Backup contains an unsupported data type.');
 }
 function parseBackupPayload(parsed){
- const clean=sanitizeBackupValue(parsed);
+ const source=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?{...parsed}:parsed;
+ if(source&&Object.prototype.hasOwnProperty.call(source,'attachments'))delete source.attachments;
+ const clean=sanitizeBackupValue(source);
  const payload=clean?.app==='Student Brain'&&clean?.data?clean.data:clean;
  if(!payload||typeof payload!=='object'||Array.isArray(payload)||!Array.isArray(payload.notes)||!Array.isArray(payload.tasks))throw Error('This file is not a valid One backup.');
  const collections=['notes','tasks','projects','routines','people','expenses','moneyBudgets','messages','studySessions','documents','memories','notifications','followUps'];
@@ -3224,25 +3267,90 @@ function parseBackupPayload(parsed){
  if(payload.aiPrivacy!==undefined&&(!payload.aiPrivacy||typeof payload.aiPrivacy!=='object'||Array.isArray(payload.aiPrivacy)||Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')))throw Error('Backup AI privacy settings are invalid.');
  return migrateData(payload);
 }
+function validateBackupAttachments(parsed,payload){
+ const attachments=parsed?.attachments===undefined?[]:parsed.attachments;
+ if(!Array.isArray(attachments)||attachments.length>500)throw Error('Backup attachment list is invalid.');
+ const docs=new Map((payload.documents||[]).filter(doc=>doc?.id).map(doc=>[String(doc.id),doc])),seen=new Set();
+ let totalBytes=0;
+ return attachments.map(item=>{
+  if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Backup contains an invalid attachment record.');
+  const id=String(item.id||''),name=String(item.name||''),type=String(item.type||''),size=Number(item.size),base64=item.base64,sha256=String(item.sha256||'').toLowerCase();
+  if(!id||!docs.has(id)||seen.has(id))throw Error('Backup attachment does not match a unique saved document.');
+  if(!name||name.length>255||!Number.isSafeInteger(size)||size<0||size>12*1024*1024)throw Error('Backup attachment metadata is invalid.');
+  if(!['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(type))throw Error('Backup contains an unsupported attachment type.');
+  if(typeof base64!=='string'||base64.length>16*1024*1024||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))throw Error('Backup attachment encoding is invalid.');
+  const decodedLength=Math.floor(base64.length*3/4)-(base64.endsWith('==')?2:base64.endsWith('=')?1:0);
+  if(!/^[a-f0-9]{64}$/.test(sha256)||decodedLength!==size)throw Error('Backup attachment size or integrity metadata is invalid.');
+  totalBytes+=size;if(totalBytes>32*1024*1024)throw Error('Backup attachments exceed the 32 MB total limit.');
+  seen.add(id);return {id,name,type,size,sha256,base64};
+ });
+}
 function updateRestorePreview(){
  const file=document.querySelector('#restore-file')?.files?.[0],preview=document.querySelector('#restore-preview');if(!preview)return;
  if(!file){preview.textContent='No backup selected. Current workspace data will remain unchanged until you confirm.';return}
- if(file.size>20*1024*1024){preview.textContent='File exceeds the 20 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
+ if(file.size>48*1024*1024){preview.textContent='File exceeds the 48 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
  const reader=new FileReader();
- reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
+ reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed),attachments=validateBackupAttachments(parsed,payload);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records · '+attachments.length+' original attachments. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
  reader.onerror=()=>{preview.textContent='Could not read this file. Select it again.'};reader.readAsText(file);
 }
-function restoreData(){
- const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}
- if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
- const reader=new FileReader();
- reader.onload=()=>{try{
-  const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed);
+async function restoreData(){
+ const file=document.querySelector('#restore-file')?.files?.[0];
+ if(!file){toast('Choose a JSON backup first');return}
+ if(file.size>48*1024*1024){toast('Backup too large (48 MB maximum)');return}
+ if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){toast('Choose a JSON backup file');return}
+ try{
+  const parsed=JSON.parse(await file.text());
+  const next=parseBackupPayload(parsed),attachments=validateBackupAttachments(parsed,next);
+  const attachmentIds=new Set(attachments.map(item=>item.id));
+  for(const item of attachments){
+   const doc=(next.documents||[]).find(record=>String(record.id)===item.id);
+   if(doc){doc.fileStored=true;doc.mimeType=item.type;doc.size=item.size;delete doc.fileRestoreStatus}
+  }
+  for(const doc of next.documents||[]){
+   if(doc.fileStored&&!attachmentIds.has(String(doc.id))&&!doc.storagePath){doc.fileStored=false;doc.fileRestoreStatus='not_in_backup'}
+  }
   const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
-  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
-  localStorage.setItem(workspaceStorageKey()+'-pre-restore',JSON.stringify(migrateData(data)));data=next;persist();page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
- }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file')}};
- reader.onerror=()=>toast('Could not read backup file. Try selecting it again.');reader.readAsText(f);
+  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? '+attachments.length+' original attachment(s) will be restored. A recovery snapshot of the current workspace will be saved first.'))return;
+  const key=workspaceStorageKey(),previousRaw=localStorage.getItem(key),previousLastGood=localStorage.getItem(key+'-last-good'),previousData=migrateData(data);
+  const previousFiles=new Map();
+  for(const item of attachments)previousFiles.set(item.id,await getOriginalDocument(item.id));
+  localStorage.setItem(key+'-pre-restore',JSON.stringify({app:'Student Brain',backupVersion:2,exportedAt:new Date().toISOString(),data:previousData}));
+  try{
+   for(const item of attachments){
+    const blob=backupBase64ToBlob(item.base64,item.type);
+    if(blob.size!==item.size||await backupBlobSha256(blob)!==item.sha256)throw Error('Attachment integrity check failed for '+item.name+'. Restore was cancelled.');
+    const restoredFile=new File([blob],item.name,{type:item.type});
+    await saveOriginalDocument(item.id,restoredFile);
+   }
+   await saveWorkspaceSnapshot(next);
+   const serialized=JSON.stringify(next);
+   localStorage.setItem(key,serialized);
+   localStorage.setItem(key+'-last-good',serialized);
+   data=next;
+  }catch(writeError){
+   if(previousRaw===null)localStorage.removeItem(key);else localStorage.setItem(key,previousRaw);
+   if(previousLastGood===null)localStorage.removeItem(key+'-last-good');else localStorage.setItem(key+'-last-good',previousLastGood);
+   for(const [id,previous] of previousFiles){
+    if(previous?.blob){const restoredPrevious=new File([previous.blob],previous.name||'previous-file',{type:previous.type||''});await saveOriginalDocument(id,restoredPrevious).catch(()=>{})}
+    else await removeOriginalDocument(id);
+   }
+   await saveWorkspaceSnapshot(previousData).catch(()=>{});
+   data=previousData;
+   throw new Error('Restore could not be completed. Your previous workspace has been kept.');
+  }
+  const nextIds=new Set((next.documents||[]).map(doc=>String(doc.id)));
+  for(const oldDoc of previousData.documents||[])if(oldDoc?.id&&!nextIds.has(String(oldDoc.id)))await removeOriginalDocument(oldDoc.id);
+  if(cloudReady&&cloudUser){
+   queueCloudSave();
+   for(const item of attachments){
+    const record=(next.documents||[]).find(doc=>String(doc.id)===item.id);if(!record)continue;
+    const saved=await getOriginalDocument(item.id);if(!saved?.blob)continue;
+    const restoredFile=new File([saved.blob],item.name,{type:item.type});
+    syncOriginalDocumentToCloud(record,restoredFile).catch(uploadError=>{record.cloudUploadStatus='pending';record.cloudUploadError=String(uploadError.message||'Cloud upload pending').slice(0,240);persist()});
+   }
+  }
+  page='overview';render();toast('Backup restored · '+attachments.length+' original attachment(s) verified');
+ }catch(err){console.warn('Backup restore failed; diagnostic details redacted.');toast(err.message||'Invalid backup file. No workspace data was changed.')}
 }
 function clearData(){if(confirm('Delete all Student Brain data saved in this browser? Export first if you need a backup.')){data=starter();persist();render();toast('Local data cleared')}}
 document.addEventListener('click',e=>{const moreToggle=e.target.closest('[data-action="toggle-more-nav"]');if(moreToggle){const panel=document.querySelector('#one-more-nav');if(panel){panel.hidden=!panel.hidden;moreToggle.setAttribute('aria-expanded',String(!panel.hidden))}return}if(e.target.closest('#one-more-nav')||e.target.closest('.mobile-nav')){const panel=document.querySelector('#one-more-nav');if(panel)panel.hidden=true;document.querySelector('[data-action="toggle-more-nav"]')?.setAttribute('aria-expanded','false')}const replay=e.target.closest('[data-one-command-replay]');if(replay){const q=replay.dataset.oneCommandReplay||'';const input=document.querySelector('#chat-input');if(input)input.value=q;sendChat(q);return}const moneyTab=e.target.closest('[data-money-tab]');if(moneyTab){window.moneyTab=moneyTab.dataset.moneyTab;page='expenses';render();return}const copyButton=e.target.closest('[data-copy-message]');if(copyButton){const index=Number(copyButton.dataset.copyMessage);const message=data.messages[index];if(message){const value=String(message.content||'');if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>toast('Message copied')).catch(()=>toast('Could not copy message'));}else{const temp=document.createElement('textarea');temp.value=value;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();try{document.execCommand('copy');toast('Message copied')}catch(_){toast('Could not copy message')}temp.remove();}}return}const choice=e.target.closest('[data-choice-name]');if(choice){const form=choice.closest('form');const input=form?.querySelector('[name="'+choice.dataset.choiceName+'"]');if(input){input.value=choice.dataset.choiceValue;choice.parentElement.querySelectorAll('[data-choice-name="'+choice.dataset.choiceName+'"]').forEach(option=>{const selected=option===choice;option.classList.toggle('is-selected',selected);option.setAttribute('aria-pressed',selected?'true':'false')})}return}if(e.target.closest('.create-radial-backdrop')){e.preventDefault();closeQuickAddMenu();return}const backdrop=e.target.closest('.modal-backdrop');if(backdrop&&e.target===backdrop){e.preventDefault();e.stopPropagation();action('close-modal');return}if(e.target.closest('.modal')){const modalAction=e.target.closest('[data-action]');if(modalAction){e.preventDefault();e.stopPropagation();action(modalAction.dataset.action,modalAction.dataset.id);return}return}const close=e.target.closest('[data-action="close-modal"]');if(close){e.preventDefault();e.stopPropagation();action('close-modal');return}if(e.target.closest('.modal'))return;const pg=e.target.closest('[data-page]');if(pg){document.querySelector('#modal-root').innerHTML='';page=pg.dataset.page;history.pushState({sbPage:page},'',location.href);render();return}const splitSettle=e.target.closest('[data-action="split-settle"]');if(splitSettle){recordSplitPayment(splitSettle.dataset.id,splitSettle.dataset.person||'');return}const splitShare=e.target.closest('[data-action="split-share-whatsapp"]');if(splitShare){shareSplitBillWhatsApp(splitShare.dataset.id);return}const splitUpi=e.target.closest('[data-action="split-copy-upi"]');if(splitUpi){copySplitBillUpi(splitUpi.dataset.id,splitUpi.dataset.person,Number(splitUpi.dataset.amount||0));return}const a=e.target.closest('[data-action]');if(a){action(a.dataset.action,a.dataset.id,a.dataset.minutes??a.dataset.index);return}const q=e.target.closest('[data-question]');if(q){sendChat(q.dataset.question);return}});

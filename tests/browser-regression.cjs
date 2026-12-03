@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
+const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const server = spawn(process.execPath, ['-e', `
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
@@ -92,8 +93,24 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   documents=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')).documents);
   assert.ok(documents.some(d=>d.name==='Browser OCR PDF'&&d.originalName==='browser-text.pdf'&&d.mimeType==='application/pdf'&&d.extractedText.includes('University library notice')&&d.ocrStatus==='complete'),'PDF upload must extract text and save its MIME type.');
 
-  // Return home before using the dashboard shortcut for Money & Udhaar.
-  await page.locator('.back-home-icon').click();
+  // Exercise a real JSON backup round-trip with original binary attachments.
+  const expectedAttachmentIds=documents.filter(d=>['browser-ocr.png','browser-text.pdf'].includes(d.originalName)).map(d=>d.id);
+  const [backupDownload]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>exportData())]);
+  const backupPath=await backupDownload.path();
+  const backupBuffer=fs.readFileSync(backupPath);
+  const backupPayload=JSON.parse(backupBuffer.toString('utf8'));
+  assert.equal(backupPayload.backupVersion,2,'Export must use attachment-inclusive backup v2');
+  assert.equal(backupPayload.attachments.length,2,'Backup must include both original uploaded files');
+  assert.ok(backupPayload.attachments.every(a=>/^[a-f0-9]{64}$/.test(a.sha256)),'Every exported attachment must include a SHA-256 digest');
+  await page.evaluate(async(ids)=>{for(const id of ids)await removeOriginalDocument(id)},expectedAttachmentIds);
+  await page.evaluate(()=>{const input=document.createElement('input');input.type='file';input.id='restore-file';document.body.appendChild(input);window.confirm=()=>true;});
+  await page.locator('#restore-file').setInputFiles({name:'browser-roundtrip-backup.json',mimeType:'application/json',buffer:backupBuffer});
+  await page.evaluate(()=>restoreData());
+  const restoredAttachmentData=await page.evaluate(async(ids)=>Promise.all(ids.map(async id=>{const record=await getOriginalDocument(id);return record?.blob?new TextDecoder().decode(await record.blob.arrayBuffer()):null})),expectedAttachmentIds);
+  assert.deepEqual(restoredAttachmentData,['fake-png-fixture','%PDF-1.4 fake fixture'],'Restore must recover original binary bytes exactly from the exported backup');
+
+  // Restore returns to the overview dashboard; no extra back-navigation is required.
+  await page.locator('body.home-page').waitFor({timeout:5000});
   // Exercise Money & Udhaar create form and verify the amount/category record.
   await page.locator('.stat-card[data-page="expenses"]').first().click();
   await page.locator('[data-action="new-expense"]').first().click();
@@ -110,8 +127,10 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const askInput=page.locator('#chat-input');
   await askInput.fill('/expense add 50 rupees in expense');
   await page.locator('#chat-form button[type="submit"]').click();
-  await page.getByText(/confirm expense\/income:.*₹50/i).waitFor({timeout:15000});
-  await page.locator('[data-action="confirm-pending-action"]').last().click();
+  const expenseConfirmation=page.locator('[data-action="confirm-pending-action"]').last();
+  await expenseConfirmation.waitFor({timeout:15000});
+  assert.match(await page.locator('#chat-messages').innerText(),/₹\s*50/i,'Ask One must show the requested amount before confirmation');
+  await expenseConfirmation.click();
   await page.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').expenses?.some(e=>Number(e.amount)===50&&e.kind==='expense')}catch{return false}},null,{timeout:10000});
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')));
   assert.ok(saved.expenses.some(e=>Number(e.amount)===50&&e.kind==='expense'&&e.description==='Other'),'Ask One slash expense command should save a normal expense without person name.');
@@ -201,7 +220,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   assert.deepEqual(mobileErrors,[]);
   await mobile.close();
   assert.deepEqual(errors,[]);
-  console.log('Playwright browser regression passed: app boot, service-worker reminder notification, task create, expense create, knowledge note create, reload persistence and offline shell navigation.');
+  console.log('Playwright browser regression passed: app boot, service-worker reminder notification, task create, expense create, knowledge note create, attachment-inclusive backup round-trip, reload persistence and offline shell navigation.');
  }catch(err){console.error(err);process.exitCode=1}
  finally{if(browser)await browser.close();server.kill()}
 })();
