@@ -24,6 +24,7 @@ assert.ok(guestMigrationSource.includes("localStorage.setItem(accountKey+'-pre-g
 assert.ok(guestMigrationSource.includes("mergeWorkspaceSnapshots(accountSnapshot,guestSnapshot)"),"Guest and account data must use the conflict-aware workspace merge");
 assert.ok(guestMigrationSource.includes("localStorage.setItem(accountKey,serialized)"),"Merged data must be saved under the signed-in account key");
 assert.ok(guestMigrationSource.includes("localStorage.setItem(markerKey,'merged')"),"Successful migration must be idempotently marked");
+assert.ok(!guestMigrationSource.includes("removeItem(guestKey"),"Guest source workspace must never be deleted during migration");
 assert.ok(guestMigrationSource.includes("localStorage.setItem(markerKey,'skipped')"),"Declined migration must not repeatedly prompt on every sign-in");
 
 // Durable local-first storage and recovery.
