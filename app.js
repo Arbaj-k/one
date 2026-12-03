@@ -3247,7 +3247,9 @@ function sanitizeBackupValue(value,depth=0){
  throw Error('Backup contains an unsupported data type.');
 }
 function parseBackupPayload(parsed){
- const clean=sanitizeBackupValue(parsed);
+ const source=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?{...parsed}:parsed;
+ if(source&&Object.prototype.hasOwnProperty.call(source,'attachments'))delete source.attachments;
+ const clean=sanitizeBackupValue(source);
  const payload=clean?.app==='Student Brain'&&clean?.data?clean.data:clean;
  if(!payload||typeof payload!=='object'||Array.isArray(payload)||!Array.isArray(payload.notes)||!Array.isArray(payload.tasks))throw Error('This file is not a valid One backup.');
  const collections=['notes','tasks','projects','routines','people','expenses','moneyBudgets','messages','studySessions','documents','memories','notifications','followUps'];
@@ -3257,6 +3259,24 @@ function parseBackupPayload(parsed){
  }
  if(payload.aiPrivacy!==undefined&&(!payload.aiPrivacy||typeof payload.aiPrivacy!=='object'||Array.isArray(payload.aiPrivacy)||Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')))throw Error('Backup AI privacy settings are invalid.');
  return migrateData(payload);
+}
+function validateBackupAttachments(parsed,payload){
+ const attachments=parsed?.attachments===undefined?[]:parsed.attachments;
+ if(!Array.isArray(attachments)||attachments.length>500)throw Error('Backup attachment list is invalid.');
+ const docs=new Map((payload.documents||[]).filter(doc=>doc?.id).map(doc=>[String(doc.id),doc])),seen=new Set();
+ let totalBytes=0;
+ return attachments.map(item=>{
+  if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Backup contains an invalid attachment record.');
+  const id=String(item.id||''),name=String(item.name||''),type=String(item.type||''),size=Number(item.size),base64=item.base64,sha256=String(item.sha256||'').toLowerCase();
+  if(!id||!docs.has(id)||seen.has(id))throw Error('Backup attachment does not match a unique saved document.');
+  if(!name||name.length>255||!Number.isSafeInteger(size)||size<0||size>12*1024*1024)throw Error('Backup attachment metadata is invalid.');
+  if(!['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(type))throw Error('Backup contains an unsupported attachment type.');
+  if(typeof base64!=='string'||base64.length>16*1024*1024||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64))throw Error('Backup attachment encoding is invalid.');
+  const decodedLength=Math.floor(base64.length*3/4)-(base64.endsWith('==')?2:base64.endsWith('=')?1:0);
+  if(!/^[a-f0-9]{64}$/.test(sha256)||decodedLength!==size)throw Error('Backup attachment size or integrity metadata is invalid.');
+  totalBytes+=size;if(totalBytes>32*1024*1024)throw Error('Backup attachments exceed the 32 MB total limit.');
+  seen.add(id);return {id,name,type,size,sha256,base64};
+ });
 }
 function updateRestorePreview(){
  const file=document.querySelector('#restore-file')?.files?.[0],preview=document.querySelector('#restore-preview');if(!preview)return;
