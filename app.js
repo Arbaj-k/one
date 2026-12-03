@@ -3300,6 +3300,10 @@ async function restoreData(){
   const parsed=JSON.parse(await file.text());
   const next=parseBackupPayload(parsed),attachments=validateBackupAttachments(parsed,next);
   const attachmentIds=new Set(attachments.map(item=>item.id));
+  for(const item of attachments){
+   const doc=(next.documents||[]).find(record=>String(record.id)===item.id);
+   if(doc){doc.fileStored=true;doc.mimeType=item.type;doc.size=item.size;delete doc.fileRestoreStatus}
+  }
   for(const doc of next.documents||[]){
    if(doc.fileStored&&!attachmentIds.has(String(doc.id))&&!doc.storagePath){doc.fileStored=false;doc.fileRestoreStatus='not_in_backup'}
   }
