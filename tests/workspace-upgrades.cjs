@@ -17,7 +17,7 @@ assert.match(html,/workspace-upgrades\.js/);
 assert.match(html,/workspace-upgrades\.css/);
 assert.ok(html.indexOf('workspace-upgrades.js')<html.indexOf('app.js'),'upgrade hooks must load before app initial render');
 assert.match(js,/if\(core\)core\.enhance\(context\)/,'loaded upgrade runtime must refresh after app navigation');
-for(const feature of ['Focus Timer','Daily Habits','toggle-subtask','save-category-budget','open-command','receipt','Ctrl K'])assert.ok(core.toLowerCase().includes(feature.toLowerCase()),'missing '+feature);
+for(const feature of ['Focus Timer','Daily Habits','toggle-subtask','save-category-budget','open-command','receipt','Ctrl K','enhanceVaultReceipts','enhanceStudyFocus','udhaarMessage'])assert.ok(core.toLowerCase().includes(feature.toLowerCase()),'missing '+feature);
 assert.match(core,/localStorage/);
 assert.match(core,/focusSessions/);
 assert.ok(css.length>1000);
