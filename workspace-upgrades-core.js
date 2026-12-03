@@ -167,6 +167,11 @@ function commandItems(query){
  [['overview','Today'],['tasks','Tasks'],['planner','Daily Planner'],['study','Study & Focus'],['notes','Notes'],['vault','Document Vault'],['projects','Projects'],['expenses','Money'],['loans','Udhaar'],['ask','Ask One']].forEach(function(x){add(x[1],'Open '+x[1],function(){S.navigate(x[0])})});
  (S.data.tasks||[]).forEach(function(x){add(x.title||'Untitled task','Task',function(){S.openForm('task',x.id)})});
  (S.data.notes||[]).forEach(function(x){add(x.title||'Untitled note','Note',function(){S.openForm('note',x.id)})});
+ (S.data.projects||[]).forEach(function(x){add(x.name||'Untitled project','Project',function(){S.openForm('project',x.id)})});
+ (S.data.documents||[]).forEach(function(x){add(x.name||'Document','Vault document',function(){window.vaultDocumentQuery=x.name||'';S.navigate('vault')})});
+ (S.data.expenses||[]).forEach(function(x){add((x.description||x.person||'Money record')+' · '+(S.money?S.money(x.amount):x.amount),'Money record',function(){S.openForm('expense',x.id)})});
+ add('Budget & Savings','Open category and monthly budgets',function(){S.navigate('expenses','budget')});
+ add('Money Reports','Open spending charts and reports',function(){S.navigate('expenses','reports')});
  return out.slice(0,20);
 }
 function renderCommandResults(input){
