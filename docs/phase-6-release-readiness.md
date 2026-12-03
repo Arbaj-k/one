@@ -16,7 +16,7 @@ The Phase 6 branch contains additional code and automated regression guards, but
 | Backup/restore | `backup-restore-regression.cjs` | Restore real export, malformed backup, attachment hashes, low-storage and interrupted write | JSON export now embeds original files (32 MB aggregate / 12 MB per file) with SHA-256 verification; real browser storage/quota tests pending |
 | AI citations/privacy | Phase 5 regression tests | Test real uploaded documents with privacy toggles and two accounts | Staging pending |
 | Gemini integration | `gemini-integration-guardrails.cjs` | Valid key, quota, timeout fallback and deployed function version | Live pending |
-| RLS/account isolation | `security-audit-regression.cjs`, `two-account-live-isolation.mjs` | Two-account live SELECT/INSERT/UPDATE/DELETE for workspaces/documents and private Storage read/overwrite/delete checks | Source test expanded; live staging execution pending |
+| RLS/account isolation | `security-audit-regression.cjs`, `two-account-live-isolation.mjs` | Two-account live SELECT/INSERT/UPDATE/DELETE for workspaces/documents and private Storage read/overwrite/delete checks | Bidirectional SELECT across ten core owner-scoped tables plus document metadata CRUD and private Storage mutation checks; live staging execution pending |
 | Edge Function security | Security source guard | JWT expiry, CORS origins, rate limits, deployed secrets and logs | Source audit only |
 | Browser/mobile UX | Playwright browser regression | Real Android/iOS and desktop smoke checks | CI browser run pending; real devices pending |
 | Release/deployment | PR and workflow metadata | Review, approve, merge, deploy, smoke test, rollback readiness | Not approved / not deployed |
@@ -55,7 +55,7 @@ Use a clean staging deployment and a disposable test account.
 
 - JSON backup version 2 includes original binary document attachments as Base64 with SHA-256 verification (32 MB aggregate / 12 MB per file, 48 MB JSON cap). Large archives can consume substantial browser memory; verify on target devices and storage quotas before release.
 - Restore rollback is best-effort across browser storage APIs; it cannot guarantee atomicity if rollback itself fails or storage is exhausted. Attachment restore is staged in IndexedDB and prior colliding file blobs are retained for rollback.
-- Two-account live test now covers cross-account SELECT filtering for workspaces/documents, forged metadata INSERT, disposable document-metadata UPDATE/DELETE denial, and private Storage read/overwrite/delete isolation. The script is still awaiting execution against staging with two valid test-account tokens.
+- Two-account live test now covers cross-account SELECT filtering for ten core owner-scoped tables, forged metadata INSERT, disposable document-metadata UPDATE/DELETE denial, and private Storage read/overwrite/delete isolation. Mutation tests are not exhaustive across every table. The script is still awaiting execution against staging with two valid test-account tokens.
 - No live Supabase policy/grant inspection or two-account run has been completed in this work.
 - Gemini source guards do not prove deployed credentials, model availability, quota or fallback behavior.
 - CI passing does not replace real Android/iOS testing, browser crash/reconnect testing or a staging acceptance run.
