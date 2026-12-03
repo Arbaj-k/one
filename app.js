@@ -3233,14 +3233,38 @@ function updateRestorePreview(){
 }
 function restoreData(){
  const f=document.querySelector('#restore-file')?.files?.[0];if(!f){toast('Choose a JSON backup first');return}
- if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
+ if(f.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}if(f.type&&f.type!=='application/json'&&!/\\.json$/i.test(f.name)){toast('Choose a JSON backup file');return}
  const reader=new FileReader();
- reader.onload=()=>{try{
-  const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed);
-  const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
-  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
-  localStorage.setItem(workspaceStorageKey()+'-pre-restore',JSON.stringify(migrateData(data)));data=next;persist();page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
- }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file')}};
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(reader.result),next=parseBackupPayload(parsed);
+   const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
+   if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
+   const key=workspaceStorageKey(),snapshotKey=key+'-pre-restore',lastGoodKey=key+'-last-good';
+   const previousRaw=localStorage.getItem(key),previousSnapshot=localStorage.getItem(snapshotKey),previousLastGood=localStorage.getItem(lastGoodKey);
+   const recoveryRaw=JSON.stringify(migrateData(data)),nextRaw=JSON.stringify(next);
+   try{
+    // Persist recovery copy first. Do not swap the in-memory workspace until
+    // both durable localStorage records have been written successfully.
+    localStorage.setItem(snapshotKey,recoveryRaw);
+    localStorage.setItem(key,nextRaw);
+    localStorage.setItem(lastGoodKey,nextRaw);
+   }catch(storageError){
+    // Best-effort rollback in reverse order; remove the new snapshot first
+    // so the previous workspace can be restored even near the quota limit.
+    try{if(previousSnapshot===null)localStorage.removeItem(snapshotKey);else localStorage.setItem(snapshotKey,previousSnapshot)}catch(_){}
+    try{if(previousRaw===null)localStorage.removeItem(key);else localStorage.setItem(key,previousRaw)}catch(_){}
+    try{if(previousLastGood===null)localStorage.removeItem(lastGoodKey);else localStorage.setItem(lastGoodKey,previousLastGood)}catch(_){}
+    throw Error('Restore could not be saved because browser storage is full or unavailable. Your current workspace was kept; free browser storage and try again.');
+   }
+   data=next;
+   if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
+   else setCloudMode('offline','Guest data is saved on this device. Sign in to sync across devices.');
+   saveWorkspaceSnapshot(data).catch(err=>{console.warn("Operation failed; diagnostic details redacted.");window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB copy failed'}});
+   if(cloudReady&&cloudUser)queueCloudSave();
+   page='overview';render();toast('Backup restored. Previous data is saved as a recovery snapshot.');
+  }catch(err){console.warn("Operation failed; diagnostic details redacted.");toast(err.message||'Invalid backup file')}
+ };
  reader.onerror=()=>toast('Could not read backup file. Try selecting it again.');reader.readAsText(f);
 }
 function clearData(){if(confirm('Delete all Student Brain data saved in this browser? Export first if you need a backup.')){data=starter();persist();render();toast('Local data cleared')}}
