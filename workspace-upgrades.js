@@ -30,6 +30,6 @@ function bindSubtaskForm(){
  list.addEventListener('click',function(e){var i=e.target.dataset.subDelete;if(i!==undefined){items.splice(Number(i),1);sync()}});
  sync();
 }
-function enhance(context){latestContext=context;ensureCore()}
+function enhance(context){latestContext=context;if(core)core.enhance(context);else ensureCore()}
 window.OneUpgrades={enhance:enhance,subtaskFieldHtml:subtaskFieldHtml,bindSubtaskForm:bindSubtaskForm};
 })();
