@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, phase-2-unified-authentication, phase-7-restore-reliability, phase-7-ai-quality-evaluation, phase-7-privacy-safe-analytics]
+    branches: [main, phase-2-unified-authentication, phase-7-performance-release-baseline, phase-7-restore-reliability, phase-7-ai-quality-evaluation, phase-7-privacy-safe-analytics]
   workflow_dispatch:
 
 jobs:
@@ -37,6 +37,8 @@ jobs:
         run: node tests/cloud-sync-regression.cjs
       - name: Run Phase 7.5 accessibility and mobile guardrails
         run: node tests/accessibility-mobile-guardrails.cjs
+      - name: Run Phase 7.6 release readiness guardrails
+        run: node tests/release-readiness-guardrails.cjs
       - name: Install Playwright and Chromium
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Run browser regression tests
