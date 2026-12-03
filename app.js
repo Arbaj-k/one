@@ -3281,24 +3281,36 @@ function validateBackupAttachments(parsed,payload){
 function updateRestorePreview(){
  const file=document.querySelector('#restore-file')?.files?.[0],preview=document.querySelector('#restore-preview');if(!preview)return;
  if(!file){preview.textContent='No backup selected. Current workspace data will remain unchanged until you confirm.';return}
- if(file.size>20*1024*1024){preview.textContent='File exceeds the 20 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
+ if(file.size>48*1024*1024){preview.textContent='File exceeds the 48 MB restore limit. No data has changed.';return}if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){preview.textContent='Choose a JSON backup file. No data has changed.';return}
  const reader=new FileReader();
- reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
+ reader.onload=()=>{try{const parsed=JSON.parse(reader.result),payload=parseBackupPayload(parsed),attachments=validateBackupAttachments(parsed,payload);preview.textContent='Valid backup · '+(parsed?.exportedAt?'Created '+new Date(parsed.exportedAt).toLocaleString():'No export date')+' · '+payload.notes.length+' notes · '+payload.tasks.length+' tasks · '+payload.expenses.length+' money records · '+attachments.length+' original attachments. Restore replaces current data after confirmation.'}catch(err){preview.textContent=(err.message||'Invalid backup')+' No data has changed.'}};
  reader.onerror=()=>{preview.textContent='Could not read this file. Select it again.'};reader.readAsText(file);
 }
 async function restoreData(){
  const file=document.querySelector('#restore-file')?.files?.[0];
  if(!file){toast('Choose a JSON backup first');return}
- if(file.size>20*1024*1024){toast('Backup too large (20 MB maximum)');return}
+ if(file.size>48*1024*1024){toast('Backup too large (48 MB maximum)');return}
  if(file.type&&file.type!=='application/json'&&!/\.json$/i.test(file.name)){toast('Choose a JSON backup file');return}
  try{
   const parsed=JSON.parse(await file.text());
-  const next=parseBackupPayload(parsed);
+  const next=parseBackupPayload(parsed),attachments=validateBackupAttachments(parsed,next);
+  const attachmentIds=new Set(attachments.map(item=>item.id));
+  for(const doc of next.documents||[]){
+   if(doc.fileStored&&!attachmentIds.has(String(doc.id))&&!doc.storagePath){doc.fileStored=false;doc.fileRestoreStatus='not_in_backup'}
+  }
   const exportedAt=parsed?.exportedAt&&Number.isFinite(Date.parse(parsed.exportedAt))?new Date(parsed.exportedAt).toLocaleString():null;
-  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? A recovery snapshot of the current workspace will be saved first.'))return;
+  if(!confirm('Restore '+(exportedAt?'backup from '+exportedAt:'this backup')+' and replace current workspace data? '+attachments.length+' original attachment(s) will be restored. A recovery snapshot of the current workspace will be saved first.'))return;
   const key=workspaceStorageKey(),previousRaw=localStorage.getItem(key),previousLastGood=localStorage.getItem(key+'-last-good'),previousData=migrateData(data);
-  localStorage.setItem(key+'-pre-restore',JSON.stringify({app:'Student Brain',backupVersion:1,exportedAt:new Date().toISOString(),data:previousData}));
+  const previousFiles=new Map();
+  for(const item of attachments)previousFiles.set(item.id,await getOriginalDocument(item.id));
+  localStorage.setItem(key+'-pre-restore',JSON.stringify({app:'Student Brain',backupVersion:2,exportedAt:new Date().toISOString(),data:previousData}));
   try{
+   for(const item of attachments){
+    const blob=backupBase64ToBlob(item.base64,item.type);
+    if(blob.size!==item.size||await backupBlobSha256(blob)!==item.sha256)throw Error('Attachment integrity check failed for '+item.name+'. Restore was cancelled.');
+    const restoredFile=new File([blob],item.name,{type:item.type});
+    await saveOriginalDocument(item.id,restoredFile);
+   }
    await saveWorkspaceSnapshot(next);
    const serialized=JSON.stringify(next);
    localStorage.setItem(key,serialized);
@@ -3307,12 +3319,18 @@ async function restoreData(){
   }catch(writeError){
    if(previousRaw===null)localStorage.removeItem(key);else localStorage.setItem(key,previousRaw);
    if(previousLastGood===null)localStorage.removeItem(key+'-last-good');else localStorage.setItem(key+'-last-good',previousLastGood);
+   for(const [id,previous] of previousFiles){
+    if(previous?.blob){const restoredPrevious=new File([previous.blob],previous.name||'previous-file',{type:previous.type||''});await saveOriginalDocument(id,restoredPrevious).catch(()=>{})}
+    else await removeOriginalDocument(id);
+   }
    await saveWorkspaceSnapshot(previousData).catch(()=>{});
    data=previousData;
    throw new Error('Restore could not be completed. Your previous workspace has been kept.');
   }
+  const nextIds=new Set((next.documents||[]).map(doc=>String(doc.id)));
+  for(const oldDoc of previousData.documents||[])if(oldDoc?.id&&!nextIds.has(String(oldDoc.id)))await removeOriginalDocument(oldDoc.id);
   if(cloudReady&&cloudUser)queueCloudSave();
-  page='overview';render();toast('Backup restored. Previous workspace is saved as a recovery snapshot.');
+  page='overview';render();toast('Backup restored · '+attachments.length+' original attachment(s) verified');
  }catch(err){console.warn('Backup restore failed; diagnostic details redacted.');toast(err.message||'Invalid backup file. No workspace data was changed.')}
 }
 function clearData(){if(confirm('Delete all Student Brain data saved in this browser? Export first if you need a backup.')){data=starter();persist();render();toast('Local data cleared')}}
