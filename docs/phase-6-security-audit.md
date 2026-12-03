@@ -83,7 +83,7 @@ order by grantee;
 ### Required staging acceptance
 
 - Run `node tests/two-account-live-isolation.mjs` with two dedicated staging user JWTs and no service-role credential.
-- Verify each account cannot SELECT, UPDATE or DELETE the other account's rows; the existing live test currently covers cross-account SELECT and forged insert plus private Storage read denial, so CRUD coverage should be expanded before calling the test exhaustive.
+- Verify each account cannot SELECT, UPDATE or DELETE the other account's rows; the live test covers cross-account SELECT, forged metadata INSERT, metadata UPDATE/DELETE denial, and Storage read/overwrite/delete denial by the other account. The staging bucket intentionally has no SELECT policy, including for its owner; the test does not attempt owner reads. CRUD coverage remains non-exhaustive across all core tables.
 - Test CORS preflight from each approved origin and an unapproved origin, including `Origin: null`.
 - Confirm expired/missing JWTs return 401 for authenticated functions.
 - Confirm rate limits return 429 without leaking request content or credentials.
