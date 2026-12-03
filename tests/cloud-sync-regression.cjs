@@ -63,7 +63,7 @@ assert.ok(docEvidenceStart>=0&&docEvidenceEnd>docEvidenceStart,'Document evidenc
 const docTextStart=app.indexOf('function aiDocumentExtractedText(');
 assert.ok(docTextStart>=0&&docTextStart<docEvidenceStart,'Canonical document text helper must be present before evidence retrieval');
 const docEvidenceSource=app.slice(docTextStart,docEvidenceEnd);
-const docHarness={aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiTextScore:()=>0};
+const docHarness={aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiChunkIntentScore:()=>0,aiTextScore:()=>0};
 vm.runInNewContext(docEvidenceSource+';this.aiBuildDocumentEvidence=aiBuildDocumentEvidence;',docHarness);
 const sampleDocs=[{id:'doc-a',name:'File A',extractedText:'alpha content from document A'},{id:'doc-b',name:'File B',extractedText:'beta content from document B'}];
 const unscoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'uploaded information please');
