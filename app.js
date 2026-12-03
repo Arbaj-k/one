@@ -861,11 +861,6 @@ function overview(){
    <button type="button" data-action="quick-add-upload"><span class="today-quick-icon">↑</span><b>Upload</b></button>
   </section>
   <!-- quick-note-widget intentionally stays off Today; note capture remains in Quick actions. -->
-  <section class="card smart-briefing today-briefing">
-   <header><div><h2>Daily briefing</h2><p>Reminders you’ve scheduled with One</p></div><span class="today-briefing-count">${(data.tasks||[]).filter(t=>!t.done&&t.category==='Briefing').length} scheduled</span></header>
-   <div class="today-briefing-list">${(data.tasks||[]).filter(t=>!t.done&&t.category==='Briefing').sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,3).map(t=>'<article><span>'+((t.repeatRule||'none')==='daily'?'Daily':dateFmt(t.due))+' · '+esc(t.reminderTime||'09:00')+'</span><b>'+esc(t.title)+'</b></article>').join('')||'<p class="today-empty">No briefings scheduled yet.</p>'}</div>
-   <footer><button type="button" data-action="go-ask">Set with Ask One ↗</button><button type="button" data-action="enable-reminders">Turn on alerts</button></footer>
-  </section>
   <section class="today-card today-money-card">
    <header><div><h2>Money pulse</h2><p>Spent in ${esc(new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{month:'short'}))}</p></div><strong>${money(spend)}</strong></header>
    <div class="today-budget-track"><span style="width:${budgetPct}%"></span></div>
@@ -883,16 +878,9 @@ function overview(){
    ${followMarkup}
    <button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button>
   </section>
-  <section class="grid stats today-stat-grid" aria-label="Workspace counts">
-   ${stat('Open tasks',open.length,'Tasks & deadlines','◷','tasks')}
-   ${stat('Uploaded items',(data.documents||[]).length,'PDFs & images','↥','uploads')}
-   ${stat('Notes',data.notes.length,'Written notes','▤','notes')}
-   ${stat('Money',money(spend),'Spent this month','₹','expenses')}
-  </section>
-  <section class="today-secondary">
-   <button type="button" data-page="notes">Notes <span>${(data.notes||[]).length} saved →</span></button>
-   <button type="button" data-page="projects">Projects <span>${(data.projects||[]).length} active →</span></button>
-   <button type="button" data-page="analytics">Weekly review <span>View insights →</span></button>
+  <section class="today-stat-grid" aria-label="Workspace counts">
+   <button type="button" class="stat-card" data-page="tasks"><span class="stat-label">Tasks</span><span class="stat-icon" aria-hidden="true">✓</span><strong class="stat-number">${open.length}</strong><span class="stat-note">Open tasks</span></button>
+   <button type="button" class="stat-card" data-page="vault"><span class="stat-label">Vault</span><span class="stat-icon" aria-hidden="true">▣</span><strong class="stat-number">${(data.documents||[]).length}</strong><span class="stat-note">Saved documents</span></button>
   </section>
  </div>`;
 }
