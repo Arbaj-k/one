@@ -186,7 +186,7 @@ for (const token of [
   'function render()', 'function aiAnswer(question)', 'function processUploadedDocuments',
   'const structuredDocuments=rankedJson.map(({doc})=>',
   'extracted_text:aiDocumentExtractedText(doc).slice(0,10000)',
-  'if((targetDocId||documentQuestion)&&(mealMenuQuestion||!matching.length))',
+  'if(targetDocId||(mealMenuQuestion&&matching.length))',
   'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\\b',
   'if(!doc.extractedJson?.structured_data)await convertDocumentToJSON(doc.id)',
   'function persist()', 'function migrateData(raw)', 'function restoreData()',
