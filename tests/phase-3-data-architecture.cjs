@@ -25,6 +25,27 @@ has("mergeWorkspaceSnapshots(data,row.workspace_data||{})","Cloud refresh must m
 has("trackWorkspaceDeletionTombstones(previousRaw,data)","Local deletions must create tombstones to prevent resurrection");
 has("localStorage.removeItem(workspaceStorageKey()+'-pending-cloud')","Pending queue marker must clear only after successful cloud save");
 
+// Exercise the actual merge function: newer edits must beat stale tombstones,
+// while a later deletion must continue to suppress stale remote copies.
+const mergeSource=section("function mergeWorkspaceSnapshots(","function trackWorkspaceDeletionTombstones","Workspace conflict merge");
+const mergeContext={
+ migrateData(raw){return {...raw,notes:Array.isArray(raw.notes)?raw.notes:[],deletedRecords:Array.isArray(raw.deletedRecords)?raw.deletedRecords:[]};}
+};
+vm.runInNewContext(mergeSource+"\\nthis.mergeWorkspaceSnapshots=mergeWorkspaceSnapshots;",mergeContext);
+const revived=mergeContext.mergeWorkspaceSnapshots(
+ {notes:[],deletedRecords:[{collection:'notes',id:'n1',deletedAt:1000}]},
+ {notes:[{id:'n1',title:'Newer edit',updated:2000}],deletedRecords:[]}
+);
+assert.equal(revived.notes.length,1,"A newer edit must survive an older tombstone");
+assert.equal(revived.notes[0].title,'Newer edit');
+assert.equal(revived.deletedRecords.length,0,"A superseded tombstone must be discarded");
+const deleted=mergeContext.mergeWorkspaceSnapshots(
+ {notes:[{id:'n2',title:'Stale copy',updated:1000}],deletedRecords:[{collection:'notes',id:'n2',deletedAt:2000}]},
+ {notes:[{id:'n2',title:'Remote stale copy',updated:1500}],deletedRecords:[]}
+);
+assert.equal(deleted.notes.length,0,"A newer tombstone must suppress stale edits");
+assert.equal(deleted.deletedRecords.length,1,"The winning tombstone must remain for future syncs");
+
 // Backup validation and restore safety.
 const sanitizeSource=section("function sanitizeBackupValue(","function updateRestorePreview","Backup sanitization and parsing helpers");
 assert.ok(sanitizeSource.includes("depth>24"),"Backup nesting depth must be bounded");
