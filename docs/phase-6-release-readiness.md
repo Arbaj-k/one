@@ -55,7 +55,7 @@ Use a clean staging deployment and a disposable test account.
 
 - JSON backup does not currently include original binary document attachments.
 - Restore rollback is best-effort across browser storage APIs; it cannot guarantee atomicity if rollback itself fails or storage is exhausted.
-- Two-account live test currently covers cross-account SELECT filtering, forged metadata INSERT and private Storage read denial; UPDATE/DELETE and Storage mutation denial need explicit tests.
+- Two-account live test now covers cross-account SELECT filtering, forged metadata INSERT, disposable document-metadata UPDATE/DELETE denial, and private Storage read denial. Storage overwrite/delete denial still needs explicit live tests.
 - No live Supabase policy/grant inspection or two-account run has been completed in this work.
 - Gemini source guards do not prove deployed credentials, model availability, quota or fallback behavior.
 - CI passing does not replace real Android/iOS testing, browser crash/reconnect testing or a staging acceptance run.
