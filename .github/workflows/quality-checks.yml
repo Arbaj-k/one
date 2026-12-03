@@ -29,6 +29,8 @@ jobs:
         run: node tests/guest-offline-regression.cjs
       - name: Run backup and restore regression tests
         run: node tests/backup-restore-regression.cjs
+      - name: Run security audit regression tests
+        run: node tests/security-audit-regression.cjs
       - name: Install Playwright and Chromium
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Run browser regression tests
