@@ -22,42 +22,43 @@
 }
 </script>
 
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="kuro-theme.css?v=20261120-system-polish1"><link rel="stylesheet" href="ui-visibility.css"><link rel="stylesheet" href="ask-one-page-fix.css?v=20261122-ask-bottom3"><link rel="stylesheet" href="quality-guardrails.css?v=20261120-quality1"><link rel="stylesheet" href="profile.css"><script src="kuro-theme-init.js"></script>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="kuro-theme.css?v=20261120-system-polish1"><link rel="stylesheet" href="ui-visibility.css"><link rel="stylesheet" href="ask-one-page-fix.css?v=20261122-ask-bottom3"><link rel="stylesheet" href="quality-guardrails.css?v=20261120-quality1"><link rel="stylesheet" href="accessibility-mobile.css"><link rel="stylesheet" href="profile.css"><script src="kuro-theme-init.js"></script>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f4f4f1"><meta name="google-site-verification" content="j7p1r3NhJxaOUtzdJwzkjT3_l3Y61bnObboSkIlghSs"><meta name="google-site-verification" content="erDofzPEM7LYxX4ffpdvXY8umpp-SkLqqzM7wEWZgQY"><link rel="icon" href="icons/student-brain.svg" type="image/svg+xml">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"One","url":"https://arbaj-k.github.io/one/","inLanguage":"en","description":"A personal AI assistant and productivity workspace for everyday life."}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is One?","acceptedAnswer":{"@type":"Answer","text":"One is a personal productivity workspace that combines task planning, notes, projects, document organization and personal money records."}},{"@type":"Question","name":"Is One only for students?","acceptedAnswer":{"@type":"Answer","text":"No. One is designed for anyone who wants a single place to organize everyday life, work, learning and personal goals."}},{"@type":"Question","name":"Does One work offline?","acceptedAnswer":{"@type":"Answer","text":"Some locally stored information may remain available in your browser. AI and cloud features require an internet connection, and offline behavior varies by feature and device."}},{"@type":"Question","name":"Does One sync across devices?","acceptedAnswer":{"@type":"Answer","text":"Cloud sync depends on your account, connectivity and the services configured for your version of One. Keep independent backups of important information."}},{"@type":"Question","name":"Is One a bank or payment app?","acceptedAnswer":{"@type":"Answer","text":"No. Its Money area is for personal record keeping, such as spending and informal lending or borrowing. It does not process payments or provide regulated financial advice."}}]}</script>
 <script src="ga4.js" defer></script>
 </head>
 <body class="kuro">
+<a class="skip-link" href="#page-content">Skip to workspace content</a>
 <div class="app">
-<aside class="kuro-sidebar" aria-label="Sidebar">
+<aside class="kuro-sidebar" aria-label="Main sidebar">
 <div class="kuro-brand"><span class="kuro-wordmark">one</span><span class="kuro-chip" id="kuro-chip"><i></i><span id="kuro-chip-text">LOCAL</span></span></div>
-<nav class="kuro-nav" aria-label="Workspace">
+<nav class="kuro-nav" aria-label="Workspace" id="desktop-workspace-nav">
 <button type="button" data-page="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span>Today</span></button>
-<button type="button" data-page="tasks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg><span>Tasks</span></button>
-<button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg><span>Notes</span></button>
-<button type="button" data-page="vault"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><circle cx="12" cy="12.5" r="3"/></svg><span>Vault</span></button>
-<button type="button" data-page="projects"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></button>
-<button type="button" data-page="expenses"><svg viewBox="0 0 24 24"><path d="M7 5h10M7 9h10M9 5c4 0 6 2 6 4s-2 4-6 4l6 6"/></svg><span>Money</span></button>
-<button type="button" data-page="ask"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Ask One</span></button>
-<button type="button" data-page="analytics"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Analytics</span></button>
+<button type="button" data-page="tasks"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg><span>Tasks</span></button>
+<button type="button" data-page="notes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg><span>Notes</span></button>
+<button type="button" data-page="vault"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><circle cx="12" cy="12.5" r="3"/></svg><span>Vault</span></button>
+<button type="button" data-page="projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></button>
+<button type="button" data-page="expenses"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h10M7 9h10M9 5c4 0 6 2 6 4s-2 4-6 4l6 6"/></svg><span>Money</span></button>
+<button type="button" data-page="ask"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Ask One</span></button>
+<button type="button" data-page="analytics"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Analytics</span></button>
 </nav>
 <div class="kuro-side-foot">
-<button type="button" data-page="memory"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20h5"/></svg><span>Personal memory</span></button>
-<button type="button" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></button>
-<button type="button" id="kuro-theme-toggle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span>Dark mode</span></button>
-<button type="button" id="kuro-signin-proxy"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sign in</span></button>
+<button type="button" data-page="memory"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20h5"/></svg><span>Personal memory</span></button>
+<button type="button" data-page="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></button>
+<button type="button" id="kuro-theme-toggle" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span>Dark mode</span></button>
+<button type="button" id="kuro-signin-proxy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sign in</span></button>
 </div></aside>
-<main class="main">
+<main class="main" aria-label="One workspace">
 <header class="topbar"><div class="mobile-brand">✦ One</div><div class="topbar-right"><button type="button" id="kuro-theme-toggle-mobile-top" class="mobile-theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg><span>Dark</span></button>
-<button type="button" class="notification-bell" data-action="open-notifications" aria-label="Open notifications" title="Notifications"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-badge" id="notification-unread-count" hidden>0</span></button>
-<button id="install-app" class="install-app" aria-label="Install One" title="Install app" hidden><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
+<button type="button" class="notification-bell" data-action="open-notifications" aria-label="Open notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-badge" id="notification-unread-count" hidden>0</span></button>
+<button id="install-app" class="install-app" aria-label="Install One" title="Install app" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
 <span class="demo-pill" aria-label="Connection status" title="Workspace sync status"><i></i><span id="cloud-status">Local</span></span><button id="one-signin" class="one-signin-button" type="button">Sign in</button>
 </div></header>
 <nav class="workspace-shortcuts" aria-label="Workspace navigation"><button type="button" data-page="overview">Today</button><button type="button" data-page="tasks">Tasks</button><button type="button" data-page="notes">Notes</button><button type="button" data-page="vault">Vault</button><button type="button" data-page="projects">Projects</button><button type="button" data-page="expenses">Money</button><button type="button" data-page="ask">Ask One</button><button type="button" data-page="analytics">Analytics</button></nav>
-<nav class="mobile-nav" aria-label="Primary navigation"><button type="button" data-page="overview">Today</button><button type="button" data-page="tasks">Tasks</button><button type="button" data-page="notes">Notes</button><button type="button" data-page="ask">Ask One</button><button type="button" data-action="toggle-more-nav" aria-expanded="false">More</button></nav>
+<nav class="mobile-nav" aria-label="Primary navigation"><button type="button" data-page="overview">Today</button><button type="button" data-page="tasks">Tasks</button><button type="button" data-page="notes">Notes</button><button type="button" data-page="ask">Ask One</button><button type="button" data-action="toggle-more-nav" aria-expanded="false" aria-controls="one-more-nav" aria-haspopup="true">More</button></nav>
 <div id="one-more-nav" class="one-more-nav" hidden><a class="one-more-nav-link" href="sitemap.html">Visual Sitemap</a><button type="button" id="kuro-theme-toggle-mobile" class="one-mobile-theme-toggle" data-action="toggle-theme" aria-pressed="false">☾ Dark mode</button><button type="button" data-page="vault">Vault</button><button type="button" data-page="projects">Projects</button><button type="button" data-page="expenses">Money &amp; Udhaar</button><button type="button" data-page="analytics">Analytics</button><button type="button" data-page="study">Routines / Study</button><button type="button" data-page="memory">Personal Memory</button><button type="button" data-page="settings">Settings</button></div>
-<section id="page-content" class="content"></section></main></div>
+<section id="page-content" class="content" tabindex="-1" aria-label="Workspace content"></section></main></div>
 
 <div id="modal-root"></div><div id="one-auth-root" hidden></div><div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
