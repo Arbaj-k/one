@@ -3361,11 +3361,20 @@ async function restoreData(){
    decoded.push({item,blob});
   }
   localStorage.setItem(restoreStorageKey+'-pre-restore',JSON.stringify(migrateData(data)));
-  for(const entry of decoded){
-   const file=typeof File==='function'?new File([entry.blob],entry.item.name,{type:entry.item.type,lastModified:Date.now()}):Object.assign(entry.blob,{name:entry.item.name});
-   await saveOriginalDocument(entry.item.id,file);
+  const previousFiles=[];
+  try{
+   for(const entry of decoded){
+    previousFiles.push({id:entry.item.id,stored:await getOriginalDocument(entry.item.id)});
+    const file=typeof File==='function'?new File([entry.blob],entry.item.name,{type:entry.item.type,lastModified:Date.now()}):Object.assign(entry.blob,{name:entry.item.name});
+    await saveOriginalDocument(entry.item.id,file);
+   }
+   if(restoreStorageKey!==workspaceStorageKey())throw new Error('Workspace changed during restore. Current workspace was not replaced.');
+  }catch(fileRestoreError){
+   for(const previous of previousFiles.reverse()){
+    try{if(previous.stored?.blob)await saveOriginalDocument(previous.id,previous.stored.blob);else await removeOriginalDocument(previous.id)}catch(_){}
+   }
+   throw fileRestoreError;
   }
-  if(restoreStorageKey!==workspaceStorageKey()){toast('Workspace changed during restore. Current workspace was not replaced.');return}
   for(const record of next.documents||[]){
    delete record.storagePath;delete record.cloudUploadStatus;delete record.cloudUploadedAt;delete record.cloudMetadataSyncedAt;
    record.cloudUploadStatus='pending';
