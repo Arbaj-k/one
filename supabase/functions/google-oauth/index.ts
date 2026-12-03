@@ -62,7 +62,7 @@ async function callback(req: Request) {
   const allowed=Object.entries(PROVIDERS).filter(([,p])=>p.scopes.every(s=>scopes.includes(s)));
   if(!allowed.length) return fail("scope_missing");
   const expiry=new Date(Date.now()+Math.max(60,Number(tokens.expires_in)||3600)*1000).toISOString();
-  for(const [provider] of allowed) {
+  for(const provider of [row.provider]) {
     const {error:saveError}=await admin.from("one_google_connections").upsert({
       user_id:row.user_id,provider,encrypted_access_token:await seal(tokens.access_token),
       encrypted_refresh_token:tokens.refresh_token?await seal(tokens.refresh_token):undefined,
@@ -101,7 +101,7 @@ Deno.serve(async req=>{
       const state=b64(crypto.getRandomValues(new Uint8Array(32)));
       const {error}=await admin.from("one_google_oauth_states").insert({state_hash:await sha(state),user_id:user.id,provider,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
       if(error) return json(req,{error:"Could not start secure Google sign-in."},503);
-      const scopes=[...new Set(Object.values(PROVIDERS).flatMap(p=>p.scopes)),"openid","email","profile"];
+      const scopes=[...new Set(PROVIDERS[provider as keyof typeof PROVIDERS].scopes),"openid","email","profile"];
       const authUrl=new URL("https://accounts.google.com/o/oauth2/v2/auth");
       authUrl.search=new URLSearchParams({client_id:clientId,redirect_uri:CALLBACK,response_type:"code",scope:scopes.join(" "),access_type:"offline",prompt:"consent",include_granted_scopes:"true",state}).toString();
       return json(req,{url:authUrl.toString()});
