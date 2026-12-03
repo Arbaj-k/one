@@ -98,7 +98,7 @@ const saveStart=app.indexOf('async function saveCloudSnapshot(');
 const saveEnd=app.indexOf('async function refreshCloudWorkspace',saveStart);
 const saveSource=app.slice(saveStart,saveEnd);
 assert.ok((saveSource.match(/ownerId!==cloudUser\?\.id/g)||[]).length>=3,'Cloud writes must re-check account ownership before reads, retries and local application');
-assert.ok(saveSource.includes('if(ownerId!==cloudUser?.id)return;\\n    const mergedCurrent='),'A completed remote write must not apply its merged snapshot to a different active account');
+assert.ok(saveSource.includes('const mergedCurrent=mergeWorkspaceSnapshots(data,merged)')&&saveSource.indexOf('if(ownerId!==cloudUser?.id)return;',saveSource.indexOf('if(insertError)throw insertError;'))<saveSource.indexOf('const mergedCurrent=mergeWorkspaceSnapshots(data,merged)'),'A completed remote write must re-check account ownership before applying its merged snapshot');
 assert.ok(saveSource.includes('if(cloudReady&&cloudUser?.id===ownerId&&navigator.onLine)queueCloudSave()'),'Delayed retry must re-check the same account before replaying a queued write');
 const refreshStart=app.indexOf('async function refreshCloudWorkspace(');
 const refreshEnd=app.indexOf('function subscribeWorkspaceRealtime(',refreshStart);
