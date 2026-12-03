@@ -1937,7 +1937,8 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  // instruction to use that file. Never include documents marked private or
  // opted out of AI sharing, and do not change the user's persistent settings.
  const explicitDocumentQuestion=isDocumentContentQuestion(question);
- const allowDocumentContext=privacy.documents||explicitDocumentQuestion;
+ if(explicitDocumentQuestion&&!privacy.documents)throw new Error('AI sharing for files is off. Enable “Files and extracted text” in Settings → AI privacy to ask One about saved documents.');
+ const allowDocumentContext=privacy.documents;
  const selectedWorkspace={...context.workspace};
  if(!privacy.notes)selectedWorkspace.notes=[];
  if(!privacy.tasks)selectedWorkspace.tasks=[];
