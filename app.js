@@ -879,8 +879,10 @@ function overview(){
    <button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button>
   </section>
   <section class="today-stat-grid" aria-label="Workspace counts">
-   <button type="button" class="stat-card" data-page="tasks"><span class="stat-label">Tasks</span><span class="stat-icon" aria-hidden="true">✓</span><strong class="stat-number">${open.length}</strong><span class="stat-note">Open tasks</span></button>
-   <button type="button" class="stat-card" data-page="vault"><span class="stat-label">Vault</span><span class="stat-icon" aria-hidden="true">▣</span><strong class="stat-number">${(data.documents||[]).length}</strong><span class="stat-note">Saved documents</span></button>
+   <button type="button" class="stat-card" data-page="tasks"><span class="stat-card-top"><span class="stat-label">Tasks</span><span class="stat-icon" aria-hidden="true">✓</span></span><strong class="stat-number">${open.length}</strong><span class="stat-note">Open tasks</span></button>
+   <button type="button" class="stat-card" data-page="vault"><span class="stat-card-top"><span class="stat-label">Vault</span><span class="stat-icon" aria-hidden="true">▣</span></span><strong class="stat-number">${(data.documents||[]).length}</strong><span class="stat-note">Saved documents</span></button>
+   <button type="button" class="stat-card" data-page="notes"><span class="stat-card-top"><span class="stat-label">Notes</span><span class="stat-icon" aria-hidden="true">▤</span></span><strong class="stat-number">${(data.notes||[]).length}</strong><span class="stat-note">${(data.notes||[]).filter(n=>n&&(n.pinned||n.isPinned)).length} pinned</span></button>
+   <button type="button" class="stat-card" data-page="projects"><span class="stat-card-top"><span class="stat-label">Projects</span><span class="stat-icon" aria-hidden="true">▱</span></span><strong class="stat-number">${(data.projects||[]).length}</strong><span class="stat-note">${(data.projects||[]).filter(p=>p&&!p.completed&&!p.archived&&p.status!=='completed').length} active</span></button>
   </section>
  </div>`;
 }
