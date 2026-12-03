@@ -28,3 +28,26 @@
 .today-quick-note{padding:13px 15px;border:1px solid var(--today-line);border-radius:16px;background:#fff}
 .today-quick-note-form{display:grid;gap:8px}.today-quick-note-form>label{font:700 13px Syne,system-ui,sans-serif}.today-quick-note-form textarea,.today-quick-note-form input{width:100%;min-width:0;border:1px solid var(--today-line);border-radius:10px;background:#fdfbf8;color:var(--today-ink);padding:9px 10px;font:12px 'DM Sans',system-ui,sans-serif;resize:vertical}.today-quick-note-form>div{display:flex;gap:8px}.today-quick-note-form>div input{flex:1}.today-quick-note-form button,.today-briefing footer button{border:0;border-radius:999px;background:var(--today-primary);color:#fff;padding:9px 13px;font-size:11px;font-weight:700;white-space:nowrap}
 .today-briefing header{display:flex;align-items:center;justify-content:space-between;gap:10px}.today-briefing header p{font-size:10px;color:var(--today-muted);margin:4px 0 0}.today-briefing-count{font-size:10px;padding:5px 8px;border-radius:999px;background:#e3f2ec;color:var(--today-green);white-space:nowrap}.today-briefing-list article{display:flex;flex-direction:column;gap:3px;padding:9px 0;border-top:1px solid #f0eae4}.today-briefing-list article span{font-size:10px;color:var(--today-muted)}.today-briefing-list article b{font-size:12px}.today-briefing footer{display:flex;justify-content:flex-end;gap:8px;margin-top:9px}.today-briefing footer button:last-child{background:#f7f3ed;color:var(--today-ink);border:1px solid var(--today-line)}
+
+
+/* Match the supplied Stitch header and keep the same layout legible in dark mode. */
+.today-brand-mark{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#a6331b;color:#fff;font:700 14px/1 Syne,system-ui,sans-serif;margin-right:7px}
+.today-stat-grid .stat-card{width:100%;font:inherit;cursor:pointer}
+.today-stat-grid .stat-card:focus-visible,.today-quick-grid button:focus-visible,.today-bottom-dock button:focus-visible{outline:2px solid var(--today-primary);outline-offset:3px}
+@media(max-width:700px){body.home-page .topbar .mobile-brand{display:flex!important;align-items:center;gap:0}}
+html[data-kuro=dark] body.home-page{background:#151412!important;color:#f3eee8!important}
+html[data-kuro=dark] body.home-page .main,html[data-kuro=dark] body.home-page .topbar{background:#151412!important}
+html[data-kuro=dark] body.home-page .today-mobile-dashboard{--today-bg:#151412;--today-card:#211f1c;--today-ink:#f3eee8;--today-muted:#b0a69d;--today-line:#403831;--today-primary:#e08b72;--today-green:#72c5a5;color:var(--today-ink)}
+html[data-kuro=dark] body.home-page .today-ask-form,
+html[data-kuro=dark] body.home-page .today-card,
+html[data-kuro=dark] body.home-page .today-stat-grid .stat-card,
+html[data-kuro=dark] body.home-page .today-quick-grid button{background:#211f1c!important;color:#f3eee8!important;border-color:#403831!important}
+html[data-kuro=dark] body.home-page .today-ask-chips button{background:#292521;color:#f3eee8;border-color:#403831}
+html[data-kuro=dark] body.home-page .today-ask-form input{color:#f3eee8!important}
+html[data-kuro=dark] body.home-page .today-task-check{background:#211f1c;border-color:#62564d;color:#72c5a5}
+html[data-kuro=dark] body.home-page .today-task-row,
+html[data-kuro=dark] body.home-page .today-follow-row{border-color:#403831}
+html[data-kuro=dark] body.home-page .today-budget-track{background:#403831}
+html[data-kuro=dark] body.home-page .today-stat-grid .stat-card .stat-number,
+html[data-kuro=dark] body.home-page .today-stat-grid .stat-card .stat-label{color:#f3eee8}
+html[data-kuro=dark] body.home-page .today-bottom-dock{background:#292723;border-color:#514b46}
