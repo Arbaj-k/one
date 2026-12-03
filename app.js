@@ -3069,6 +3069,11 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
 
   // Route workspace list/search and explicit task/note/project/money management to
   // the local command engine before AI planning, document retrieval or OCR fallback.
+  // Slash-prefixed money commands belong to the deterministic Money handler, not the generic task parser.
+  if(/^\\s*\\/expense\\b/i.test(query)){
+    const expenseResult=await chatActionIntent(query);
+    if(expenseResult){reply(expenseResult,{pendingAction:!!pendingAction});return}
+  }
   const parsedLocal=window.OneCommands?.parseCommand?.(query);
   const localReadOrManage=(parsedLocal?.section&&(
     ['add','show','summary','delete','edit','complete','pause','resume'].includes(parsedLocal.action)
