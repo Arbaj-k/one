@@ -108,7 +108,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Verify slash-command expense routing through Ask One end-to-end (no AI dependency).
   await page.locator('button[data-page="ask"]').first().click();
   const askInput=page.locator('#chat-input');
-  await askInput.fill('/expense add 50 ruppee in expense');
+  await askInput.fill('/expense add 50 rupees in expense');
   await page.locator('#chat-form button[type="submit"]').click();
   await page.getByText(/confirm expense\/income:.*₹50/i).waitFor({timeout:15000});
   await page.locator('[data-action="confirm-pending-action"]').last().click();
