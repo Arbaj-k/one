@@ -28,6 +28,13 @@ for (const code of ['GEMINI_TIMEOUT','GEMINI_NETWORK','GEMINI_BAD_REQUEST','GEMI
 has(/if \(status === 401 \|\| status === 403\)/, 'Invalid API key/access errors must not be retried as model fallbacks');
 has(/if \(status === 429\)[\s\S]*?code: "GEMINI_QUOTA"/, 'Final quota error must be reported clearly');
 has(/"x-goog-api-key": geminiKey/, 'Gemini API key must be sent as a request header');
+ // Observability must expose latency and routing metadata without user content.
+has(/attemptMs: Math\.round\(performance\.now\(\) - attemptStartedAt\)/, 'Per-model attempt latency must be recorded');
+has(/totalMs: Math\.round\(performance\.now\(\) - requestStartedAt\)/, 'End-to-end Gemini latency must be recorded');
+has(/outcome: "success"/, 'Successful model selection must be observable');
+has(/attempts: modelsToTry\.indexOf\(usedModel\) \+ 1/, 'Fallback attempt count must be observable');
+has(/Gemini request completed\./, 'Successful request completion log missing');
+
 assert.ok(!/console\.(log|warn|error)\([^\n]*(?:geminiKey|requestBody|prompt|dataBase64)/i.test(source),
   'Never log API keys, prompts, request bodies or uploaded file data');
 

@@ -21,6 +21,7 @@ Deno.serve(async (req: Request) => {
   function json(req: Request, data: unknown, status = 200) { return new Response(JSON.stringify(data), { status, headers: { ...corsFor(req), "Content-Type": "application/json", "Cache-Control": "no-store" } }); }
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsFor(req) });
   if (req.method !== "POST") return json(req, { error: "Use POST." }, 405);
+  const requestStartedAt = performance.now();
 
   try {
     const declared=Number(req.headers.get("content-length")||0);if(declared>6_000_000)return json(req, {error:"Request exceeds the 6 MB processing limit."},413);
@@ -277,6 +278,7 @@ Rules:
     for (let index = 0; index < modelsToTry.length; index++) {
       const model = modelsToTry[index];
       usedModel = model;
+      const attemptStartedAt = performance.now();
       try {
         const candidateResponse = await callGemini(model);
         if (candidateResponse.ok) {
@@ -296,12 +298,16 @@ Rules:
         // A model-specific 404/quota issue or transient upstream failure should
         // not prevent trying another model enabled for this API key.
         console.warn("Gemini candidate unavailable; trying next candidate.", JSON.stringify({
-          model, httpStatus: candidateResponse.status,
+          model, httpStatus: candidateResponse.status, attempt: index + 1,
+          attemptMs: Math.round(performance.now() - attemptStartedAt),
         }));
       } catch (error) {
         lastFailure = { kind: "transport", error };
         const reason = error instanceof Error ? error.name : "unknown";
-        console.warn("Gemini candidate transport failed; trying next candidate.", JSON.stringify({ model, reason }));
+        console.warn("Gemini candidate transport failed; trying next candidate.", JSON.stringify({
+          model, reason, attempt: index + 1,
+          attemptMs: Math.round(performance.now() - attemptStartedAt),
+        }));
         // In particular, a timeout from one model must not short-circuit the
         // remaining candidates. The final error is classified after the loop.
       }
@@ -357,6 +363,11 @@ Rules:
     const sourceList = Array.isArray(parsed.sources)
       ? [...new Set(parsed.sources.filter((source: unknown): source is string => typeof source === "string" && allowedSources.includes(source)))]
       : [];
+    console.info("Gemini request completed.", JSON.stringify({
+      model: usedModel, outcome: "success", httpStatus: 200,
+      attempts: modelsToTry.indexOf(usedModel) + 1,
+      totalMs: Math.round(performance.now() - requestStartedAt),
+    }));
     return json(req, { answer, sources: sourceList.slice(0, 10), model: usedModel });
   } catch (error) {
     console.warn("Operation failed; diagnostic details redacted.");
