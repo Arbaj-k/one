@@ -54,12 +54,30 @@ async function visibleRows(table, token, uid) {
 const [idA, idB] = await Promise.all([identity(tokenA), identity(tokenB)]);
 assert.notEqual(idA, idB, 'Test accounts must be two distinct users');
 
-for (const table of ['user_workspaces', 'user_documents']) {
+const ownerTables = [
+  ['user_workspaces', 'user_id'],
+  ['user_documents', 'user_id'],
+  ['ai_chat_messages', 'user_id'],
+  ['tasks', 'user_id'],
+  ['notes', 'user_id'],
+  ['projects', 'user_id'],
+  ['expenses', 'user_id'],
+  ['student_brain_note_embeddings', 'user_id'],
+  ['profiles', 'id'],
+  ['user_profiles', 'id']
+];
+async function visibleOwnerRows(table, ownerColumn, token, uid) {
+  const path = '/rest/v1/' + table + '?select=' + ownerColumn + '&' + ownerColumn + '=eq.' + encodeURIComponent(uid);
+  const r = await request(path, token);
+  assert.equal(r.status, 200, table + ' owner SELECT should be permitted and RLS-filtered; received HTTP ' + r.status);
+  return r.json();
+}
+for (const [table, ownerColumn] of ownerTables) {
   const [aOwn, aSeesB, bOwn, bSeesA] = await Promise.all([
-    visibleRows(table, tokenA, idA),
-    visibleRows(table, tokenA, idB),
-    visibleRows(table, tokenB, idB),
-    visibleRows(table, tokenB, idA)
+    visibleOwnerRows(table, ownerColumn, tokenA, idA),
+    visibleOwnerRows(table, ownerColumn, tokenA, idB),
+    visibleOwnerRows(table, ownerColumn, tokenB, idB),
+    visibleOwnerRows(table, ownerColumn, tokenB, idA)
   ]);
   assert.ok(Array.isArray(aOwn) && Array.isArray(aSeesB) && Array.isArray(bOwn) && Array.isArray(bSeesA));
   assert.equal(aSeesB.length, 0, 'Account A must not read Account B rows in ' + table);
