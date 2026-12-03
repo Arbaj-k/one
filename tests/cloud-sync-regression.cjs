@@ -145,3 +145,15 @@ const saveCloudSource=app.slice(saveCloudSnapshotStart,refreshCloudStart);
 assert.ok(queueCloudSource.includes('storageKey=workspaceStorageKey()')&&queueCloudSource.includes("localStorage.setItem(storageKey+'-pending-cloud'"),'Cloud queue marker must be written under the workspace key captured when queued');
 assert.ok(queueCloudSource.includes('saveCloudSnapshot(snapshot,ownerId,storageKey)'),'Queued cloud save must carry its originating workspace key through the async chain');
 assert.ok(saveCloudSource.includes('storageKey=workspaceStorageKey()')&&saveCloudSource.includes("localStorage.removeItem(storageKey+'-pending-cloud')"),'Cloud save completion must remove only the originating account pending marker, never the currently active account marker');
+
+const realtimeStart=app.indexOf('function subscribeWorkspaceRealtime(');
+const activateStart=app.indexOf('async function activateCloudWorkspace(',realtimeStart);
+const activateEnd=app.indexOf('\nfunction initCloud()',activateStart);
+const realtimeSource=app.slice(realtimeStart,activateStart);
+const activateSource=app.slice(activateStart,activateEnd);
+assert.ok(realtimeSource.includes('const channel=cloudClient.channel(')&&realtimeSource.includes('workspaceChannel!==channel'),'Realtime callbacks must ignore events from channels that have already been replaced or stopped');
+assert.ok(realtimeSource.includes("if(workspaceChannel!==channel||ownerId!==cloudUser?.id||!cloudReady||!payload.new?.workspace_data)return"),'Realtime payloads must validate channel identity and account ownership before merging');
+assert.ok(realtimeSource.includes('if(workspaceChannel!==channel||ownerId!==cloudUser?.id||!cloudReady)return'),'Delayed realtime local-write completion must not render a stale account workspace');
+assert.ok(activateSource.includes('const isCurrent=()=>cloudReady&&cloudUser?.id===userId'),'Cloud activation must validate that the initiating user is still the authenticated active account');
+assert.ok((activateSource.match(/if\(!isCurrent\(\)\)return;/g)||[]).length>=3,'Cloud activation must stop after each awaited refresh/document sync if the account changes');
+assert.ok(activateSource.includes('setTimeout(()=>{if(isCurrent())recoverLegacyDocumentText()'),'Delayed document recovery must re-check account ownership before running');
