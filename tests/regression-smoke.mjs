@@ -372,6 +372,8 @@ assert.ok(aec.evidence.length > 0, 'AEC question should retrieve timetable evide
 assert.equal(aec.evidence[0].doc.id, 'timetable', 'AEC question must rank the timetable above unrelated files.');
 assert.ok(aec.evidence[0].text.includes('AEC | 31.10.2026 | 08:30 AM | 10:00 AM'), 'AEC result must preserve the exact timetable row.');
 assert.equal(aec.evidence[0].page, 2, 'Retrieved timetable row must retain its exact page.');
+assert.equal(aec.evidence[0].label, 'File: Exam timetable.pdf · Page 2', 'Displayed document evidence labels must carry the exact source page.');
+
 const vac = query('When is VAC and what is the timing?');
 assert.ok(vac.evidence[0].text.includes('VAC | 31.10.2026 | 10:30 AM | 12:00 PM'), 'VAC query must retrieve the matching row.');
 const startEnd = query('AEC start time and end time');
@@ -500,6 +502,8 @@ assert.ok(app.includes("activeWorkspaceKey=nextUserId?KEY+'-user-'+nextUserId:KE
 assert.ok(app.includes('function aiPrivacyControls()') && app.includes('data-ai-share'), 'Settings must expose per-category AI data-sharing controls.');
 assert.ok(app.includes("money:false") && app.includes("if(!privacy.money)selectedWorkspace.expenses=[]"), 'Money data must be excluded from AI by default and when disabled.');
 assert.ok(app.includes('const sourceAllowed=source=>') && app.includes('allowedSources:context.sources.filter(sourceAllowed)') && app.includes('inlineFile:allowDocumentContext?context.inlineFile:undefined'), 'Disabled categories must also be excluded from AI source permissions and inline files.');
+assert.ok(app.includes('if(explicitDocumentQuestion&&!privacy.documents)throw new Error(') && app.includes('const allowDocumentContext=privacy.documents;'), 'A document AI opt-out must remain enforced even when the user asks about a specific file.');
+
 assert.ok(app.includes("function exportData()") && app.includes("function restoreData()") && app.includes("function parseBackupPayload"), 'Workspace export and validated restore must remain available.');
 
 // Better Personal Memory: project relationships and grounded AI citations.
