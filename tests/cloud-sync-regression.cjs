@@ -130,7 +130,16 @@ assert.ok(workspaceCardStart>=0&&workspaceCardEnd>workspaceCardStart,'Settings m
 const workspaceCardSource=app.slice(workspaceCardStart,workspaceCardEnd);
 assert.ok(workspaceCardSource.includes('Guest workspace')&&workspaceCardSource.includes('Account workspace'),'Workspace card must clearly identify Guest and Account modes');
 assert.ok(workspaceCardSource.includes('data-action="switch-workspace"'),'Workspace card must expose a switch action');
-assert.ok(app.includes("'switch-workspace':()=>{if(cloudReady&&cloudUser){window.OneAuth?.logout?.()}else{window.OneAuth?.open?.('login')}}"),'Switch action must use existing safe logout or optional sign-in flow');
+const switchFnStart=app.indexOf('async function switchWorkspaceMode(){');
+const switchFnEnd=app.indexOf('function workspaceModeCard()',switchFnStart);
+assert.ok(switchFnStart>=0&&switchFnEnd>switchFnStart,'Workspace switch must use a dedicated safe switch routine');
+const switchFn=app.slice(switchFnStart,switchFnEnd);
+assert.ok(switchFn.includes('await workspaceWriteQueue')&&switchFn.includes('await syncQueue'),'Account writes must be drained before switching workspaces');
+assert.ok(switchFn.includes('stopWorkspaceRealtime()'),'Realtime updates must stop before changing the active workspace');
+assert.ok(switchFn.includes("activeWorkspaceKey=KEY+'-guest'")&&switchFn.includes('data=loadData()'),'Switching to Guest must load only the Guest storage key');
+assert.ok(switchFn.includes("new CustomEvent('one:auth-changed'")&&switchFn.includes('window.OneAuth?.getUser?.()'),'A signed-in user must be able to switch back to Account without signing out');
+assert.ok(!switchFn.includes('auth.signOut')&&!switchFn.includes('window.OneAuth?.logout?.()'),'Switching workspaces must not sign out or delete account session');
+
 assert.ok(workspaceCardSource.includes('unless you explicitly choose to clear it'),'Workspace switch must explain that local data is retained by default');
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
 
