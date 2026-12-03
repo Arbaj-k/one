@@ -37,6 +37,8 @@ jobs:
         run: node tests/cloud-sync-regression.cjs
       - name: Run Gemini fallback guardrails
         run: node tests/gemini-fallback-guardrails.cjs
+      - name: Check workspace upgrades JavaScript syntax
+        run: node --check workspace-upgrades.js && node --check workspace-upgrades-core.js
       - name: Run workspace upgrades guardrails
         run: node tests/workspace-upgrades.cjs
       - name: Install Playwright and Chromium
