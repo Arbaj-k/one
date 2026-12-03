@@ -3257,10 +3257,11 @@ function parseBackupPayload(parsed){
  const clean=sanitizeBackupValue(parsed);
  const payload=clean?.app==='Student Brain'&&clean?.data?clean.data:clean;
  if(!payload||typeof payload!=='object'||Array.isArray(payload)||!Array.isArray(payload.notes)||!Array.isArray(payload.tasks))throw Error('This file is not a valid One backup.');
- const collections=['notes','tasks','projects','routines','people','expenses','moneyBudgets','messages','studySessions','documents','memories','notifications','followUps'];
+ const collections=['notes','tasks','projects','routines','people','expenses','splitBills','moneyBudgets','messages','studySessions','documents','memories','notifications','followUps','deletedRecords'];
  for(const key of collections){
   if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw Error('Backup data looks damaged ('+key+'). No data was changed.');
   if(Array.isArray(payload[key])&&payload[key].some(record=>!record||typeof record!=='object'||Array.isArray(record)))throw Error('Backup contains an invalid '+key+' record.');
+  if(key==='deletedRecords'&&Array.isArray(payload[key])&&payload[key].some(record=>typeof record.collection!=='string'||!record.collection||typeof record.id!=='string'||!record.id||!Number.isFinite(Number(record.deletedAt))))throw Error('Backup contains an invalid deletion record.');
  }
  if(payload.aiPrivacy!==undefined&&(!payload.aiPrivacy||typeof payload.aiPrivacy!=='object'||Array.isArray(payload.aiPrivacy)||Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')))throw Error('Backup AI privacy settings are invalid.');
  return migrateData(payload);
