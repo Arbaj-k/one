@@ -83,6 +83,68 @@ const forged = await request('/rest/v1/user_documents', tokenA, {
 assert.ok([401, 403, 409].includes(forged.status), 'A forged Account B document insert must be denied; received HTTP ' + forged.status);
 console.log('PASS user_documents: Account A cannot insert metadata owned by Account B');
 
+// Create a disposable metadata row owned by A. B must not be able to mutate or
+// delete it. Verify the original value remains unchanged, then clean up as A.
+const metadataPath = idA + '/phase6-metadata-' + randomUUID() + '.png';
+let metadataId = null;
+try {
+  const ownInsert = await request('/rest/v1/user_documents?select=id,file_name,user_id', tokenA, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+    body: JSON.stringify({
+      user_id: idA,
+      storage_path: metadataPath,
+      file_name: 'phase6-owner-original.png',
+      mime_type: 'image/png',
+      byte_size: 8,
+      metadata: { purpose: 'phase6-isolation-test' }
+    })
+  });
+  assert.equal(ownInsert.status, 201, 'Account A must create its own disposable metadata row; received HTTP ' + ownInsert.status);
+  const ownRows = await ownInsert.json();
+  metadataId = ownRows?.[0]?.id;
+  assert.ok(metadataId, 'Disposable metadata insert must return its row id');
+
+  const filter = '?id=eq.' + encodeURIComponent(metadataId) + '&user_id=eq.' + encodeURIComponent(idA) + '&select=id,file_name,user_id';
+  const crossUpdate = await request('/rest/v1/user_documents' + filter, tokenB, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+    body: JSON.stringify({ file_name: 'phase6-attacker-overwrite.png' })
+  });
+  assert.ok([200, 204].includes(crossUpdate.status), 'Cross-account UPDATE should be filtered by RLS; received HTTP ' + crossUpdate.status);
+  const updateRows = crossUpdate.status === 204 ? [] : await crossUpdate.json();
+  assert.equal(updateRows.length, 0, 'Account B must not update Account A metadata');
+
+  const afterUpdate = await request('/rest/v1/user_documents?id=eq.' + encodeURIComponent(metadataId) + '&select=id,file_name,user_id', tokenA);
+  assert.equal(afterUpdate.status, 200);
+  const unchanged = await afterUpdate.json();
+  assert.equal(unchanged.length, 1, 'Account A metadata row must still exist after Account B UPDATE attempt');
+  assert.equal(unchanged[0].file_name, 'phase6-owner-original.png', 'Account B must not change Account A metadata');
+
+  const crossDelete = await request('/rest/v1/user_documents' + filter, tokenB, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=representation' }
+  });
+  assert.ok([200, 204].includes(crossDelete.status), 'Cross-account DELETE should be filtered by RLS; received HTTP ' + crossDelete.status);
+  const deletedRows = crossDelete.status === 204 ? [] : await crossDelete.json();
+  assert.equal(deletedRows.length, 0, 'Account B must not delete Account A metadata');
+
+  const afterDelete = await request('/rest/v1/user_documents?id=eq.' + encodeURIComponent(metadataId) + '&select=id,file_name,user_id', tokenA);
+  assert.equal(afterDelete.status, 200);
+  const retained = await afterDelete.json();
+  assert.equal(retained.length, 1, 'Account A metadata row must remain after Account B DELETE attempt');
+  assert.equal(retained[0].file_name, 'phase6-owner-original.png');
+  console.log('PASS user_documents: Account B cannot UPDATE or DELETE Account A metadata');
+} finally {
+  if (metadataId) {
+    const cleanup = await request('/rest/v1/user_documents?id=eq.' + encodeURIComponent(metadataId) + '&user_id=eq.' + encodeURIComponent(idA), tokenA, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' }
+    });
+    assert.ok([200, 204].includes(cleanup.status), 'Disposable metadata cleanup failed (HTTP ' + cleanup.status + ')');
+  }
+}
+
 // Upload a disposable object to the private staging bucket as A, then ensure B
 // cannot retrieve it. Delete with A in finally to avoid leaving test artifacts.
 const objectName = idA + '/phase6-isolation-' + randomUUID() + '.png';
