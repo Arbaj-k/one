@@ -348,9 +348,17 @@ function mergeWorkspaceSnapshots(localSnapshot,remoteSnapshot){
    if(!existing||Number(item.deletedAt||0)>Number(existing.deletedAt||0))tombstones.set(key,item);
   }
   merged.deletedRecords=Array.from(tombstones.values());
-  for(const tombstone of merged.deletedRecords){
-   if(Array.isArray(merged[tombstone.collection]))merged[tombstone.collection]=merged[tombstone.collection].filter(record=>record?.id!==tombstone.id);
-  }
+  // A tombstone suppresses stale copies, but a genuinely newer edit must win.
+  // Otherwise an old delete marker can permanently erase a later recreation/update.
+  merged.deletedRecords=merged.deletedRecords.filter(tombstone=>{
+   const records=merged[tombstone.collection];
+   if(!Array.isArray(records))return true;
+   const current=records.find(record=>record?.id===tombstone.id);
+   const recordStamp=current?Math.max(Number(current.updated)||0,Number(current.created)||0,...['updated_at','updatedAt','modified_at','modifiedAt','created_at','createdAt'].map(k=>Date.parse(current?.[k]||'')||0)):0;
+   if(current&&recordStamp>Number(tombstone.deletedAt||0))return false;
+   merged[tombstone.collection]=records.filter(record=>record?.id!==tombstone.id);
+   return true;
+  });
   merged.schemaVersion=Math.max(Number(local.schemaVersion)||1,Number(remote.schemaVersion)||1);
   return migrateData(merged);
  }
