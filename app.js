@@ -881,7 +881,7 @@ function overview(){
    ${stat('Open tasks',open.length,'Tasks & deadlines','◷','tasks')}
    ${stat('Uploaded items',(data.documents||[]).length,'PDFs & images','↥','uploads')}
    ${stat('Notes',data.notes.length,'Written notes','▤','notes')}
-   ${stat('Projects',(data.projects||[]).length,'Active projects','▣','projects')}
+   ${stat('Money',money(spend),'Spent this month','₹','expenses')}
   </section>
   <section class="today-secondary">
    <button type="button" data-page="notes">Notes <span>${(data.notes||[]).length} saved →</span></button>
