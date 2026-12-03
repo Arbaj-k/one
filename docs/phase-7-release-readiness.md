@@ -8,12 +8,11 @@ This checklist is a release gate, not a statement that production is ready. A ch
 
 **Status: HOLD — do not release yet.**
 
-- Phase 7 PRs #108–#112 are still open and stacked. Merge in dependency order only after each PR is reviewed and its required checks pass: #108 → #109 → #110 → #111 → #112.
-- PR #110 previously failed the smoke suite because a regression assertion expected the old pre-restore storage expression. PR #111 contains the updated assertion; the full chain still needs a fresh green run on the final candidate.
-- PR #111 previously failed browser regression because the test tried to open a `data-page="backup"` navigation item that did not exist in the shell. The Phase 7.6 candidate adds a Settings → Backup & restore entry and updates the browser test to use that user-facing path. Verify the new run.
-- PR #112 quality checks were still running at the last review; its secret safety scan passed. Recheck the latest commit, not an earlier run.
-- Live two-account Supabase isolation remains skipped because distinct staging Account A/B JWTs were not supplied. Do not mark this gate passed.
-- Live Gemini fallback verification remains pending. Production Edge Function v35 was observed using a primary model returning HTTP 503 and a fallback returning HTTP 404. The improved model-discovery/fallback branch code is not proof that production is fixed.
+- Phase 7 PRs #108–#112 are closed and merged in their dependency chain; #108 is on `main`, while #109–#112 were merged into the successive Phase 7 branches. PR #113 consolidates the release candidate for review against `main`.
+- PR #113 was last compared with `main` at commit `fda70f2ab69304a85d43625e6d8c764acd081b02`: its branch is 33 commits ahead and 41 behind. Reconcile the candidate with current `main` and resolve conflicts before treating it as merge-ready.
+- The final checks recorded for the Phase 7.5–7.6 chain passed, but PR #113's current head must receive fresh required checks after integration updates.
+- Live two-account Supabase isolation remains skipped by user choice; distinct staging Account A/B JWTs were not supplied. Do not mark this gate passed.
+- Production `student-brain-ai` is deployed as v37. The exact Gemini smoke prompt returned the expected response through fallback, while the primary `gemini-3.8-flash` candidate returned HTTP 503. Primary-model availability remains unresolved; dedicated staging fallback verification is still pending.
 - Real-device mobile, screen-reader, keyboard-only and reduced-motion acceptance is pending.
 - Supabase analytics retention/purge behavior and dashboard Auth settings remain unverified.
 
