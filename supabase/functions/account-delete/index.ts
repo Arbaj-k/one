@@ -47,8 +47,8 @@ Deno.serve(async (req: Request) => {
     if(allowed!==true)return json(req,{error:"Too many deletion attempts. Try again later."},429);
 
     // Remove private document objects recursively through the Storage API.
-    const bucket = "one-user-documents";
-    const removeFolder = async (folder: string): Promise<void> => {
+    // Include staging uploads so abandoned/incomplete uploads are erased too.
+    const removeFolder = async (bucket: string, folder: string): Promise<void> => {
       // Always consume the first page. Deleting page 1 shifts later objects
       // forward, so incrementing offset can silently skip files during cleanup.
       for (;;) {
@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
         for (const entry of entries) {
           const path = folder ? folder + "/" + entry.name : entry.name;
           if (entry.id) files.push(path);
-          else await removeFolder(path);
+          else await removeFolder(bucket, path);
         }
 
         if (files.length) {
@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
         }
       }
     };
-    await removeFolder(userId);
+    await removeFolder("one-user-documents", userId);\n    await removeFolder("one-document-staging", userId);
 
     // Remove legacy rows when their optional tables exist. Missing legacy tables
     // must not permanently block deletion; real database/permission errors still fail closed.
