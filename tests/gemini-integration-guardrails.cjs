@@ -16,6 +16,8 @@ has(/preferred\.filter\(name => available\.includes\(name\)\)/, 'Preferred model
 // The endpoint must keep trying later candidates when an earlier candidate
 // times out, and report a timeout only after no candidate returned a response.
 has(/for \(const model of candidateModels\.length \? candidateModels/, 'Candidate model fallback loop missing');
+has(/if \(aiResponse\.status !== 404 && aiResponse\.status < 500\) break;/, 'A missing model (404) must advance to the next discovered candidate');
+has(/aiResponse\.status >= 500[\s\S]*?trying next candidate/i, 'Transient provider 5xx responses must advance to the next candidate');
 has(/if \(reason === "TimeoutError" \|\| reason === "AbortError"\) \{\s*console\.warn\("All Gemini candidates timed out/, 'Final timeout response must be emitted only after all candidates fail');
 assert.ok(!/if \(reason === "TimeoutError" \|\| reason === "AbortError"\) \{\s*return json/.test(source),
   'A single model timeout must not short-circuit fallback candidates');
