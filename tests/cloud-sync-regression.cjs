@@ -115,3 +115,24 @@ const reconnectEnd=app.indexOf("window.addEventListener('focus'",reconnectStart)
 assert.ok(reconnectStart>=0&&reconnectEnd>reconnectStart,'Refresh-first reconnect recovery handler must exist');
 const reconnectSource=app.slice(reconnectStart,reconnectEnd);
 assert.ok(reconnectSource.indexOf('refreshCloudWorkspace(ownerId)')<reconnectSource.indexOf('queueCloudSave()'),'Reconnect must refresh/merge remote state before replaying queued local changes');
+
+const snapshotSaveStart=app.indexOf('function saveWorkspaceSnapshot(');
+const snapshotReadStart=app.indexOf('async function readWorkspaceSnapshot(');
+const snapshotMigrationStart=app.indexOf('async function migrateWorkspaceToIndexedDB(');
+const snapshotMigrationEnd=app.indexOf('async function requestWorkspaceStoragePersistence',snapshotMigrationStart);
+const snapshotSaveSource=app.slice(snapshotSaveStart,snapshotReadStart);
+const snapshotReadSource=app.slice(snapshotReadStart,snapshotMigrationStart);
+const snapshotMigrationSource=app.slice(snapshotMigrationStart,snapshotMigrationEnd);
+assert.ok(snapshotSaveSource.includes("storageKey=workspaceStorageKey()")&&snapshotSaveSource.includes("const snapshotKey='workspace:'+storageKey"),'IndexedDB writes must capture the initiating workspace key before asynchronous database opening');
+assert.ok(snapshotReadSource.indexOf("const snapshotKey='workspace:'+storageKey")<snapshotReadSource.indexOf('await openAIFileDB()')&&snapshotReadSource.includes(".get(snapshotKey)"),'IndexedDB reads must capture the initiating workspace key before asynchronous database opening');
+assert.ok(snapshotMigrationSource.includes('const storageKey=workspaceStorageKey()')&&snapshotMigrationSource.includes('readWorkspaceSnapshot(storageKey)')&&snapshotMigrationSource.includes('saveWorkspaceSnapshot(currentData,storageKey)')&&snapshotMigrationSource.includes("localStorage.setItem(migrationMarker"),'Workspace migration must keep localStorage and IndexedDB operations pinned to one captured account key');
+const pendingFilesStart=app.indexOf('async function syncPendingDocumentFiles(');
+const pendingDeletesStart=app.indexOf('async function syncPendingDocumentDeletes(',pendingFilesStart);
+const pendingDeletesEnd=app.indexOf('\nasync function fileToBase64',pendingDeletesStart);
+const pendingFilesSource=app.slice(pendingFilesStart,pendingDeletesStart);
+const pendingDeletesSource=app.slice(pendingDeletesStart,pendingDeletesEnd);
+assert.ok(pendingFilesSource.includes('const ownerId=cloudUser.id,records=[...(data.documents||[])]'),'Pending document upload sync must snapshot the initiating account and document list');
+assert.ok((pendingFilesSource.match(/ownerId!==cloudUser\?\.id\|\|!cloudReady/g)||[]).length>=3,'Pending document uploads must stop after asynchronous work if the active account changes');
+assert.ok(pendingDeletesSource.includes('const ownerId=cloudUser.id,items=[...(Array.isArray(data.deletedCloudDocuments)?data.deletedCloudDocuments:[])]'),'Pending document deletion sync must snapshot the initiating account and delete queue');
+assert.ok((pendingDeletesSource.match(/ownerId!==cloudUser\?\.id\|\|!cloudReady/g)||[]).length>=3,'Pending document deletion must re-check ownership after each remote await');
+assert.ok(pendingDeletesSource.includes(".eq('user_id',ownerId)"),'Document metadata deletion must use the captured owner ID, not mutable active account state');
