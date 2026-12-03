@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for path in styles.css app.js service-worker.js manifest.json; do
+          for path in styles.css accessibility-mobile.css app.js service-worker.js manifest.json; do
             code="$(curl --silent --show-error --location --max-time 20 --output /dev/null --write-out '%{http_code}' "https://one-7na.pages.dev/$path")"
             echo "$path: HTTP $code"
             test "$code" = "200"
