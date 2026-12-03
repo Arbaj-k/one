@@ -45,8 +45,10 @@
       const date=String(r[dateI]||'').trim(),description=String(r[descI]||'').trim();
       let rawAmount=amountI>=0?String(r[amountI]||'').trim():'';
       let amount=rawAmount?Number(rawAmount.replace(/[₹,\s]/g,'').replace(/[()]/g,'')):NaN;
-      if(!rawAmount&&debitI>=0&&String(r[debitI]||'').trim()){rawAmount=String(r[debitI]);amount=-Math.abs(Number(rawAmount.replace(/[₹,\s]/g,'')));}
-      else if(!rawAmount&&creditI>=0&&String(r[creditI]||'').trim()){rawAmount=String(r[creditI]);amount=Math.abs(Number(rawAmount.replace(/[₹,\s]/g,'')));}
+      const debitCell=String(debitI>=0?r[debitI]:'').replace(/[₹,\\s]/g,'');
+      const creditCell=String(creditI>=0?r[creditI]:'').replace(/[₹,\\s]/g,'');
+      if(!rawAmount&&Number(debitCell)>0){rawAmount=debitCell;amount=-Math.abs(Number(debitCell));}
+      else if(!rawAmount&&Number(creditCell)>0){rawAmount=creditCell;amount=Math.abs(Number(creditCell));}
       if(!Number.isFinite(amount)||!date||!description||amount===0)return null;
       const type=String(typeI>=0?r[typeI]:'').toLowerCase();
       if(rawAmount.includes('('))amount=-Math.abs(amount);
