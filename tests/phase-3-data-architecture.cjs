@@ -57,6 +57,8 @@ assert.ok(sanitizeSource.includes("Array.isArray(payload.notes)")&&sanitizeSourc
 assert.ok(sanitizeSource.includes("payload[key]!==undefined&&!Array.isArray(payload[key])"),"Optional collections must be type-checked");
 assert.ok(sanitizeSource.includes("'splitBills'")&&sanitizeSource.includes("'deletedRecords'"),'Backup validation must cover split bills and deletion tombstones');
 assert.ok(sanitizeSource.includes("typeof record.collection!=='string'")&&sanitizeSource.includes("Number.isFinite(Number(record.deletedAt))"),'Deletion tombstones must have a valid collection, ID, and deletion timestamp');
+assert.ok(sanitizeSource.includes("'deletedCloudDocuments'"),'Backup validation must preserve pending cloud document deletion records');
+assert.ok(sanitizeSource.includes("typeof record.storagePath!=='string'")&&sanitizeSource.includes("typeof record.ownerId!=='string'")&&sanitizeSource.includes("typeof record.documentId!=='string'"),'Cloud document deletion records must validate owner, storage path, and document ID');
 assert.ok(sanitizeSource.includes("Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')"),"AI privacy settings must be validated");
 const backupContext={
  migrateData(raw){return {...raw,schemaVersion:4,notes:Array.isArray(raw.notes)?raw.notes:[],tasks:Array.isArray(raw.tasks)?raw.tasks:[]};}
@@ -65,6 +67,10 @@ vm.runInNewContext(sanitizeSource+"\nthis.parseBackupPayload=parseBackupPayload;
 const valid=backupContext.parseBackupPayload({app:'Student Brain',backupVersion:1,data:{notes:[{id:'n1'}],tasks:[{id:'t1'}]}});
 assert.equal(valid.notes.length,1);
 assert.equal(valid.tasks.length,1);
+const queuedDelete={storagePath:'user-1/docs/doc-1.pdf',ownerId:'user-1',documentId:'doc-1',deletedAt:123};
+const backupWithQueuedDelete=backupContext.parseBackupPayload({notes:[],tasks:[],deletedCloudDocuments:[queuedDelete]});
+assert.deepEqual(JSON.parse(JSON.stringify(backupWithQueuedDelete.deletedCloudDocuments)),[queuedDelete],'Backup restore must preserve pending cloud document deletion work');
+assert.throws(()=>backupContext.parseBackupPayload({notes:[],tasks:[],deletedCloudDocuments:[{storagePath:'x',ownerId:'user-1',documentId:'doc-1',deletedAt:'bad'}]}),/invalid cloud document deletion record/);
 assert.throws(()=>backupContext.parseBackupPayload({notes:{},tasks:[]}),/valid One backup/);
 assert.throws(()=>backupContext.sanitizeBackupValue({a:'x'.repeat(2*1024*1024+1)},0),/too large/);
 const poisoned=backupContext.sanitizeBackupValue(JSON.parse('{"__proto__":{"polluted":true},"safe":1}'));
