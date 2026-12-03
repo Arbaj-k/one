@@ -52,7 +52,7 @@ assert.ok(source.includes("action==='add_udhaar'") && source.includes("type==='c
 assert.ok(source.includes('confirm-pending-action') && source.includes('cancel-pending-action'), 'Ask One must expose inline confirmation controls');
 
 // Universal retrieval must not fall back to unrelated records when a query has no match.
-assert.ok(source.includes('else selectedTasks=matches.map(item=>item.task).slice(0,40);'), 'Task retrieval must return only matched records');
+assert.ok(source.includes('else if(matches.length)selectedTasks=matches.map(item=>item.task).slice(0,40);'), 'Task retrieval must return only matched records');
 assert.ok(source.includes('selectedProjects=matches.map(item=>item.project).slice(0,15);'), 'Project retrieval must return only matched records');
 assert.ok(source.includes('selectedMemories=ranked.map(item=>item.memory).slice(0,15);'), 'Memory retrieval must return only matched records');
 
