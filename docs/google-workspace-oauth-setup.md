@@ -31,7 +31,7 @@ Calendar events read-only, Gmail read-only, and Drive read-only. The first imple
 
 1. Apply the reviewed migration.
 2. Set the three Google secrets in Supabase.
-3. Deploy `google-oauth` with JWT verification enabled for POST requests; callback GET is validated by one-time random state.
+3. Deploy `google-oauth` with the platform JWT-verification toggle **disabled** because Google redirects to the unauthenticated GET callback. The function manually validates the user's Supabase JWT on every POST action, and validates the callback with a one-time, expiring, random state bound to the initiating user and provider.
 4. Register the redirect URI above in Google Cloud OAuth client.
 5. Test OAuth, status, refresh, listing, disconnect and cross-user isolation before enabling broadly.
 
