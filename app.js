@@ -3607,6 +3607,34 @@ render();
 // workspace is claimed once by the first account that signs in; later accounts
 // start with their own empty workspace and never inherit another account's data.
 let workspaceSwitchQueue=Promise.resolve();
+function migrateGuestWorkspaceToAccount(userId,accountKey){
+ if(!userId||!accountKey)return false;
+ const markerKey=KEY+'-guest-migration-'+userId;
+ if(localStorage.getItem(markerKey))return false;
+ const guestKey=KEY+'-guest';
+ let guestRaw=localStorage.getItem(guestKey)||localStorage.getItem(guestKey+'-last-good');
+ if(!guestRaw)return false;
+ let guestSnapshot;
+ try{guestSnapshot=migrateData(JSON.parse(guestRaw))}catch(error){console.warn('Guest workspace migration skipped: local data could not be parsed.');return false}
+ const collections=['notes','tasks','projects','routines','people','expenses','splitBills','moneyBudgets','messages','studySessions','documents','memories','notifications','deletedRecords','deletedCloudDocuments'];
+ const hasGuestData=collections.some(key=>Array.isArray(guestSnapshot[key])&&guestSnapshot[key].length>0);
+ if(!hasGuestData)return false;
+ const guestSerialized=JSON.stringify(guestSnapshot);
+ const accountSerialized=localStorage.getItem(accountKey)||'';
+ if(accountSerialized===guestSerialized){localStorage.setItem(markerKey,'merged');return false}
+ if(!confirm('You have data in this browser’s Guest workspace. Would you like to merge it into this signed-in account for cloud sync? Your Guest data will remain on this device, and a recovery copy of this account workspace will be saved first.')){localStorage.setItem(markerKey,'skipped');return false}
+ const accountSnapshot=migrateData(data);
+ // Preserve the pre-merge account state before changing anything. If this write
+ // fails (for example, storage quota), abort without touching either workspace.
+ localStorage.setItem(accountKey+'-pre-guest-merge-'+userId,JSON.stringify(accountSnapshot));
+ const merged=mergeWorkspaceSnapshots(accountSnapshot,guestSnapshot);
+ const serialized=JSON.stringify(merged);
+ localStorage.setItem(accountKey,serialized);
+ localStorage.setItem(accountKey+'-last-good',serialized);
+ data=merged;
+ localStorage.setItem(markerKey,'merged');
+ return true;
+}
 function switchAccountWorkspace(user){
  const nextUserId=user?.id||null;
  workspaceSwitchQueue=workspaceSwitchQueue.catch(()=>{}).then(async()=>{
@@ -3645,6 +3673,7 @@ function switchAccountWorkspace(user){
   if(saved){
    try{data=migrateData(JSON.parse(saved))}catch(error){console.warn("Operation failed; diagnostic details redacted.");data=starter()}
   }else{data=starter();localStorage.setItem(activeWorkspaceKey,JSON.stringify(data))}
+  try{migrateGuestWorkspaceToAccount(nextUserId,activeWorkspaceKey)}catch(error){console.warn('Guest workspace migration could not be completed; both workspaces were preserved.');setCloudMode('error','Guest data was not merged. Both workspaces remain saved locally.')}
   await migrateWorkspaceToIndexedDB();
   render();
   if(nextUserId){
