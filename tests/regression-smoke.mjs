@@ -249,10 +249,8 @@ const dashboardStart=app.indexOf('function overview(){');
 const dashboardEnd=app.indexOf('function knowledge(){',dashboardStart);
 assert.ok(dashboardStart>=0&&dashboardEnd>dashboardStart,'Home dashboard overview must remain available.');
 const dashboardSource=app.slice(dashboardStart,dashboardEnd);
-assert.ok(dashboardSource.includes("stat('Uploaded items',(data.documents||[]).length"),'Dashboard must show the uploaded item count.');
-assert.ok(dashboardSource.includes("stat('Notes',data.notes.length"),'Dashboard must show the written notes count instead of active projects.');
-assert.ok(dashboardSource.includes("stat('Uploaded items',(data.documents||[]).length,'PDFs & images','↥','uploads')"),'Uploaded Items card must open the uploaded-files-only view.');
-assert.ok(dashboardSource.includes("stat('Notes',data.notes.length,'Written notes','▤','notes')"),'Notes card must open the notes-only view.');
+assert.ok(dashboardSource.includes('data-page="vault"')&&dashboardSource.includes('(data.documents||[]).length'),'Stitch dashboard must show the live Vault document count.');
+assert.ok(dashboardSource.includes('data-page="tasks"')&&dashboardSource.includes('open.length'),'Stitch dashboard must show the live open-task count.');
 assert.ok(app.includes('uploads:uploadedItems,notes:notesOnly'),'Dashboard must have separate uploaded-items and notes views.');
 const notesOnlyStart=app.indexOf('function notesOnly(){');
 const notesOnlyEnd=app.indexOf('function notesCards(){',notesOnlyStart);
@@ -260,7 +258,7 @@ assert.ok(notesOnlyStart>=0&&notesOnlyEnd>notesOnlyStart,'Dedicated Notes view m
 const notesOnlySource=app.slice(notesOnlyStart,notesOnlyEnd);
 assert.ok(notesOnlySource.includes('notesCards()')&&!notesOnlySource.includes('documentsCards()')&&!notesOnlySource.includes('data.documents'),'Notes view must render notes only and never uploaded files.');
 assert.ok(notesOnlySource.includes("titleBlock('YOUR NOTES','Note'"), 'The Notes card must open a page titled Note.');
-assert.ok(dashboardSource.includes("stat('Notes',data.notes.length,'Written notes','▤','notes')"), 'The Notes summary card must navigate to the dedicated Note page.');
+assert.ok(app.includes('notes:notesOnly'), 'The dedicated Notes page must remain registered even though it is opened from More navigation.');
 assert.ok(app.includes("notes:notesOnly"), 'The dedicated Note page must be registered in the normal page renderer.');
 
 const uploadedOnlyStart=app.indexOf('function uploadedItems(){');
@@ -574,7 +572,7 @@ assert.ok(moneySource.includes("expenseStat('You are owed'")&&moneySource.includ
 const homeStart=app.indexOf('function overview(){');
 const homeEnd=app.indexOf('function documentsCards(){',homeStart);
 const homeSource=app.slice(homeStart,homeEnd);
-assert.ok(homeSource.includes("stat('Money',money(spend),'Spent this month','₹','expenses')"), 'Home dashboard must include a Money card linking to Money Spending.');
+assert.ok(homeSource.includes('today-money-card')&&homeSource.includes('money(spend)')&&homeSource.includes('data-page="expenses"'), 'Today dashboard must include live Money Pulse and a link to Money Spending.');
 
 
 // Calendar integration is fully removed; people follow-ups and connected knowledge remain.
@@ -595,7 +593,7 @@ assert.ok(!homeOverview.includes('PAYMENTS & REPAYMENTS'), 'Payments and repayme
 assert.ok(!homeOverview.includes('loansDue'), 'Home dashboard must not surface repayment reminders.');
 assert.ok(homeOverview.includes('home-coming-up'), 'Upcoming tasks should remain on the home dashboard.');
 
-// Ask One can schedule one-time and daily task briefings, and the briefing card sits immediately below Quick Capture.
+// Ask One keeps briefing creation available without adding a card to the compact Stitch Today dashboard.
 assert.ok(app.includes('const briefingIntent='), 'Ask One must understand briefing instructions.');
 assert.ok(app.includes("const repeatRule=daily?'daily':weekly?'weekly':monthly?'monthly':'none'") && app.includes("repeatRule,priority:'Medium'"), 'Briefings and reminders must persist daily, weekly, and monthly recurrence rules.');
 assert.ok(app.includes(String.raw`const monthly=/\b(?:monthly|every month|each month|har mahine`) && app.includes('weekdayMap[requestedWeekday]'), 'Monthly recurrence and selected weekday reminders must be recognized.');
@@ -603,8 +601,7 @@ const commandSource = readFileSync(new URL('../commands.js', import.meta.url), '
 assert.ok(commandSource.includes("monthly?'monthly':'none'"), 'The offline reminder parser must recognize monthly recurrence.');
 assert.ok(app.includes("category:'Briefing'"), 'Briefings must be identifiable separately from ordinary tasks.');
 const overviewForBriefing=app.slice(app.indexOf('function overview(){'),app.indexOf('async function summarizeDocument'));
-assert.ok(overviewForBriefing.indexOf('quick-note-widget') < overviewForBriefing.indexOf('smart-briefing'), 'Task briefing must appear directly after Quick Capture.');
-assert.ok(overviewForBriefing.includes('Set with Ask One'), 'Home task briefing must offer AI setup.');
+assert.ok(!overviewForBriefing.includes('today-briefing')&&!overviewForBriefing.includes('smart-briefing'), 'The compact Today dashboard must not add a briefing card outside the supplied design.');
 
 // Remove the task-and-meetings calendar timeline from the Tasks screen while keeping task lists intact.
 const tasksScreen=app.slice(app.indexOf('function tasks(){'),app.indexOf('function planner(){'));
