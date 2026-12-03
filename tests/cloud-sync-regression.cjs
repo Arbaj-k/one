@@ -24,6 +24,9 @@ const next=context.trackWorkspaceDeletionTombstones(previous,{tasks:[],notes:[{i
 assert.ok(next.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),'Local deletion must create a cloud tombstone');
 const after=context.mergeWorkspaceSnapshots(next,{tasks:[{id:'removed',title:'Stale task',updated:999999}],notes:[],deletedRecords:[]});
 assert.equal(after.tasks.some(x=>x.id==='removed'),false,'A deleted record must not resurrect from a stale remote snapshot');
+const recreated=context.mergeWorkspaceSnapshots(next,{tasks:[{id:'removed',title:'Newer recreation',updated:Date.now()+60000}],notes:[],deletedRecords:[]});
+assert.equal(recreated.tasks.find(x=>x.id==='removed')?.title,'Newer recreation','A genuinely newer edit/recreation must supersede an older tombstone');
+assert.equal(recreated.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),false,'Superseded tombstones must be removed');
 assert.ok(after.notes.some(x=>x.id==='kept'),'Unchanged records must survive merge');
 const has=(needle,label)=>assert.ok(app.includes(needle),label);
 const uploadFn=fs.readFileSync('supabase/functions/one-document-upload/index.ts','utf8');
@@ -83,7 +86,7 @@ const queueEnd=app.indexOf('async function saveCloudSnapshot',queueStart);
 const queueSource=app.slice(queueStart,queueEnd);
 assert.ok(queueSource.includes('const ownerId=cloudUser.id'),'Every queued snapshot must capture its initiating account ID');
 assert.ok(queueSource.includes('workspaceStorageKey()+\'-pending-cloud\''),'Pending cloud marker must be written under the active account workspace key');
-assert.ok(queueSource.includes('saveCloudSnapshot(snapshot,ownerId)'),'Queued cloud write must retain its captured account ID');
+assert.ok(queueSource.includes('saveCloudSnapshot(snapshot,ownerId,storageKey)'),'Queued cloud write must retain its captured account ID and workspace key');
 const saveStart=app.indexOf('async function saveCloudSnapshot(');
 const saveEnd=app.indexOf('async function refreshCloudWorkspace',saveStart);
 const saveSource=app.slice(saveStart,saveEnd);
