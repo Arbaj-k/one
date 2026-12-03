@@ -8,7 +8,7 @@ const checks=[
  ['existing workspaces normalize finance settings',/next\.moneySettings=/],
  ['spending charts include category and group views',/Category-wise spending[\s\S]*Group-wise spending/],
  ['six-month spending trend is calculated',/for\(let offset=5;offset>=0;offset--\)/],
- ['monthly report includes transaction count and net cash flow',/Transactions[\s\S]*Net cash flow/],
+ ['monthly report includes transaction count and net cash flow',/Net cash flow[\s\S]*Transactions/],
  ['safe-to-spend is clearly described as manually entered, not live bank data',/not a live bank balance/],
  ['safe-to-spend subtracts unpaid bills',/const bills=data\.upcomingBills\.filter\(b=>!b\.paid\)/],
  ['balance save action validates and persists',/save-money-balance':\(\)=>\{[\s\S]*data\.moneySettings\.currentBalance=Number\(raw\)/],
