@@ -27,6 +27,8 @@ jobs:
         run: node tests/cloud-sync-regression.cjs
       - name: Run guest and offline regression tests
         run: node tests/guest-offline-regression.cjs
+      - name: Run backup and restore regression tests
+        run: node tests/backup-restore-regression.cjs
       - name: Install Playwright and Chromium
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Run browser regression tests
