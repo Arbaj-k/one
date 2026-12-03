@@ -388,7 +388,7 @@ assert.ok(persistedScheduleJSON.includes('Data Structures') && persistedSchedule
 assert.ok(app.includes("Saved structured timetable: "), 'Saved timetable JSON must be injected directly into Ask One document evidence.');
 assert.match(app, /if\(savedTimetableJSON\(doc(?:,question)?\)\)score\+=40/, 'Documents with saved timetable JSON must rank above unrelated uploads.');
 assert.doesNotThrow(() => new Function(app.slice(retrievalStart, retrievalEnd)), 'Retrieval helpers must remain valid JavaScript.');
-assert.ok(app.includes("timetable:extractTimetableData(doc.extractedText||'')"), 'Structured timetable rows must be included in AI context.');
+assert.ok(app.includes('timetable:extractTimetableData(aiDocumentExtractedText(doc)).slice(0,50)'), 'Structured timetable rows must be included in AI context using the normalized document text.');
 assert.match(app, /const taskSummary='Save this task\\?/,'Voice task creation must confirm its summary before saving.');
 assert.match(app, /if\(!confirm\(taskSummary\)\)\{toast\('Task not saved'\)/,'Cancelling voice task confirmation must not save.');
 assert.match(app, /const moneySummary='Save this money record\\?/,'Voice money actions must confirm record details before saving.');
