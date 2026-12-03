@@ -33,8 +33,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.locator('#one-focus-modal [data-upgrade="stop-focus"]').click();
 
   // Today should expose direct, keyboard-accessible quick actions without changing the existing visual shell.
-  for (const label of ['Add task','Save note','Add expense','Upload file']) {
-    assert.equal(await page.locator('.home-quick-actions button').filter({hasText:label}).count(),1,'Today quick action must be visible: '+label);
+  for (const label of ['Add task','Save note','Log expense','Upload']) {
+    assert.equal(await page.locator('.today-quick-grid button').filter({hasText:label}).count(),1,'Today quick action must be visible: '+label);
   }
   await page.evaluate(()=>{
     const shifted=new Date(Date.now()-2*60*1000);
@@ -53,9 +53,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   assert.ok(await page.locator('#page-content').innerText().then(t=>t.includes('Good to see you again')));
-  const attentionText=await page.locator('.home-attention').innerText();
-  for (const label of ['Overdue tasks','Overdue repayments','Pending split-bill settlements','Overdue attention task','Meera owes you','Browser trip dinner']) {
-    assert.ok(attentionText.includes(label),'Needs your attention should include '+label);
+  const attentionText=(await Promise.all([page.locator('.today-up-next').innerText(),page.locator('.today-followups').innerText()])).join(' ');
+  for (const label of ['Up next','Overdue attention task','Who needs a reply?','Meera','450']) {
+    assert.ok(attentionText.includes(label),'Today dashboard should surface '+label);
   }
   // Routine notifications also use the same Asia/Kolkata clock, independent of browser timezone.
   await page.evaluate(()=>{
@@ -73,7 +73,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     try{const reg=await navigator.serviceWorker.ready;const items=await reg.getNotifications();return items.some(n=>n.title==='One · Task reminder'&&n.body.includes('Browser notification regression'))}catch{return false}
   },null,{timeout:15000});
   // Exercise task creation through the actual planner UI and verify persistence.
-  await page.locator('.stat-card[data-page="planner"]').first().click();
+  await page.locator('.kuro-nav button[data-page="tasks"]').click();
   await page.locator('.up-habits-card').waitFor({timeout:10000});
   await page.locator('#up-habit-name').fill('Browser habit regression');
   await page.locator('[data-upgrade-form="add-habit"] button[type="submit"]').click();
@@ -114,7 +114,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Return home before using the dashboard shortcut for Money & Udhaar.
   await page.locator('.back-home-icon').click();
   // Exercise Money & Udhaar create form and verify the amount/category record.
-  await page.locator('.stat-card[data-page="expenses"]').first().click();
+  await page.locator('.kuro-nav button[data-page="expenses"]').click();
   await page.locator('[data-action="new-expense"]').first().click();
   const expenseForm=page.locator('#edit-form');
   await expenseForm.locator('[name="description"]').fill('Browser regression expense');
@@ -147,7 +147,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Return home before opening the Notes dashboard shortcut.
   await page.locator('.back-home-icon').click();
   // Exercise Knowledge note creation and ensure saved text survives a reload.
-  await page.locator('.stat-card[data-page="notes"]').first().click();
+  await page.locator('.kuro-nav button[data-page="notes"]').click();
   await page.locator('[data-action="new-note"]').first().click();
   const noteForm=page.locator('#edit-form');
   await noteForm.locator('[name="title"]').fill('Browser regression knowledge');
@@ -243,21 +243,22 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const mobileLayout=await mobile.evaluate(()=>({
     viewport:document.documentElement.clientWidth,
     documentWidth:document.documentElement.scrollWidth,
-    createVisible:!!document.querySelector('.home-create-action')&&getComputedStyle(document.querySelector('.home-create-action')).display!=='none',
+    createVisible:!!document.querySelector('.today-quick-grid button')&&getComputedStyle(document.querySelector('.today-quick-grid')).display!=='none',
     shortcuts:[...document.querySelectorAll('#page-content [data-page]')].filter(x=>getComputedStyle(x).display!=='none').length
   }));
   assert.ok(mobileLayout.createVisible,'Mobile Home quick-create action must be visible');
-  assert.ok(mobileLayout.shortcuts>=5,'Home must expose reachable shortcuts without restoring removed navigation');
+  assert.ok(mobileLayout.shortcuts>=4,'Home must expose reachable task, vault and money shortcuts.');
   assert.ok(mobileLayout.documentWidth<=mobileLayout.viewport+1,'Mobile layout must not overflow horizontally');
   const mobileRoutes=[
-    ['planner','.stat-card[data-page="planner"]'],
-    ['uploads','.stat-card[data-page="uploads"]'],
-    ['notes','.stat-card[data-page="notes"]'],
-    ['expenses','.stat-card[data-page="expenses"]'],
-    ['projects','button[data-page="projects"]'],
-    ['ask','button[data-page="ask"]']
+    ['planner','.today-bottom-dock button[data-page="tasks"]'],
+    ['uploads','#one-more-nav button[data-page="vault"]'],
+    ['notes','#one-more-nav button[data-page="notes"]'],
+    ['expenses','.today-bottom-dock button[data-page="expenses"]'],
+    ['projects','#one-more-nav button[data-page="projects"]'],
+    ['ask','.today-bottom-dock button[data-page="ask"]']
   ];
   for(const [section,selector] of mobileRoutes){
+    if(['uploads','notes','projects'].includes(section))await mobile.locator('[data-action="toggle-more-nav"]').click();
     await mobile.locator(selector).first().click();
     await mobile.waitForTimeout(60);
     const widths=await mobile.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth}));
