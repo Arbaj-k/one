@@ -3334,7 +3334,15 @@ async function restoreData(){
   }
   const nextIds=new Set((next.documents||[]).map(doc=>String(doc.id)));
   for(const oldDoc of previousData.documents||[])if(oldDoc?.id&&!nextIds.has(String(oldDoc.id)))await removeOriginalDocument(oldDoc.id);
-  if(cloudReady&&cloudUser)queueCloudSave();
+  if(cloudReady&&cloudUser){
+   queueCloudSave();
+   for(const item of attachments){
+    const record=(next.documents||[]).find(doc=>String(doc.id)===item.id);if(!record)continue;
+    const saved=await getOriginalDocument(item.id);if(!saved?.blob)continue;
+    const restoredFile=new File([saved.blob],item.name,{type:item.type});
+    syncOriginalDocumentToCloud(record,restoredFile).catch(uploadError=>{record.cloudUploadStatus='pending';record.cloudUploadError=String(uploadError.message||'Cloud upload pending').slice(0,240);persist()});
+   }
+  }
   page='overview';render();toast('Backup restored · '+attachments.length+' original attachment(s) verified');
  }catch(err){console.warn('Backup restore failed; diagnostic details redacted.');toast(err.message||'Invalid backup file. No workspace data was changed.')}
 }
