@@ -256,7 +256,7 @@ Rules:
             Array.isArray(item?.supportedGenerationMethods) &&
             item.supportedGenerationMethods.includes("generateContent")
           )
-          .map((item: any) => String(item.name).replace(/^models\\//, ""));
+          .map((item: any) => String(item.name).replace(/^models\//, ""));
         const selected = preferred.filter(name => available.includes(name));
         const stableFlash = available.filter((name: string) => /flash/i.test(name) && !/(preview|experimental|exp-)/i.test(name));
         const fallback = stableFlash.length ? stableFlash : available.filter((name: string) => /flash/i.test(name));
