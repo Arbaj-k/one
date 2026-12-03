@@ -2,6 +2,7 @@
 create table if not exists public.one_google_oauth_states (
   state_hash text primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
+  provider text not null check (provider in ('google_calendar','gmail','google_drive')),
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
