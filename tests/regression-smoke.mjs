@@ -159,6 +159,7 @@ assert.ok(app.includes('clockMatch=raw.match'), 'Ask One must accept 24-hour rem
 assert.ok(app.includes('pendingAction={type:\'create-record\',collection:\'tasks\''), 'Chat reminders must use the confirmed, duplicate-safe Planner task save flow.');
 assert.ok(!app.includes('GEMINI_API_KEY'), 'Gemini API secret must never be present in browser code.');
 assert.ok(app.includes("const label='File: '+hit.doc.name"), 'Document citation labels should remain in the query-aware evidence builder.');
+assert.ok(app.includes('const allowedSourceSet=new Set(body.allowedSources)') && app.includes("source==='string'&&allowedSourceSet.has(source)"), 'Ask One must only display citation labels that were included in the request evidence allowlist.');
 assert.ok(app.includes('async function retryDocumentOCR('), 'Uploaded documents must support a retry/re-upload path.');
 assert.ok(app.includes('async function runImageOCR(file)'), 'Image OCR extraction must be available.');
 assert.ok(app.includes("const needsOcr=valid.some(file=>normalizedDocumentMime(file).startsWith('image/'))")&&app.includes('if(shouldRunDocumentOCR(pageText))')&&app.includes('await ensureOneDocumentLibraries(false,true)'), 'Text PDFs must not depend on loading OCR; scanned pages should load OCR lazily.');
