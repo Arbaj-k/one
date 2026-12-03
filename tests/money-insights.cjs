@@ -6,7 +6,7 @@ const checks=[
  ['safe-to-spend settings are included in new workspaces',/moneySettings:\{currentBalance:null\}/],
  ['upcoming bills are included in new workspaces',/upcomingBills:\[\]/],
  ['existing workspaces normalize finance settings',/next\.moneySettings=/],
- ['spending charts include category and group views',/Category-wise spending[\s\S]*Group-wise spending/],
+ ['spending insights include category and shared bill group totals',/Spending by category[\s\S]*Shared bill totals by group/],
  ['six-month spending trend is calculated',/for\(let offset=5;offset>=0;offset--\)/],
  ['monthly report includes transaction count and net cash flow',/Net cash flow[\s\S]*Transactions/],
  ['safe-to-spend is clearly described as manually entered, not live bank data',/not a live bank balance/],
