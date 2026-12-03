@@ -457,6 +457,9 @@ async function refreshCloudWorkspace(ownerId=cloudUser?.id){
    .select('storage_path,file_name,mime_type,byte_size,extracted_text,metadata,updated_at')
    .eq('user_id',ownerId);
   if(cloudDocsError)throw cloudDocsError;
+  // The account may have changed while document metadata was loading. Never apply
+  // that account's joined metadata to the currently active local workspace.
+  if(ownerId!==cloudUser?.id||!cloudReady)return;
   const cloudByWorkspaceId=new Map((cloudDocs||[]).map(record=>[String(record.metadata?.workspace_doc_id||''),record]).filter(([id])=>id));
   merged.documents=(merged.documents||[]).map(doc=>{
    const cloudDoc=cloudByWorkspaceId.get(String(doc.id||''));
