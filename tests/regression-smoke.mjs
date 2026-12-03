@@ -67,7 +67,7 @@ assert.ok(!documentJsonEdgeSource.includes(', undefined, req)'), 'Document JSON 
 assert.ok(studentBrainEdgeSource.includes('await supabase.auth.getUser(token)') && studentBrainEdgeSource.includes('readBoundedBody(req,6_000_000)'), 'Ask One AI must authenticate users and enforce a bounded request body.');
 assert.ok(studentBrainEdgeSource.includes('one_consume_rate_limit') && studentBrainEdgeSource.includes('validInline(data,mimeType)'), 'Ask One AI must enforce rate limits and validate inline file signatures.');
 assert.ok(studentBrainEdgeSource.includes('storagePath.startsWith(ownerPrefix)') && studentBrainEdgeSource.includes('allowedSources.includes(source)'), 'Ask One AI must scope private file reads to the user and filter citations to the evidence allowlist.');
-assert.ok(!/\\.from\\([^)]*\\)\\.(?:insert|update|upsert|delete)\\(/.test(studentBrainEdgeSource), 'The Ask One answer endpoint must remain read-only; workspace actions are handled by the confirmed local workflow.');
+assert.ok(!['.insert(', '.update(', '.upsert(', '.delete('].some(method => studentBrainEdgeSource.includes(method)), 'The Ask One answer endpoint must remain read-only; workspace actions are handled by the confirmed local workflow.');
 
 assert.ok(app.includes('studentBrainAIClient=window.getOneSupabaseClient()') && app.includes('cloudClient=window.getOneSupabaseClient()'), 'AI and cloud sync must reuse the shared Supabase client.');
 assert.ok(securityAuthSource.includes('client = window.getOneSupabaseClient()') && securityAnalyticsSource.includes('client=window.getOneSupabaseClient()'), 'Auth and analytics must reuse the shared Supabase client.');
