@@ -242,7 +242,7 @@ Rules:
     // Discover models enabled for THIS API key. Prefer known stable Flash
     // models, then use only models that advertise generateContent support.
     async function discoverGeminiModels(): Promise<string[]> {
-      const preferred = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+      const preferred = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"];
       try {
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
           headers: { "x-goog-api-key": geminiKey },
@@ -269,8 +269,8 @@ Rules:
     const candidateModels = await discoverGeminiModels();
     const modelsToTry = (candidateModels.length
       ? candidateModels
-      : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]).slice(0, 3);
-    let usedModel = modelsToTry[0] || "gemini-2.5-flash";
+      : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"]).slice(0, 3);
+    let usedModel = modelsToTry[0] || "gemini-3.8-flash";
     let aiResponse: Response | null = null;
     let lastFailure: { kind: "transport"; error: unknown } | { kind: "http"; response: Response } | null = null;
 
