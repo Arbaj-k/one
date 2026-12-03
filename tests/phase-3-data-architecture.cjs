@@ -72,6 +72,9 @@ const restoreSource=section("function restoreData(){","function clearData(){","R
 assert.ok(restoreSource.includes("parseBackupPayload(parsed)"),"Restore must use the shared validated parser");
 assert.ok(restoreSource.includes("f.size>20*1024*1024"),"Restore upload size must be bounded");
 assert.ok(restoreSource.indexOf("'-pre-restore'")<restoreSource.indexOf("data=next"),"Recovery snapshot must be saved before replacing workspace data");
+assert.ok(restoreSource.includes('const restoreStorageKey=workspaceStorageKey()'),'Backup restore must capture the initiating account workspace before asynchronous file reading');
+assert.ok((restoreSource.match(/restoreStorageKey!==workspaceStorageKey\(\)/g)||[]).length>=2,'Backup restore must abort if the active account changes before confirmation or replacement');
+assert.ok(restoreSource.includes("localStorage.setItem(restoreStorageKey+'-pre-restore'"),'Pre-restore recovery snapshot must be written to the captured account key, not a mutable active workspace key');
 assert.ok(restoreSource.includes("persist();page='overview';render()"),"Successful restore must persist and refresh the workspace");
 const exportSource=section("function exportData(){","function sanitizeBackupValue(","Export flow");
 assert.ok(exportSource.includes("data:migrateData(data)"),"Export must serialize the normalized workspace schema");
