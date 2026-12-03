@@ -164,7 +164,7 @@ assert.ok(app.includes('async function runImageOCR(file)'), 'Image OCR extractio
 assert.ok(app.includes("const needsOcr=valid.some(file=>normalizedDocumentMime(file).startsWith('image/'))")&&app.includes('if(shouldRunDocumentOCR(pageText))')&&app.includes('await ensureOneDocumentLibraries(false,true)'), 'Text PDFs must not depend on loading OCR; scanned pages should load OCR lazily.');
 assert.ok(app.includes('oneDocumentLibraries.ocr=null;throw error')&&app.includes('oneDocumentLibraries.pdf=null;throw error'), 'Failed PDF/OCR library downloads must be retryable without a page refresh.');
 assert.ok(app.includes('const extractedJson=ocrFailed?null:documentTextToJSON(file.name,extractedText);'), 'Unreadable uploads must be saved for retry without sending placeholder text to JSON conversion.');
-assert.ok(app.includes('const extractedJson=documentTextToJSON('), 'Uploaded document text must be normalized into JSON.');
+assert.ok(app.includes('ocrFailed?null:documentTextToJSON(file.name,extractedText)'), 'Readable uploaded document text must be normalized into JSON while unreadable uploads remain retryable.');
 assert.ok(app.includes('extractedJson'), 'Extracted JSON must be saved with the uploaded document.');
 assert.ok(!app.includes('dataBase64:await fileToBase64(saved.blob)'), 'Original files must not be sent to multimodal AI analysis.');
 assert.ok(app.includes('free-tier content may be used to improve Google products'), 'AI data-use disclosure is missing from the Ask My Brain UI.');
