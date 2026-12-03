@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-const cors=(req:Request)=>{const origin=req.headers.get("Origin")||"";const ok=new Set(["https://arbaj-k.github.io","https://one-7na.pages.dev"]);return {"Access-Control-Allow-Origin":ok.has(origin)?origin:"https://arbaj-k.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}};
+const ALLOWED_ORIGINS=new Set(["https://arbaj-k.github.io","https://one-7na.pages.dev"]);
+const cors=(req:Request)=>{const origin=req.headers.get("Origin")||"";const headers:Record<string,string>={"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};if(ALLOWED_ORIGINS.has(origin))headers["Access-Control-Allow-Origin"]=origin;return headers};
 const json=(r:Request,d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors(r),"Content-Type":"application/json","Cache-Control":"no-store"}});
 const txt=(v:unknown,n=200)=>typeof v==="string"?v.trim().slice(0,n):"";
 const isUuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -23,7 +24,7 @@ const verifyDevice=async(admin:any,b:any,code:string,me:any,action:string)=>{
  if(error)throw new Error("Request already used or invalid. Retry.");
 };
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS"){const origin=req.headers.get("Origin")||"";if(origin&&!new Set(["https://arbaj-k.github.io","https://one-7na.pages.dev"]).has(origin))return new Response("Forbidden",{status:403});return new Response("ok",{headers:cors(req)});}
+ if(req.method==="OPTIONS"){const origin=req.headers.get("Origin")||"";if(origin&&!ALLOWED_ORIGINS.has(origin))return new Response("Forbidden",{status:403});return new Response("ok",{headers:cors(req)});}
  if(req.method!=="POST")return json(req,{error:"POST required"},405);
  try{
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

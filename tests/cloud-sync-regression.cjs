@@ -60,13 +60,15 @@ assert.ok(logoutSource.includes('Your local data was kept'), 'Logout failure mus
 const docEvidenceStart=app.indexOf('function aiBuildDocumentEvidence(');
 const docEvidenceEnd=app.indexOf('\nasync function buildStudentBrainAIRequest',docEvidenceStart);
 assert.ok(docEvidenceStart>=0&&docEvidenceEnd>docEvidenceStart,'Document evidence helper must be present');
-const docEvidenceSource=app.slice(docEvidenceStart,docEvidenceEnd);
-const docHarness={aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiTextScore:()=>0};
+const docTextStart=app.indexOf('function aiDocumentExtractedText(');
+assert.ok(docTextStart>=0&&docTextStart<docEvidenceStart,'Canonical document text helper must be present before evidence retrieval');
+const docEvidenceSource=app.slice(docTextStart,docEvidenceEnd);
+const docHarness={aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiChunkIntentScore:()=>0,aiTextScore:()=>0};
 vm.runInNewContext(docEvidenceSource+';this.aiBuildDocumentEvidence=aiBuildDocumentEvidence;',docHarness);
 const sampleDocs=[{id:'doc-a',name:'File A',extractedText:'alpha content from document A'},{id:'doc-b',name:'File B',extractedText:'beta content from document B'}];
-const unscoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'uploaded information please');
+const unscoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'What is my next appointment?');
 assert.equal(unscoped.evidence.length,0,'Unscoped question cannot use generic fallback from any document');
-const scoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'uploaded information please','doc-a');
+const scoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'What is my next appointment?','doc-a');
 assert.equal(scoped.evidence.length,1,'Selected document may fall back to its own text');
 assert.equal(scoped.evidence[0].doc.id,'doc-a','Selected-file fallback remains scoped to requested file');
 

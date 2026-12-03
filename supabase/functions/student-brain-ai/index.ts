@@ -282,14 +282,18 @@ Rules:
         lastTransportError = error;
         const reason = error instanceof Error ? error.name : "unknown";
         console.warn("Gemini candidate transport failed.", JSON.stringify({ model, reason }));
-        if (reason === "TimeoutError" || reason === "AbortError") {
-          return json(req, { error: "Gemini took too long to respond. Retry in a moment; your local data is unchanged.", code: "GEMINI_TIMEOUT" }, 504);
-        }
+        // A timeout on one model must not prevent trying another model
+        // available to this API key. Return a timeout only after every
+        // candidate has failed before producing an HTTP response.
       }
     }
 
     if (!aiResponse) {
       const reason = lastTransportError instanceof Error ? lastTransportError.name : "unknown";
+      if (reason === "TimeoutError" || reason === "AbortError") {
+        console.warn("All Gemini candidates timed out before receiving a response.");
+        return json(req, { error: "Gemini took too long to respond. Retry in a moment; your local data is unchanged.", code: "GEMINI_TIMEOUT" }, 504);
+      }
       console.warn("All Gemini candidates failed before receiving a response.", JSON.stringify({ reason }));
       return json(req, { error: "Could not connect to an available Gemini model. Your saved data remains unchanged; please retry shortly.", code: "GEMINI_NETWORK" }, 502);
     }
