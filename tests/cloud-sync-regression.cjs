@@ -6,7 +6,7 @@ const auth=fs.readFileSync('auth.js','utf8');
 const start=app.indexOf('function mergeWorkspaceSnapshots(');
 const end=app.indexOf('let workspaceChannel=',start);
 assert.ok(start>=0&&end>start,'Workspace merge helpers must exist');
-const starter=()=>({schemaVersion:4,notes:[],tasks:[],projects:[],routines:[],people:[],expenses:[],moneyBudgets:[],messages:[],studySessions:[],documents:[],memories:[],notifications:[],deletedRecords:[],deletedCloudDocuments:[]});
+const starter=()=>({schemaVersion:4,notes:[],tasks:[],projects:[],routines:[],people:[],expenses:[],moneyBudgets:[],messages:[],studySessions:[],documents:[],memories:[],notifications:[],deletedRecords:[],deletedCloudDocuments:[],aiPrivacy:{notes:true,tasks:true,projects:true,documents:true,money:false,memories:true,people:false}});
 const context={
  DATA_SCHEMA_VERSION:4,
  starter,
@@ -19,6 +19,11 @@ const merged=context.mergeWorkspaceSnapshots(local,remote);
 assert.deepEqual(Array.from(merged.tasks.map(x=>x.id)).sort(),['local-new','remote-new']);
 assert.equal(merged.notes[0].title,'Local version');
 assert.ok(merged.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='deleted-task'));
+const privacyMerge=context.mergeWorkspaceSnapshots({aiPrivacy:{notes:false,tasks:true,documents:false}},{aiPrivacy:{notes:true,tasks:false,documents:true,money:false}});
+assert.equal(privacyMerge.aiPrivacy.notes,false,'A local privacy opt-out must not be overwritten by a remote opt-in');
+assert.equal(privacyMerge.aiPrivacy.tasks,false,'A remote privacy opt-out must not be overwritten by a local opt-in');
+assert.equal(privacyMerge.aiPrivacy.documents,false,'Privacy opt-outs must remain disabled across concurrent device edits');
+assert.equal(privacyMerge.aiPrivacy.money,false,'Existing restrictive privacy defaults must remain intact');
 const previous=JSON.stringify({tasks:[{id:'removed',title:'Old task'}],notes:[{id:'kept',title:'Keep'}]});
 const next=context.trackWorkspaceDeletionTombstones(previous,{tasks:[],notes:[{id:'kept',title:'Keep'}]});
 assert.ok(next.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),'Local deletion must create a cloud tombstone');
