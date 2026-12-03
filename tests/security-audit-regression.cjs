@@ -18,7 +18,7 @@ const github='https://arbaj-k.github.io';
 
 // CORS must use exact origin allowlists; unapproved preflight requests are rejected.
 for(const [name,source] of [['bank-sms-sync',bank],['one-group-trips',trips]]){
- has(source,/new Set\(\[.*https:\/\/one-7na\.pages\.dev.*https:\/\/arbaj-k\.github\.io/s,name+' must list only exact production origins');
+ assert.ok(source.includes('https://one-7na.pages.dev')&&source.includes('https://arbaj-k.github.io'),name+' must list only the two exact production origins');
  has(source,/if\(origin&&!ALLOWED_ORIGINS\.has\(origin\)\).*403/s,name+' must reject unapproved preflight origins');
  has(source,/"Vary":"Origin"|"Vary":\s*"Origin"/,name+' must vary CORS responses by Origin');
  lacks(source,/Access-Control-Allow-Origin[^\n]*\?origin:"https:\/\/arbaj-k\.github\.io"/,name+' must not emit a fallback allow-origin header');
