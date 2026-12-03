@@ -178,7 +178,7 @@ async function syncOriginalDocumentToCloud(record,file){
  if(!response.ok||!result.ok){await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});throw new Error(result.error||'Secure document upload failed.')}
  if(result.storage_path!==storagePath){await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});throw new Error('Secure upload returned an unexpected storage path.');}
  if(ownerId!==cloudUser?.id)return false;
- record.storagePath=storagePath;record.cloudUploadStatus='synced';record.cloudUploadedAt=Date.now();record.cloudMetadataSyncedAt=Date.now();record.cloudMetadataSyncStatus='synced';record.cloudUploadError='';record.updated=Date.now();persist();return true;
+ record.storagePath=storagePath;record.cloudUploadStatus='synced';delete record.cloudUploadStartedAt;record.cloudUploadedAt=Date.now();record.cloudMetadataSyncedAt=Date.now();record.cloudMetadataSyncStatus='synced';record.cloudUploadError='';record.updated=Date.now();persist();return true;
 }
 async function syncCloudDocumentMetadata(record){
  if(!record?.storagePath||!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine){if(record)record.cloudMetadataSyncStatus='pending';return false}
@@ -204,7 +204,14 @@ async function syncPendingDocumentFiles(){
  const ownerId=cloudUser.id,records=[...(data.documents||[])];
  for(const record of records){
   if(ownerId!==cloudUser?.id||!cloudReady)return;
-  if(!record?.id||record.cloudUploadStatus==='uploading')continue;
+  if(!record?.id)continue;
+  // A tab may close after marking an upload as active. Treat the status as a
+  // short lease so a later reconnect can recover abandoned uploads.
+  if(record.cloudUploadStatus==='uploading'){
+   const startedAt=Number(record.cloudUploadStartedAt)||0;
+   if(startedAt&&Date.now()-startedAt<5*60*1000)continue;
+   record.cloudUploadStatus='pending';delete record.cloudUploadStartedAt;
+  }
   if(record.storagePath){
    const localVersion=Number(record.updated||record.ocrCompletedAt||record.jsonConvertedAt||record.createdAt||record.created||0);
    if(record.cloudMetadataSyncStatus!=='synced'||Number(record.cloudMetadataSyncedAt||0)<localVersion){
@@ -216,11 +223,11 @@ async function syncPendingDocumentFiles(){
   let stored;try{stored=await getOriginalDocument(record.id)}catch(_){}
   if(ownerId!==cloudUser?.id||!cloudReady)return;
   if(!stored?.blob)continue;
-  record.cloudUploadStatus='uploading';
+  record.cloudUploadStatus='uploading';record.cloudUploadStartedAt=Date.now();
   try{await syncOriginalDocumentToCloud(record,stored.blob)}
   catch(error){
    if(ownerId!==cloudUser?.id||!cloudReady)return;
-   record.cloudUploadStatus='pending';record.cloudUploadError=String(error.message||'Cloud upload failed').slice(0,300);console.warn('Document cloud sync failed; details redacted.');
+   record.cloudUploadStatus='pending';delete record.cloudUploadStartedAt;record.cloudUploadError=String(error.message||'Cloud upload failed').slice(0,300);console.warn('Document cloud sync failed; details redacted.');
   }
  }
 }
