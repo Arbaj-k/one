@@ -21,6 +21,8 @@ jobs:
         run: node --check app.js
       - name: Run smoke tests
         run: node tests/smoke.test.cjs
+      - name: Run unified authentication guardrails
+        run: node tests/auth-guardrails.cjs
       - name: Run SEO guardrails
         run: node tests/seo-guardrails.cjs
       - name: Run cloud sync regression tests
