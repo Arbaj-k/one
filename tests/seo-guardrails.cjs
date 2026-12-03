@@ -60,12 +60,12 @@ for (const [key,slug] of [['task','ai-task-manager'],['notes','notes-and-memory'
 }
 assert.ok(files.robots.includes('Sitemap: '+base+'sitemap.xml'));
 for (const bot of ['Googlebot','OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot']) {
- assert.match(files.robots,new RegExp('User-agent: '+bot+'\\nAllow: \\/'),bot+' should be allowed');
+ assert.match(files.robots,new RegExp('User-agent: '+bot+'\nAllow: \/'),bot+' should be allowed');
 }
-assert.ok(files.robots.includes('User-agent: Google-Extended\\nDisallow: /'),
+assert.ok(files.robots.includes('User-agent: Google-Extended\nDisallow: /'),
  'Google-Extended must remain disallowed to respect the configured extended-use opt-out');
 for (const bot of ['GPTBot','ClaudeBot']) {
- assert.match(files.robots,new RegExp('User-agent: '+bot+'\\nDisallow: \\/'),bot+' training crawler should be disallowed');
+ assert.match(files.robots,new RegExp('User-agent: '+bot+'\nDisallow: \/'),bot+' training crawler should be disallowed');
 }
 assert.match(files.llms,/^# One/m);
 assert.ok(files.llms.includes(base),'llms.txt should point to canonical homepage');
