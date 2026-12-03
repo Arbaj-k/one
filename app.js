@@ -3074,6 +3074,9 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
    reply({answer:'Reminder list abhi load nahi ho paayi. Koi data change nahi kiya.',sources:['Reminders']});return;
   }
 
+  // Explicit money writes must use the confirmation + persistence verification flow.
+  // Do not let the generic local command parser consume them first.
+  const explicitMoneyWriteIntent=/\b(?:add|save|record|log|spent|spend|earned|received|salary|kharcha|kharch|khaye|khaya|bought)\b/i.test(query)&&/\b(?:spending|expense|expenses|income|salary|rupee|rupees|rs\.?|₹|kharcha|kharch|biryani|food)\b/i.test(query);
   // Route workspace list/search and explicit task/note/project/money management to
   // the local command engine before AI planning, document retrieval or OCR fallback.
   const parsedLocal=window.OneCommands?.parseCommand?.(query);
@@ -3098,7 +3101,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
     reply({answer:docs.length?'Active workspace mein '+docs.length+' uploaded file'+(docs.length===1?' hai':'s hain')+':\\n'+names.join('\\n'):'Is active account workspace mein abhi koi uploaded file record nahi mila.',sources:['Uploaded Items'],fileResults:docs.map(doc=>({id:doc.id,name:doc.name||doc.originalName,type:doc.type,tags:doc.tags||[]}))});
     return;
   }
-  if(localReadOrManage&&!documentContentRequest){
+  if(localReadOrManage&&!explicitMoneyWriteIntent&&!documentContentRequest){
    const localResult=window.OneCommands?.executeCommand?.(query);
    if(localResult?.answer){reply(localResult,{pendingAction:!!window.OneCommands?.hasPending?.()});return}
   }
@@ -3107,7 +3110,6 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   }
   // A null targetDocId means the question did not uniquely identify one file; it
   // does NOT mean there are no uploads. Let document retrieval search all saved files.
-  const explicitMoneyWriteIntent=/\b(?:add|save|record|log|spent|spend|earned|received|salary|kharcha|kharch|khaye|khaya|bought)\b/i.test(query)&&/\b(?:spending|expense|expenses|income|salary|rupee|rupees|rs\.?|₹|kharcha|kharch|biryani|food)\b/i.test(query);
   if(isSpendingAmountQuestion(query)&&!targetDocId&&!explicitMoneyWriteIntent){
    reply(answerSpendingAmount(query));return;
   }
