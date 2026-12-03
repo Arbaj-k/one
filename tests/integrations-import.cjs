@@ -6,6 +6,12 @@ const window = {};
 const document = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
 vm.runInNewContext(fs.readFileSync('integrations.js', 'utf8'), { window, document, console, Blob, URL, Date, Number, String, Array, Math, Set, RegExp });
 const parse = window.OneIntegrations.parseStatement;
+const appSource=fs.readFileSync('app.js','utf8');
+const htmlSource=fs.readFileSync('index.html','utf8');
+assert.ok(appSource.includes('integrations:()=>window.OneIntegrations?.page()'));
+assert.ok(appSource.includes('one:bank-import'));
+assert.ok(htmlSource.includes('src="integrations.js"'));
+assert.ok(htmlSource.includes('href="integrations.css"'));
 assert.equal(typeof parse, 'function');
 
 const standard = parse('date,description,amount,type,category\n01/12/2026,"Cafe, lunch",250,debit,Food\n02/12/2026,Salary,50000,credit,Income\n');
