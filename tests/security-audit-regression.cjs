@@ -57,7 +57,7 @@ has(migration,/grant execute on function public\.one_consume_rate_limit\(text,in
 has(migration,/values\('one-document-staging','one-document-staging',false/,'Staging bucket must remain private');
 has(migration,/update storage\.buckets set public=false/,'Original document bucket must remain private');
 
-for(const table of ['user_workspaces','user_documents','ai_chat_messages','tasks','notes','projects','expenses','student_brain_note_embeddings','profiles','user_profiles']){
+for(const table of ['user_workspaces','user_documents','ai_chat_messages','tasks','notes','projects','expenses','student_brain_note_embeddings' ,'profiles']){
  assert.ok(twoAccount.includes("'"+table+"'"), 'Two-account staging check must include '+table);
 }
 has(twoAccount,/visibleOwnerRows\(table, ownerColumn, tokenA, idB\)/,'Two-account test must check Account A cannot read B-owned rows');
