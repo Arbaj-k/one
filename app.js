@@ -3220,8 +3220,13 @@ async function exportData(){
   const docs=Array.isArray(data.documents)?data.documents:[],attachments=[];let totalBytes=0;
   for(const doc of docs){
    if(!doc?.fileStored)continue;
-   const saved=await getOriginalDocument(doc.id),blob=saved?.blob;
-   if(!blob)throw Error('Original attachment is missing from this browser: '+(doc.name||doc.originalName||doc.id)+'. Backup was not created.');
+   const saved=await getOriginalDocument(doc.id);let blob=saved?.blob;
+   if(!blob&&cloudReady&&cloudUser&&doc.storagePath){
+    const {data:cloudBlob,error:cloudError}=await cloudClient.storage.from('one-user-documents').download(doc.storagePath);
+    if(cloudError||!cloudBlob)throw Error('Could not retrieve the cloud original for '+(doc.name||doc.originalName||doc.id)+'. Backup was not created.');
+    blob=cloudBlob;
+   }
+   if(!blob)throw Error('Original attachment is missing from this browser and its cloud copy: '+(doc.name||doc.originalName||doc.id)+'. Backup was not created.');
    if(blob.size>12*1024*1024)throw Error('An attachment exceeds the 12 MB per-file backup limit.');
    totalBytes+=blob.size;if(totalBytes>32*1024*1024)throw Error('Attachments exceed the 32 MB total backup limit. Export fewer documents at a time.');
    attachments.push({id:doc.id,name:saved.name||doc.originalName||doc.name||'document',type:saved.type||doc.mimeType||'',size:blob.size,sha256:await backupBlobSha256(blob),base64:await blobToBackupBase64(blob)});
