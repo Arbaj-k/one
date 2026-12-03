@@ -115,6 +115,35 @@ function openReceiptPicker(){
  if(!wrap){wrap=document.createElement('div');wrap.id='one-receipt-modal';wrap.className='up-modal-wrap';document.body.appendChild(wrap)}
  wrap.innerHTML='<div class="up-modal" role="dialog" aria-modal="true" aria-label="Import receipt"><div class="up-modal-head"><h2>Fill expense from receipt</h2><button class="btn small" data-upgrade="close-modal">×</button></div>'+(docs.length?docs.map(function(d){var r=receiptInfo(d);return '<button class="up-receipt-pick" type="button" data-upgrade="pick-receipt" data-id="'+esc(d.id)+'"><span><b>'+esc(r.vendor)+'</b><small>'+esc(d.name||'Uploaded receipt')+'</small></span><strong>'+(r.amount?(S.money?S.money(r.amount):r.amount):'Review')+'</strong></button>'}).join(''):'<p class="muted">No readable receipts found in Vault.</p>')+'</div>';
 }
+function udhaarMessage(personName){
+ var lent=0,received=0,borrowed=0,repaid=0,due='';
+ (S.data.expenses||[]).filter(function(x){return String(x.person||'').trim()===personName}).forEach(function(x){
+  var amount=Number(x.amount||0);
+  if(x.kind==='lent')lent+=amount;else if(x.kind==='lent_repayment')received+=amount;
+  else if(x.kind==='borrowed')borrowed+=amount;else if(x.kind==='borrowed_repayment')repaid+=amount;
+  if(x.dueDate&&(!due||x.dueDate<due))due=x.dueDate;
+ });
+ var fmt=S.money?S.money:S=>String(S);
+ if(lent-received>0)return 'Hi '+personName+', gentle reminder: '+fmt(lent-received)+' udhaar is pending'+(due?' (due '+(S.dateFmt?S.dateFmt(due):due)+')':'')+'. Please settle when convenient. Thanks!';
+ if(borrowed-repaid>0)return 'Hi '+personName+', note from One: I owe you '+fmt(borrowed-repaid)+(due?' (due '+(S.dateFmt?S.dateFmt(due):due)+')':'')+'. Will settle soon!';
+ return '';
+}
+function enhanceVaultReceipts(root){
+ var docs=new Map((S.data.documents||[]).map(function(d){return [d.id,d]}));
+ qa(root,'.document-card[id^="vault-document-"]').forEach(function(card){
+  var doc=docs.get(card.id.replace('vault-document-','')),info=doc?receiptInfo(doc):null,actions=q(card,'.actions');
+  if(!info||!actions||q(actions,'[data-upgrade="pick-receipt"]'))return;
+  var button=document.createElement('button');button.type='button';button.className='btn small';button.dataset.upgrade='pick-receipt';button.dataset.id=doc.id;
+  button.textContent='₹ Add to Money'+(info.amount?' ('+(S.money?S.money(info.amount):info.amount)+')':'');actions.insertBefore(button,actions.lastElementChild);
+ });
+}
+function enhanceStudyFocus(root){
+ if(q(root,'.up-study-focus'))return;
+ var sessions=(S.data.focusSessions||[]).filter(function(x){return x.date===today()}),mins=sessions.reduce(function(n,x){return n+Number(x.minutes||0)},0);
+ var card=document.createElement('section');card.className='card up-study-focus';
+ card.innerHTML='<div class="row"><div><div class="eyebrow">POMODORO FOCUS</div><h2>Focus Timer · '+sessions.length+' sessions ('+mins+'m today)</h2></div><button type="button" class="btn primary" data-upgrade="open-focus">⏱ Start Focus</button></div>';
+ var first=q(root,'.card');if(first)first.before(card);else root.appendChild(card);
+}
 function enhanceMoney(root){
  var tab=S.page==='loans'?'udhaar':(q(root,'.money-tab.active')&&q(root,'.money-tab.active').dataset.moneyTab)||window.moneyTab||'spending';
  if(tab==='budget'){
@@ -124,7 +153,7 @@ function enhanceMoney(root){
  }else if(tab==='spending'){
   var actions=q(root,'.money-heading-actions');if(actions&&!q(actions,'[data-upgrade="open-receipts"]')){var b=document.createElement('button');b.className='btn';b.type='button';b.dataset.upgrade='open-receipts';b.textContent='📄 Receipt';actions.prepend(b)}
  }else if(tab==='udhaar'){
-  qa(root,'.loan-person-card').forEach(function(card){var name=q(card,'.loan-person-name')?.textContent?.trim(),actions=q(card,'.loan-card-actions');if(!name||!actions||q(actions,'.up-wa-btn'))return;var msg='Hi '+name+', just a friendly reminder about our pending settlement. Please let me know when convenient.';var wa=document.createElement('a');wa.className='btn small up-wa-btn';wa.href='https://wa.me/?text='+encodeURIComponent(msg);wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent='WhatsApp';var cp=document.createElement('button');cp.type='button';cp.className='btn small';cp.dataset.upgrade='copy-udhaar';cp.dataset.person=name;cp.textContent='Copy reminder';actions.append(wa,cp)});
+  qa(root,'.loan-person-card').forEach(function(card){var name=q(card,'.loan-person-name')?.textContent?.trim(),actions=q(card,'.loan-card-actions');if(!name||!actions||q(actions,'.up-wa-btn'))return;var msg=udhaarMessage(name);if(!msg)return;var wa=document.createElement('a');wa.className='btn small up-wa-btn';wa.href='https://wa.me/?text='+encodeURIComponent(msg);wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent='WhatsApp';var cp=document.createElement('button');cp.type='button';cp.className='btn small';cp.dataset.upgrade='copy-udhaar';cp.dataset.person=name;cp.textContent='Copy reminder';actions.append(wa,cp)});
  }
 }
 function commandItems(query){
@@ -156,7 +185,8 @@ function enhance(ctx){
  if(top&&!el('up-focus-btn')){var fb=document.createElement('button');fb.type='button';fb.id='up-focus-btn';fb.className='up-top-btn';fb.dataset.upgrade='open-focus';fb.textContent='⏱ Focus';top.prepend(fb)}
  renderPill();
  if(S.page==='tasks'||S.page==='planner'){enhanceTasks(S.root);renderHabits(S.root)}
- else if(S.page==='study')renderHabits(S.root);
+ else if(S.page==='study'){enhanceStudyFocus(S.root);renderHabits(S.root)}
+ else if(S.page==='vault'||S.page==='uploads'||S.page==='knowledge')enhanceVaultReceipts(S.root);
  else if(S.page==='expenses'||S.page==='loans')enhanceMoney(S.root);
 }
 document.addEventListener('click',function(e){
