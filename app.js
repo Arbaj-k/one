@@ -401,13 +401,13 @@ function persist(){
 }
 function queueCloudSave(){
  if(!cloudReady||!cloudUser||!cloudClient)return Promise.resolve();
- const ownerId=cloudUser.id,snapshot=JSON.parse(JSON.stringify(data));
- try{localStorage.setItem(workspaceStorageKey()+'-pending-cloud',JSON.stringify({ownerId,snapshot,queuedAt:Date.now()}))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
+ const ownerId=cloudUser.id,storageKey=workspaceStorageKey(),snapshot=JSON.parse(JSON.stringify(data));
+ try{localStorage.setItem(storageKey+'-pending-cloud',JSON.stringify({ownerId,snapshot,queuedAt:Date.now()}))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
  setCloudMode(navigator.onLine?'syncing':'offline');
- syncQueue=syncQueue.catch(()=>{}).then(()=>saveCloudSnapshot(snapshot,ownerId));
+ syncQueue=syncQueue.catch(()=>{}).then(()=>saveCloudSnapshot(snapshot,ownerId,storageKey));
  return syncQueue;
 }
-async function saveCloudSnapshot(snapshot,ownerId=cloudUser?.id){
+async function saveCloudSnapshot(snapshot,ownerId=cloudUser?.id,storageKey=workspaceStorageKey()){
   try{
    if(!navigator.onLine)throw Error('Device is offline; changes are saved locally and will sync when online.');
    if(!ownerId||ownerId!==cloudUser?.id||!cloudClient)return;
@@ -441,7 +441,7 @@ async function saveCloudSnapshot(snapshot,ownerId=cloudUser?.id){
      await writeLocalWorkspace(data);
     }
     cloudRetryDelay=1500;lastSyncedAt=updatedAt;
-    try{localStorage.removeItem(workspaceStorageKey()+'-pending-cloud')}catch{}
+    try{localStorage.removeItem(storageKey+'-pending-cloud')}catch{}
     setCloudMode('synced');
     return;
    }
