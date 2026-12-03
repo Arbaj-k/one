@@ -1,0 +1,34 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+
+const source = fs.readFileSync('supabase/functions/student-brain-ai/index.ts', 'utf8');
+function has(pattern, message) { assert.match(source, pattern, message); }
+
+// Only choose models that the configured API key reports as callable.
+has(/async function discoverGeminiModels\(\)/, 'Gemini model discovery helper missing');
+has(/supportedGenerationMethods\.includes\("generateContent"\)/, 'Model discovery must require generateContent support');
+has(/preferred\.filter\(name => available\.includes\(name\)\)/, 'Preferred models must be checked against the live model catalogue');
+has(/\.slice\(0, 3\)/, 'Candidate model list must be capped at three to respect the Edge Function wall-clock budget');
+has(/AbortSignal\.timeout\(8000\)/, 'Model discovery must have a short bounded timeout');
+has(/AbortSignal\.timeout\(35000\)/, 'Each generation attempt must have a bounded timeout');
+
+// Fallback must continue after timeout and retry model-specific/transient errors.
+has(/for \(let index = 0; index < modelsToTry\.length; index\+\+\)/, 'Bounded candidate loop missing');
+has(/candidateResponse\.status === 404[\s\S]*?candidateResponse\.status === 429[\s\S]*?candidateResponse\.status >= 500/, '404, 429 and 5xx responses must be eligible for fallback');
+has(/Gemini candidate transport failed; trying next candidate/, 'Transport failures must proceed to the next model');
+assert.ok(!/if \(reason === "TimeoutError" \|\| reason === "AbortError"\)\s*\{\s*return json/.test(source),
+  'A single model timeout must not return before trying fallback candidates');
+has(/if \(!aiResponse && lastFailure\?\.kind === "transport"\)[\s\S]*?GEMINI_TIMEOUT/, 'Timeout should be returned only after the candidate loop is exhausted');
+has(/if \(!aiResponse && lastFailure\?\.kind === "http"\) aiResponse = lastFailure\.response/, 'Last provider response must be preserved for accurate error mapping');
+
+// Provider errors remain actionable and non-sensitive.
+for (const code of ['GEMINI_TIMEOUT','GEMINI_NETWORK','GEMINI_BAD_REQUEST','GEMINI_KEY_OR_ACCESS','GEMINI_MODEL_NOT_FOUND','GEMINI_QUOTA','GEMINI_UPSTREAM']) {
+  assert.ok(source.includes(code), 'Missing public error contract: ' + code);
+}
+has(/if \(status === 401 \|\| status === 403\)/, 'Invalid API key/access errors must not be retried as model fallbacks');
+has(/if \(status === 429\)[\s\S]*?code: "GEMINI_QUOTA"/, 'Final quota error must be reported clearly');
+has(/"x-goog-api-key": geminiKey/, 'Gemini API key must be sent as a request header');
+assert.ok(!/console\.(log|warn|error)\([^\n]*(?:geminiKey|requestBody|prompt|dataBase64)/i.test(source),
+  'Never log API keys, prompts, request bodies or uploaded file data');
+
+console.log('Gemini fallback guardrails passed: live model discovery, bounded attempts, timeout continuation, provider retries and safe diagnostics.');

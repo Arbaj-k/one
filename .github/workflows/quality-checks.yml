@@ -27,6 +27,8 @@ jobs:
         run: node tests/seo-guardrails.cjs
       - name: Run cloud sync regression tests
         run: node tests/cloud-sync-regression.cjs
+      - name: Run Gemini fallback guardrails
+        run: node tests/gemini-fallback-guardrails.cjs
       - name: Install Playwright and Chromium
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Run browser regression tests

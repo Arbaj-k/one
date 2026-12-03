@@ -233,18 +233,20 @@ Rules:
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
         body: requestBody,
-        signal: AbortSignal.timeout(55000),
+        // Keep the total fallback sequence within Supabase's request wall-clock
+        // budget, even when an individual model stalls.
+        signal: AbortSignal.timeout(35000),
       });
     }
 
-    // Discover models enabled for THIS API key instead of hard-coding a model
-    // that may have been retired or may not be available to this project.
+    // Discover models enabled for THIS API key. Prefer known stable Flash
+    // models, then use only models that advertise generateContent support.
     async function discoverGeminiModels(): Promise<string[]> {
       const preferred = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
       try {
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
           headers: { "x-goog-api-key": geminiKey },
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(8000),
         });
         if (!response.ok) return preferred;
         const payload = await response.json();
@@ -254,44 +256,69 @@ Rules:
             Array.isArray(item?.supportedGenerationMethods) &&
             item.supportedGenerationMethods.includes("generateContent")
           )
-          .map((item: any) => String(item.name).replace(/^models\//, ""));
+          .map((item: any) => String(item.name).replace(/^models\\//, ""));
         const selected = preferred.filter(name => available.includes(name));
-        return selected.length ? selected : available.filter((name: string) => /flash/i.test(name)).slice(0, 4);
+        const stableFlash = available.filter((name: string) => /flash/i.test(name) && !/(preview|experimental|exp-)/i.test(name));
+        const fallback = stableFlash.length ? stableFlash : available.filter((name: string) => /flash/i.test(name));
+        return (selected.length ? selected : fallback).slice(0, 3);
       } catch {
         return preferred;
       }
     }
 
     const candidateModels = await discoverGeminiModels();
-    let usedModel = candidateModels[0] || "gemini-2.5-flash";
+    const modelsToTry = (candidateModels.length
+      ? candidateModels
+      : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]).slice(0, 3);
+    let usedModel = modelsToTry[0] || "gemini-2.5-flash";
     let aiResponse: Response | null = null;
-    let lastTransportError: unknown = null;
+    let lastFailure: { kind: "transport"; error: unknown } | { kind: "http"; response: Response } | null = null;
 
-    for (const model of candidateModels.length ? candidateModels : ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+    for (let index = 0; index < modelsToTry.length; index++) {
+      const model = modelsToTry[index];
       usedModel = model;
       try {
-        aiResponse = await callGemini(model);
-        // A missing/retired model is a reason to try the next model. Also retry
-        // transient provider failures once on the next available candidate.
-        if (aiResponse.ok) break;
-        if (aiResponse.status !== 404 && aiResponse.status < 500) break;
+        const candidateResponse = await callGemini(model);
+        if (candidateResponse.ok) {
+          aiResponse = candidateResponse;
+          lastFailure = null;
+          break;
+        }
+        lastFailure = { kind: "http", response: candidateResponse };
+        const retryable = candidateResponse.status === 404 ||
+          candidateResponse.status === 408 ||
+          candidateResponse.status === 429 ||
+          candidateResponse.status >= 500;
+        if (!retryable || index === modelsToTry.length - 1) {
+          aiResponse = candidateResponse;
+          break;
+        }
+        // A model-specific 404/quota issue or transient upstream failure should
+        // not prevent trying another model enabled for this API key.
         console.warn("Gemini candidate unavailable; trying next candidate.", JSON.stringify({
-          model, httpStatus: aiResponse.status,
+          model, httpStatus: candidateResponse.status,
         }));
       } catch (error) {
-        lastTransportError = error;
+        lastFailure = { kind: "transport", error };
         const reason = error instanceof Error ? error.name : "unknown";
-        console.warn("Gemini candidate transport failed.", JSON.stringify({ model, reason }));
-        if (reason === "TimeoutError" || reason === "AbortError") {
-          return json(req, { error: "Gemini took too long to respond. Retry in a moment; your local data is unchanged.", code: "GEMINI_TIMEOUT" }, 504);
-        }
+        console.warn("Gemini candidate transport failed; trying next candidate.", JSON.stringify({ model, reason }));
+        // In particular, a timeout from one model must not short-circuit the
+        // remaining candidates. The final error is classified after the loop.
       }
     }
 
-    if (!aiResponse) {
-      const reason = lastTransportError instanceof Error ? lastTransportError.name : "unknown";
+    if (!aiResponse && lastFailure?.kind === "transport") {
+      const reason = lastFailure.error instanceof Error ? lastFailure.error.name : "unknown";
+      if (reason === "TimeoutError" || reason === "AbortError") {
+        console.warn("All Gemini candidates timed out before receiving a response.");
+        return json(req, { error: "Gemini took too long to respond. Retry in a moment; your local data is unchanged.", code: "GEMINI_TIMEOUT" }, 504);
+      }
       console.warn("All Gemini candidates failed before receiving a response.", JSON.stringify({ reason }));
       return json(req, { error: "Could not connect to an available Gemini model. Your saved data remains unchanged; please retry shortly.", code: "GEMINI_NETWORK" }, 502);
+    }
+    if (!aiResponse && lastFailure?.kind === "http") aiResponse = lastFailure.response;
+    if (!aiResponse) {
+      return json(req, { error: "No available Gemini model responded. Please retry shortly.", code: "GEMINI_NETWORK" }, 502);
     }
 
     let aiResult: any = {};
