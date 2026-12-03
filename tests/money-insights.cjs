@@ -4,7 +4,7 @@ const checks=[
 ['new workspace has finance settings',/moneySettings:\{currentBalance:null\}/],
 ['upcoming bills have workspace persistence',/upcomingBills:\[\]/],
 ['migration normalizes finance settings',/next\.moneySettings=/],
-['charts show categories and groups',/Category-wise spending[\s\S]*Group-wise spending/],
+['charts show categories and groups',/Spending by category[\s\S]*Group-wise spending/],
 ['six-month trend is rendered',/for\(let offset=5;offset>=0;offset--\)/],
 ['monthly report has net cash flow and transaction count',/Net cash flow[\s\S]*Transactions/],
 ['safe-to-spend is not presented as live bank data',/not a live bank balance/],
