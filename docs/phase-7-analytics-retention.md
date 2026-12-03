@@ -80,3 +80,11 @@ node tests/analytics-privacy-guardrails.cjs
 ```
 
 Static tests verify the migration contract, not actual cron execution. Staging integration and production verification remain separate release gates.
+
+
+## Scheduler compatibility audit
+
+- The migration uses the named three-argument `cron.schedule(job_name, schedule, command)` signature.
+- pg_cron named scheduling uses a unique key on `(jobname, username)` and updates the existing row on conflict; repeated application by the same migration role updates the job instead of adding a duplicate.
+- Production was inspected read-only: pg_cron 1.6.4 is installed, the named scheduling signature exists, and no job currently uses `one-analytics-retention-90d`.
+- This is a compatibility check only. It does not create the job, run the purge, or grant approval to apply the migration.
