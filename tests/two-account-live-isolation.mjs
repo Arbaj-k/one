@@ -6,8 +6,8 @@
  *   TEST_USER_A_ACCESS_TOKEN, TEST_USER_B_ACCESS_TOKEN
  *
  * Tokens must belong to two distinct, already-authenticated test users.
- * No service-role key is accepted or used. The only write is a temporary
- * staging object owned by A, which is deleted in finally.
+ * No service-role key is accepted or used. Temporary document metadata and a
+ * private staging object owned by A are deleted in finally.
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
