@@ -60,16 +60,15 @@ async function callback(req: Request) {
   if(!exchange.ok||!tokens.access_token) return fail("exchange_failed");
   const scopes=String(tokens.scope||"").split(" ").filter(Boolean);
   const provider=String(row.provider||"");
-  if(!(provider in PROVIDERS)||!PROVIDERS[provider as keyof typeof PROVIDERS].scopes.every(scope=>scopes.includes(scope))) return fail("scope_missing");
+  if(!Object.hasOwn(PROVIDERS,provider)||!PROVIDERS[provider as keyof typeof PROVIDERS].scopes.every(scope=>scopes.includes(scope))) return fail("scope_missing");
   const expiry=new Date(Date.now()+Math.max(60,Number(tokens.expires_in)||3600)*1000).toISOString();
-  for(const provider of [row.provider]) {
-    const {error:saveError}=await admin.from("one_google_connections").upsert({
-      user_id:row.user_id,provider,encrypted_access_token:await seal(tokens.access_token),
-      encrypted_refresh_token:tokens.refresh_token?await seal(tokens.refresh_token):undefined,
-      token_expires_at:expiry,granted_scopes:scopes,updated_at:new Date().toISOString()
-    },{onConflict:"user_id,provider"});
-    if(saveError) return fail("save_failed");
-  }
+  const {data:existing}=await admin.from("one_google_connections").select("encrypted_refresh_token").eq("user_id",row.user_id).eq("provider",provider).maybeSingle();
+  const {error:saveError}=await admin.from("one_google_connections").upsert({
+    user_id:row.user_id,provider,encrypted_access_token:await seal(tokens.access_token),
+    encrypted_refresh_token:tokens.refresh_token?await seal(tokens.refresh_token):(existing?.encrypted_refresh_token||null),
+    token_expires_at:expiry,granted_scopes:scopes,updated_at:new Date().toISOString()
+  },{onConflict:"user_id,provider"});
+  if(saveError) return fail("save_failed");
   return Response.redirect(APP_RETURN+"?google_oauth=connected",303);
 }
 async function getAccessToken(admin:any,userId:string,provider:string) {
@@ -95,7 +94,7 @@ Deno.serve(async req=>{
     const admin=adminClient();
     if(action==="start") {
       const provider=String(body.provider||"");
-      if(!(provider in PROVIDERS)) return json(req,{error:"Unsupported Google service."},400);
+      if(!Object.hasOwn(PROVIDERS,provider)) return json(req,{error:"Unsupported Google service."},400);
       const clientId=Deno.env.get("GOOGLE_CLIENT_ID")||"";
       if(!clientId) return json(req,{error:"Google OAuth is not configured on the server yet."},503);
       const state=b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -113,13 +112,13 @@ Deno.serve(async req=>{
     }
     if(action==="disconnect") {
       const provider=String(body.provider||"");
-      if(!(provider in PROVIDERS)) return json(req,{error:"Unsupported Google service."},400);
+      if(!Object.hasOwn(PROVIDERS,provider)) return json(req,{error:"Unsupported Google service."},400);
       const {error}=await admin.from("one_google_connections").delete().eq("user_id",user.id).eq("provider",provider);
       return error?json(req,{error:"Could not disconnect Google service."},503):json(req,{disconnected:true});
     }
     if(action==="list") {
       const provider=String(body.provider||"");
-      if(!(provider in PROVIDERS)) return json(req,{error:"Unsupported Google service."},400);
+      if(!Object.hasOwn(PROVIDERS,provider)) return json(req,{error:"Unsupported Google service."},400);
       const token=await getAccessToken(admin,user.id,provider);
       const response=await fetch(PROVIDERS[provider].api,{headers:{Authorization:"Bearer "+token}});
       const data=await response.json();
