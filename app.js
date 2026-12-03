@@ -3620,10 +3620,9 @@ function migrateGuestWorkspaceToAccount(userId,accountKey){
  const hasGuestData=collections.some(key=>Array.isArray(guestSnapshot[key])&&guestSnapshot[key].length>0);
  if(!hasGuestData)return false;
  const guestSerialized=JSON.stringify(guestSnapshot);
- const accountSerialized=localStorage.getItem(accountKey)||'';
- if(accountSerialized===guestSerialized){localStorage.setItem(markerKey,'merged');return false}
- if(!confirm('You have data in this browser’s Guest workspace. Would you like to merge it into this signed-in account for cloud sync? Your Guest data will remain on this device, and a recovery copy of this account workspace will be saved first.')){localStorage.setItem(markerKey,'skipped');return false}
  const accountSnapshot=migrateData(data);
+ if(JSON.stringify(accountSnapshot)===guestSerialized){localStorage.setItem(markerKey,'merged');return false}
+ if(!confirm('You have data in this browser’s Guest workspace. Would you like to merge it into this signed-in account for cloud sync? Your Guest data will remain on this device, and a recovery copy of this account workspace will be saved first.')){localStorage.setItem(markerKey,'skipped');return false}
  // Preserve the pre-merge account state before changing anything. If this write
  // fails (for example, storage quota), abort without touching either workspace.
  localStorage.setItem(accountKey+'-pre-guest-merge-'+userId,JSON.stringify(accountSnapshot));
