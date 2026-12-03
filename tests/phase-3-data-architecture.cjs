@@ -55,6 +55,8 @@ assert.ok(sanitizeSource.includes("['__proto__','prototype','constructor']"),"Pr
 assert.ok(sanitizeSource.includes("clean?.app==='Student Brain'"),"Versioned app backups must be recognized");
 assert.ok(sanitizeSource.includes("Array.isArray(payload.notes)")&&sanitizeSource.includes("Array.isArray(payload.tasks)"),"Backup core collections must be validated");
 assert.ok(sanitizeSource.includes("payload[key]!==undefined&&!Array.isArray(payload[key])"),"Optional collections must be type-checked");
+assert.ok(sanitizeSource.includes("'splitBills'")&&sanitizeSource.includes("'deletedRecords'"),'Backup validation must cover split bills and deletion tombstones');
+assert.ok(sanitizeSource.includes("typeof record.collection!=='string'")&&sanitizeSource.includes("Number.isFinite(Number(record.deletedAt))"),'Deletion tombstones must have a valid collection, ID, and deletion timestamp');
 assert.ok(sanitizeSource.includes("Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')"),"AI privacy settings must be validated");
 const backupContext={
  migrateData(raw){return {...raw,schemaVersion:4,notes:Array.isArray(raw.notes)?raw.notes:[],tasks:Array.isArray(raw.tasks)?raw.tasks:[]};}
