@@ -339,6 +339,15 @@ function mergeWorkspaceSnapshots(localSnapshot,remoteSnapshot){
      if(!existing||stamp(item)>stamp(existing))records.set(id,item);
     }
     merged[key]=Array.from(records.values());
+   }else if(key==='aiPrivacy'){
+    // Privacy opt-outs are monotonic across devices: a disabled category must
+    // never be re-enabled by a stale snapshot from another device.
+    const localPrivacy=local.aiPrivacy&&typeof local.aiPrivacy==='object'?local.aiPrivacy:{};
+    const remotePrivacy=remote.aiPrivacy&&typeof remote.aiPrivacy==='object'?remote.aiPrivacy:{};
+    merged.aiPrivacy={...remotePrivacy,...localPrivacy};
+    for(const privacyKey of new Set([...Object.keys(localPrivacy),...Object.keys(remotePrivacy)])){
+     if(localPrivacy[privacyKey]===false||remotePrivacy[privacyKey]===false)merged.aiPrivacy[privacyKey]=false;
+    }
    }else if(!(key in merged))merged[key]=local[key];
   }
   const tombstones=new Map();
