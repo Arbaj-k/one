@@ -1,0 +1,58 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const app=fs.readFileSync('app.js','utf8');
+const section=(start,end,label)=>{
+ const a=app.indexOf(start),b=app.indexOf(end,a+start.length);
+ assert.ok(a>=0&&b>a,label+' must exist');
+ return app.slice(a,b);
+};
+const has=(value,label)=>assert.ok(app.includes(value),label);
+
+// Durable local-first storage and recovery.
+has("const DATA_SCHEMA_VERSION=4;","Workspace schema version must be explicit");
+has("localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot)","Every local save must retain a last-good recovery snapshot");
+has("saveWorkspaceSnapshot(data)","Workspace saves must also persist to IndexedDB");
+has("navigator.storage.persist","Request persistent browser storage where supported");
+has("workspaceStorageKey()+'-pending-cloud'","Offline cloud writes must be queued per workspace");
+has("ownerId!==cloudUser?.id","Queued writes must never cross signed-in account boundaries");
+has("if(!navigator.onLine)throw Error('Device is offline","Cloud sync must retain offline-first behavior");
+has(".eq('revision',expectedRevision)","Cloud snapshot updates must use optimistic revision checks");
+has("if(!updated)continue;","Revision conflicts must retry rather than silently overwrite");
+has("Your workspace changed on another device","Exhausted conflict retries must be visible to the user");
+has("refreshCloudWorkspace(ownerId).then","Reconnect must refresh remote state before replaying queued local writes");
+has("mergeWorkspaceSnapshots(data,row.workspace_data||{})","Cloud refresh must merge rather than blindly replace local state");
+has("trackWorkspaceDeletionTombstones(previousRaw,data)","Local deletions must create tombstones to prevent resurrection");
+has("localStorage.removeItem(workspaceStorageKey()+'-pending-cloud')","Pending queue marker must clear only after successful cloud save");
+
+// Backup validation and restore safety.
+const sanitizeSource=section("function sanitizeBackupValue(","function updateRestorePreview","Backup sanitization and parsing helpers");
+assert.ok(sanitizeSource.includes("depth>24"),"Backup nesting depth must be bounded");
+assert.ok(sanitizeSource.includes("value.length>2*1024*1024"),"Backup string fields must be bounded");
+assert.ok(sanitizeSource.includes("value.length>50000"),"Backup arrays must be bounded");
+assert.ok(sanitizeSource.includes("['__proto__','prototype','constructor']"),"Prototype-pollution keys must be removed");
+assert.ok(sanitizeSource.includes("payload.app==='Student Brain'"),"Versioned app backups must be recognized");
+assert.ok(sanitizeSource.includes("Array.isArray(payload.notes)")&&sanitizeSource.includes("Array.isArray(payload.tasks)"),"Backup core collections must be validated");
+assert.ok(sanitizeSource.includes("payload[key]!==undefined&&!Array.isArray(payload[key])"),"Optional collections must be type-checked");
+assert.ok(sanitizeSource.includes("Object.values(payload.aiPrivacy).some(value=>typeof value!=='boolean')"),"AI privacy settings must be validated");
+const backupContext={
+ migrateData(raw){return {...raw,schemaVersion:4,notes:Array.isArray(raw.notes)?raw.notes:[],tasks:Array.isArray(raw.tasks)?raw.tasks:[]};}
+};
+vm.runInNewContext(sanitizeSource+"\nthis.parseBackupPayload=parseBackupPayload;this.sanitizeBackupValue=sanitizeBackupValue;",backupContext);
+const valid=backupContext.parseBackupPayload({app:'Student Brain',backupVersion:1,data:{notes:[{id:'n1'}],tasks:[{id:'t1'}]}});
+assert.equal(valid.notes.length,1);
+assert.equal(valid.tasks.length,1);
+assert.throws(()=>backupContext.parseBackupPayload({notes:{},tasks:[]}),/valid One backup/);
+assert.throws(()=>backupContext.sanitizeBackupValue({a:'x'.repeat(2*1024*1024+1}),0),/too large/);
+const poisoned=backupContext.sanitizeBackupValue(JSON.parse('{"__proto__":{"polluted":true},"safe":1}'));
+assert.equal(poisoned.safe,1);
+assert.equal(Object.prototype.polluted,undefined);
+const restoreSource=section("function restoreData(){","function clearData(){","Restore flow");
+assert.ok(restoreSource.includes("parseBackupPayload(parsed)"),"Restore must use the shared validated parser");
+assert.ok(restoreSource.includes("f.size>20*1024*1024"),"Restore upload size must be bounded");
+assert.ok(restoreSource.indexOf("'-pre-restore'")<restoreSource.indexOf("data=next"),"Recovery snapshot must be saved before replacing workspace data");
+assert.ok(restoreSource.includes("persist();page='overview';render()"),"Successful restore must persist and refresh the workspace");
+const exportSource=section("function exportData(){","function sanitizeBackupValue(","Export flow");
+assert.ok(exportSource.includes("data:migrateData(data)"),"Export must serialize the normalized workspace schema");
+assert.ok(exportSource.includes("student-brain-backup-"),"Export must have a recognizable dated filename");
+console.log('Phase 3 data architecture guardrails passed.');
