@@ -25,6 +25,7 @@ assert.ok(source.includes('setTimeout(()=>controller.abort(),30000)'), 'Ask One 
 assert.ok(source.includes('signal:controller.signal'), 'AI request must use the abort signal');
 assert.ok(html.includes('quality-guardrails.css'), 'Shared UI guardrails must load on every page');
 assert.ok(fs.readFileSync('service-worker.js','utf8').includes('"./quality-guardrails.css"'), 'Shared UI guardrails must be precached');
+assert.ok(fs.readFileSync('service-worker.js','utf8').includes('c.match(r,{ignoreSearch:true})'), 'Offline asset cache must match versioned URLs to their precached assets');
 assert.ok(qualityCss.includes('overflow-y:auto!important'), 'Ask One history must scroll vertically');
 assert.ok(qualityCss.includes(':focus-visible'), 'Controls must have visible keyboard focus');
 assert.ok(qualityCss.includes('overflow-wrap:anywhere'), 'Long text must wrap without clipping');
