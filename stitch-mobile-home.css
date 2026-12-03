@@ -34,7 +34,7 @@
 .today-brand-mark{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#a6331b;color:#fff;font:700 14px/1 Syne,system-ui,sans-serif;margin-right:7px}
 .today-stat-grid .stat-card{width:100%;font:inherit;cursor:pointer}
 .today-stat-grid .stat-card:focus-visible,.today-quick-grid button:focus-visible,.today-bottom-dock button:focus-visible{outline:2px solid var(--today-primary);outline-offset:3px}
-@media(max-width:700px){body.home-page .topbar .mobile-brand{display:flex!important;align-items:center;gap:0}}
+@media(max-width:700px){body.home-page .topbar{justify-content:space-between!important}body.home-page .topbar .mobile-brand{display:flex!important;align-items:center;gap:0}}
 html[data-kuro=dark] body.home-page{background:#151412!important;color:#f3eee8!important}
 html[data-kuro=dark] body.home-page .main,html[data-kuro=dark] body.home-page .topbar{background:#151412!important}
 html[data-kuro=dark] body.home-page .today-mobile-dashboard{--today-bg:#151412;--today-card:#211f1c;--today-ink:#f3eee8;--today-muted:#b0a69d;--today-line:#403831;--today-primary:#e08b72;--today-green:#72c5a5;color:var(--today-ink)}
