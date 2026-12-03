@@ -61,7 +61,7 @@ const docEvidenceStart=app.indexOf('function aiBuildDocumentEvidence(');
 const docEvidenceEnd=app.indexOf('\nasync function buildStudentBrainAIRequest',docEvidenceStart);
 assert.ok(docEvidenceStart>=0&&docEvidenceEnd>docEvidenceStart,'Document evidence helper must be present');
 const docEvidenceSource=app.slice(docEvidenceStart,docEvidenceEnd);
-const docHarness={aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiTextScore:()=>0};
+const docHarness={aiDocumentExtractedText:doc=>String(doc?.extractedJson?.extracted_text||doc?.extractedText||doc?.ocrText||doc?.summary||''),aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiTextScore:()=>0};
 vm.runInNewContext(docEvidenceSource+';this.aiBuildDocumentEvidence=aiBuildDocumentEvidence;',docHarness);
 const sampleDocs=[{id:'doc-a',name:'File A',extractedText:'alpha content from document A'},{id:'doc-b',name:'File B',extractedText:'beta content from document B'}];
 const unscoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'uploaded information please');
