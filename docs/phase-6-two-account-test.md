@@ -21,7 +21,7 @@ node tests/two-account-live-isolation.mjs
 
 The script checks:
 - both tokens resolve to distinct Auth users;
-- `user_workspaces`, `user_documents`, `ai_chat_messages`, `tasks`, `notes`, `projects`, `expenses`, `student_brain_note_embeddings`, `profiles`, and `user_profiles` owner-scoped queries are filtered in both directions;
+- `user_workspaces`, `user_documents`, `ai_chat_messages`, `tasks`, `notes`, `projects`, `expenses`, `student_brain_note_embeddings` and `profiles` owner-scoped queries are filtered in both directions;
 - A cannot insert document metadata with B's owner ID;
 - A can upload one disposable PNG-signature object to its own private staging folder;
 - B cannot retrieve that object;
