@@ -26,7 +26,7 @@ assert.match(files.home,/meta name="robots" content="index, follow/);
 assert.match(files.home,/application\/ld\+json/);
 assert.match(files.home,/"@type": "SoftwareApplication"/);
 assert.match(files.home,/"@type":"WebSite"/);
-assert.match(files.home,/one-discovery-title/);
+assert.match(files.home,/class="seo-home-intro"/);
 assert.match(files.home,/Frequently asked questions/);
 assert.match(files.home,/personal AI assistant/i);
 assert.ok(files.about.includes('rel="canonical" href="'+base+'about.html"'));
