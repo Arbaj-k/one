@@ -38,3 +38,18 @@ This verifies the deployed project's authenticated REST/Storage policy behavior 
 real user JWTs. It does not replace browser UI testing, test every table, or verify AI
 Edge Function authorization. Run against a staging project first. Review the project
 Storage policies and bucket configuration if the upload or cleanup preconditions fail.
+
+## Run securely from GitHub Actions
+
+A manual-only workflow is available at `.github/workflows/two-account-staging.yml`. It runs the live test against staging and does not run on ordinary pushes or pull requests.
+
+Before dispatching it, add these repository Actions secrets (Settings → Secrets and variables → Actions → New repository secret):
+
+- `STAGING_SUPABASE_URL`: the staging project URL
+- `STAGING_SUPABASE_ANON_KEY`: the staging project's anon/publishable key
+- `STAGING_TEST_USER_A_ACCESS_TOKEN`: a fresh normal access token for disposable test account A
+- `STAGING_TEST_USER_B_ACCESS_TOKEN`: a fresh normal access token for a different disposable test account B
+
+Use staging accounts with disposable data only. Do not use a service-role key, production user tokens, or paste credentials into chat, issues, source files, workflow inputs, or logs. Tokens expire; refresh the secrets before dispatch if needed. Then open Actions → “Two-account Supabase staging isolation” → Run workflow and select `phase-6-production-readiness`.
+
+The workflow checks that all four secrets are present and runs the script using only the two users' normal JWTs. It creates and cleans up temporary test data. A passing run is evidence for the tested staging project and schema at that time; it does not establish production isolation.
