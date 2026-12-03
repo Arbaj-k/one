@@ -40,7 +40,7 @@ assert.ok(restore.includes("'-pre-restore'") || restore.includes("+'-pre-restore
 assert.ok(restore.indexOf('await saveWorkspaceSnapshot(next)')<restore.indexOf('localStorage.setItem(key,serialized)'),'Durable IndexedDB snapshot must be staged before publishing active localStorage');
 assert.ok(restore.includes('await saveWorkspaceSnapshot(previousData).catch'),'Failed restore must attempt to roll back the IndexedDB snapshot');
 assert.ok(restore.includes("previousLastGood===null")&&restore.includes("localStorage.setItem(key+'-last-good',previousLastGood)"),'Failed restore must restore the last-known-good localStorage copy');
-assert.ok(restore.includes('if(cloudReady&&cloudUser)queueCloudSave()'),'Successful account restore must queue cloud sync after local persistence');
+assert.ok(restore.includes('if(cloudReady&&cloudUser){')&&restore.includes('queueCloudSave()')&&restore.includes('syncOriginalDocumentToCloud(record,restoredFile)'),'Successful account restore must queue workspace and original-attachment cloud sync after local persistence');
 assert.ok(restore.includes('file.size>48*1024*1024'),'Restore must enforce the 48 MB input limit');
 
 
