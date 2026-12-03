@@ -46,6 +46,15 @@ const deleted=mergeContext.mergeWorkspaceSnapshots(
 assert.equal(deleted.notes.length,0,"A newer tombstone must suppress stale edits");
 assert.equal(deleted.deletedRecords.length,1,"The winning tombstone must remain for future syncs");
 
+// Abandoned cloud document uploads must recover after a tab/browser interruption.
+const documentSyncSource=section("async function syncPendingDocumentFiles(){","async function syncPendingDocumentDeletes(){","Pending document upload retry flow");
+assert.ok(documentSyncSource.includes("record.cloudUploadStatus==='uploading'"),"Document sync must recognize interrupted uploads");
+assert.ok(documentSyncSource.includes("Number(record.cloudUploadStartedAt)||0"),"Upload recovery must inspect the start timestamp");
+assert.ok(documentSyncSource.includes("Date.now()-startedAt<5*60*1000"),"Active uploads must have a bounded five-minute lease");
+assert.ok(documentSyncSource.includes("record.cloudUploadStatus='pending';delete record.cloudUploadStartedAt"),"Expired upload leases must return to pending state");
+assert.ok(documentSyncSource.includes("record.cloudUploadStartedAt=Date.now()"),"Starting an upload must record its lease timestamp");
+assert.ok(documentSyncSource.includes("delete record.cloudUploadStartedAt;record.cloudUploadError"),"Failed uploads must clear their lease for retry");
+
 // Backup validation and restore safety.
 const sanitizeSource=section("function sanitizeBackupValue(","function updateRestorePreview","Backup sanitization and parsing helpers");
 assert.ok(sanitizeSource.includes("depth>24"),"Backup nesting depth must be bounded");
