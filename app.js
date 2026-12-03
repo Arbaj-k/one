@@ -877,9 +877,11 @@ function overview(){
    ${followMarkup}
    <button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button>
   </section>
-  <section class="today-stat-grid" aria-label="Workspace counts">
-   <button type="button" data-page="tasks"><span>Tasks</span><b>${open.length}</b></button>
-   <button type="button" data-page="vault"><span>Vault</span><b>${(data.documents||[]).length}</b></button>
+  <section class="grid stats today-stat-grid" aria-label="Workspace counts">
+   ${stat('Open tasks',open.length,'Tasks & deadlines','◷','tasks')}
+   ${stat('Uploaded items',(data.documents||[]).length,'PDFs & images','↥','uploads')}
+   ${stat('Notes',data.notes.length,'Written notes','▤','notes')}
+   ${stat('Projects',(data.projects||[]).length,'Active projects','▣','projects')}
   </section>
   <section class="today-secondary">
    <button type="button" data-page="notes">Notes <span>${(data.notes||[]).length} saved →</span></button>
