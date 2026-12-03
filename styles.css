@@ -2408,3 +2408,10 @@ html body .chat-shell form#chat-form.chat-form button.chat-send[type="submit"]:d
  #page-content .gt-row > div { flex:1 1 150px; }
  #page-content .gt-row .btn { max-width:100%; white-space:normal; }
 }
+
+
+/* Guest-first account choice: local use is the primary path, cloud sync is optional. */
+.one-auth-guest{width:100%;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 16px;border:1px solid #7890ff;border-radius:14px;background:linear-gradient(135deg,#526fe5,#344fc0);color:#fff;font-size:14px;font-weight:800;box-shadow:0 10px 26px #365bd833;cursor:pointer;transition:transform .15s,filter .15s}
+.one-auth-guest:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.one-auth-guest small{font-size:11px;font-weight:500;color:#e0e7ff}
+.one-auth-legal{margin:16px 0 0;text-align:center;color:#8290aa;font-size:11px;line-height:1.5}
