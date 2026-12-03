@@ -26,8 +26,8 @@ assert.match(files.home,/meta name="robots" content="index, follow/);
 assert.match(files.home,/application\/ld\+json/);
 assert.match(files.home,/"@type": "SoftwareApplication"/);
 assert.match(files.home,/"@type":"WebSite"/);
-assert.match(files.home,/one-discovery-title/);
-assert.match(files.home,/Frequently asked questions/);
+assert.match(files.home,/id="one-home-heading"/);
+assert.match(files.home,/"@type":"FAQPage"/);
 assert.match(files.home,/personal AI assistant/i);
 assert.ok(files.about.includes('rel="canonical" href="'+base+'about.html"'));
 for (const [key,slug] of [['ai','personal-ai-assistant'],['projects','project-organizer'],['documents','document-organizer']]) {
@@ -59,11 +59,13 @@ for (const [key,slug] of [['task','ai-task-manager'],['notes','notes-and-memory'
  assert.ok(files.sitemap.includes(base+'features/'+slug+'/'),'missing '+slug+' in sitemap');
 }
 assert.ok(files.robots.includes('Sitemap: '+base+'sitemap.xml'));
-for (const bot of ['Googlebot','Google-Extended','OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot']) {
- assert.match(files.robots,new RegExp('User-agent: '+bot+'\\nAllow: \\/'),bot+' should be allowed');
+for (const bot of ['Googlebot','OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot']) {
+ assert.match(files.robots,new RegExp('User-agent: '+bot+'\nAllow: \/'),bot+' should be allowed');
 }
+assert.ok(files.robots.includes('User-agent: Google-Extended\nDisallow: /'),
+ 'Google-Extended must remain disallowed to respect the configured extended-use opt-out');
 for (const bot of ['GPTBot','ClaudeBot']) {
- assert.match(files.robots,new RegExp('User-agent: '+bot+'\\nDisallow: \\/'),bot+' training crawler should be disallowed');
+ assert.match(files.robots,new RegExp('User-agent: '+bot+'\nDisallow: \/'),bot+' training crawler should be disallowed');
 }
 assert.match(files.llms,/^# One/m);
 assert.ok(files.llms.includes(base),'llms.txt should point to canonical homepage');

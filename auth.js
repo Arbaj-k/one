@@ -81,7 +81,7 @@
   async function upsertProfile(user,name=''){
     if(!user)return;
     const profile={id:user.id,display_name:name||user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'One user',updated_at:new Date().toISOString()};
-    const {error}=await getClient().from('profiles').upsert(profile,{onConflict:'id'});if(error)console.warn("Operation failed; diagnostic details redacted.");
+    const {error}=await getClient().from('user_profiles').upsert(profile,{onConflict:'id'});if(error)console.warn("Operation failed; diagnostic details redacted.");
   }
   function paintUser(user){
     window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user}}));

@@ -52,7 +52,7 @@ has('async function syncCloudDocumentMetadata(record){','Cloud document OCR/JSON
 has("if(record.storagePath){",'Already-uploaded documents must refresh cloud OCR/JSON metadata after extraction');
 has('record.cloudMetadataSyncedAt=Date.now()','Cloud metadata sync completion must be recorded');
 assert.ok(app.includes('return named?.doc?.id||(ranked.length===1?ranked[0].doc.id:null);'),'Ask One must not silently select an unrelated newest document when several files are saved');
-assert.ok(auth.includes("from('profiles').upsert(profile"),'Authentication must upsert the deployed profiles table');
+assert.ok(auth.includes("from('user_profiles').upsert(profile"),'Authentication must upsert the deployed user_profiles table');
 const logoutStart=auth.indexOf('async function logout(){'),logoutEnd=auth.indexOf('\n  async function deleteAccount()',logoutStart),logoutSource=auth.slice(logoutStart,logoutEnd);
 assert.ok(logoutSource.indexOf('auth.signOut()')<logoutSource.indexOf('purgeUserLocalData?.(user.id)'), 'Logout must not erase local workspace data until sign-out succeeds');
 assert.ok(logoutSource.includes('Your local data was kept'), 'Logout failure must preserve user data and explain recovery');
@@ -61,7 +61,7 @@ const docEvidenceStart=app.indexOf('function aiBuildDocumentEvidence(');
 const docEvidenceEnd=app.indexOf('\nasync function buildStudentBrainAIRequest',docEvidenceStart);
 assert.ok(docEvidenceStart>=0&&docEvidenceEnd>docEvidenceStart,'Document evidence helper must be present');
 const docEvidenceSource=app.slice(docEvidenceStart,docEvidenceEnd);
-const docHarness={aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiTextScore:()=>0};
+const docHarness={aiDocumentExtractedText:doc=>String(doc?.extractedJson?.extracted_text||doc?.extractedText||doc?.ocrText||doc?.summary||''),aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiChunkIntentScore:()=>0,aiTextScore:()=>0};
 vm.runInNewContext(docEvidenceSource+';this.aiBuildDocumentEvidence=aiBuildDocumentEvidence;',docHarness);
 const sampleDocs=[{id:'doc-a',name:'File A',extractedText:'alpha content from document A'},{id:'doc-b',name:'File B',extractedText:'beta content from document B'}];
 const unscoped=docHarness.aiBuildDocumentEvidence(sampleDocs,'uploaded information please');

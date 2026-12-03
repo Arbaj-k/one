@@ -163,7 +163,7 @@ assert.ok(app.includes('async function retryDocumentOCR('), 'Uploaded documents 
 assert.ok(app.includes('async function runImageOCR(file)'), 'Image OCR extraction must be available.');
 assert.ok(app.includes("const needsOcr=valid.some(file=>normalizedDocumentMime(file).startsWith('image/'))")&&app.includes('if(shouldRunDocumentOCR(pageText))')&&app.includes('await ensureOneDocumentLibraries(false,true)'), 'Text PDFs must not depend on loading OCR; scanned pages should load OCR lazily.');
 assert.ok(app.includes('oneDocumentLibraries.ocr=null;throw error')&&app.includes('oneDocumentLibraries.pdf=null;throw error'), 'Failed PDF/OCR library downloads must be retryable without a page refresh.');
-assert.ok(app.includes('if(!ocrFailed){await convertDocumentToJSON(id);await autoProcessDocumentInsights(id)}'), 'Unreadable uploads must be saved for retry without sending placeholder text to JSON conversion.');
+assert.ok(app.includes('if(!ocrFailed){await convertDocumentToJSON(id);const refreshed=') && app.includes("else{toast('Original file saved. Text extraction failed; use Retry OCR to process it again.')}") && app.includes('await autoProcessDocumentInsights(id)'), 'Unreadable uploads must be saved for retry without sending placeholder text to JSON conversion.');
 assert.ok(app.includes('const extractedJson=documentTextToJSON('), 'Uploaded document text must be normalized into JSON.');
 assert.ok(app.includes('extractedJson'), 'Extracted JSON must be saved with the uploaded document.');
 assert.ok(!app.includes('dataBase64:await fileToBase64(saved.blob)'), 'Original files must not be sent to multimodal AI analysis.');
@@ -388,7 +388,7 @@ assert.ok(persistedScheduleJSON.includes('Data Structures') && persistedSchedule
 assert.ok(app.includes("Saved structured timetable: "), 'Saved timetable JSON must be injected directly into Ask One document evidence.');
 assert.match(app, /if\(savedTimetableJSON\(doc(?:,question)?\)\)score\+=40/, 'Documents with saved timetable JSON must rank above unrelated uploads.');
 assert.doesNotThrow(() => new Function(app.slice(retrievalStart, retrievalEnd)), 'Retrieval helpers must remain valid JavaScript.');
-assert.ok(app.includes("timetable:extractTimetableData(doc.extractedText||'')"), 'Structured timetable rows must be included in AI context.');
+assert.ok(app.includes('timetable:extractTimetableData(aiDocumentExtractedText(doc)).slice(0,50)'), 'Structured timetable rows must be included in AI context using the normalized document text.');
 assert.match(app, /const taskSummary='Save this task\\?/,'Voice task creation must confirm its summary before saving.');
 assert.match(app, /if\(!confirm\(taskSummary\)\)\{toast\('Task not saved'\)/,'Cancelling voice task confirmation must not save.');
 assert.match(app, /const moneySummary='Save this money record\\?/,'Voice money actions must confirm record details before saving.');
@@ -496,7 +496,7 @@ assert.ok(app.includes("window.addEventListener('online',()=>{if(cloudReady&&clo
 assert.ok(app.includes("activeWorkspaceKey=nextUserId?KEY+'-user-'+nextUserId:KEY+'-guest'") && app.includes("restoreSyncMeta(nextUserId)"), 'Sync metadata and local workspace keys must remain account-scoped.');
 assert.ok(app.includes('function aiPrivacyControls()') && app.includes('data-ai-share'), 'Settings must expose per-category AI data-sharing controls.');
 assert.ok(app.includes("money:false") && app.includes("if(!privacy.money)selectedWorkspace.expenses=[]"), 'Money data must be excluded from AI by default and when disabled.');
-assert.ok(app.includes('const sourceAllowed=source=>') && app.includes('privacy.documents?context.inlineFile:undefined'), 'Disabled categories must also be excluded from AI source permissions and inline files.');
+assert.ok(app.includes('const sourceAllowed=source=>') && app.includes('const allowDocumentContext=privacy.documents;') && app.includes('allowDocumentContext?context.inlineFile:undefined'), 'Disabled categories must also be excluded from AI source permissions and inline files, including direct file questions.');
 assert.ok(app.includes("function exportData()") && app.includes("function restoreData()") && app.includes("function parseBackupPayload"), 'Workspace export and validated restore must remain available.');
 
 // Better Personal Memory: project relationships and grounded AI citations.

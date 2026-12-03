@@ -1471,7 +1471,7 @@ async function processUploadedDocumentsOnce(files,sourceNoteId=null,existingReco
    const existingRecord=(data.documents||[]).find(item=>item.id===id);const documentRecord={id,name:existingRecord?.name||file.name,originalName:file.name,type:isPdf?'pdf':'image',mimeType,size:file.size,pageCount:isPdf?(typeof pdf!=='undefined'?pdf.numPages:existingRecord?.pageCount||0):1,extractedText,extractedJson,chunks:splitDocumentIntoChunks(extractedText),ocrQuality:Math.round(documentTextQuality(usableText)*100),ocrEngine:window.Tesseract?'tesseract-eng+hin':'pdf-text-layer',ocrCompletedAt:Date.now(),created:existingRecord?.created||Date.now(),createdAt:existingRecord?.createdAt||Date.now(),updated:Date.now(),tags:existingRecord?.tags||[],note:existingRecord?.note||'',sourceNoteId:sourceNoteId||existingRecord?.sourceNoteId||null,sourceKind:sourceNoteId?'note-attachment':'uploaded-file',fileStored:fileStored||existingRecord?.fileStored||false,jsonStatus:'text_extracted',ocrStatus:ocrFailed?'failed':'complete',cloudUploadStatus:existingRecord?.cloudUploadStatus||'pending'};if(existingRecord)Object.assign(existingRecord,documentRecord);else data.documents.push(documentRecord);
    // A deliberate file upload enables document context for Ask One so extracted text/JSON can answer follow-up questions.
    data.aiPrivacy=data.aiPrivacy||{};data.aiPrivacy.documents=true;
-   persist();if(cloudReady&&cloudUser){documentRecord.cloudUploadStatus='uploading';try{await Promise.race([syncOriginalDocumentToCloud(documentRecord,file),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Cloud upload timed out')),20000))])}catch(uploadError){documentRecord.cloudUploadStatus='pending';documentRecord.cloudUploadError=String(uploadError.message||'Cloud upload failed').slice(0,300);persist();toast('File saved locally. Cloud upload will retry when connected.')}}if(window.OneAnalytics)window.OneAnalytics.trackEvent('document_uploaded',page);render();setProgress(92,'Processing '+file.name);toast('File uploaded. Extracting readable text and document data…');try{await convertDocumentToJSON(id);const refreshed=(data.documents||[]).find(item=>item.id===id);const hasRecoveredText=String(refreshed?.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim().length>=12;if(hasRecoveredText){refreshed.ocrStatus='complete';refreshed.ocrQuality=Math.max(Number(refreshed.ocrQuality)||0,Math.round(documentTextQuality(refreshed.extractedText)*100));refreshed.ocrEngine='gemini-vision+browser-ocr';persist();await autoProcessDocumentInsights(id)}else if(refreshed?.jsonStatus==='saved_to_knowledge'){refreshed.ocrStatus='complete';refreshed.ocrEngine='gemini-vision';persist();toast('Document visually processed. Text layer was unavailable; see structured data.')}}catch(processError){console.warn('Document visual extraction did not complete; original file is retained.');}
+   persist();if(cloudReady&&cloudUser){documentRecord.cloudUploadStatus='uploading';try{await Promise.race([syncOriginalDocumentToCloud(documentRecord,file),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Cloud upload timed out')),20000))])}catch(uploadError){documentRecord.cloudUploadStatus='pending';documentRecord.cloudUploadError=String(uploadError.message||'Cloud upload failed').slice(0,300);persist();toast('File saved locally. Cloud upload will retry when connected.')}}if(window.OneAnalytics)window.OneAnalytics.trackEvent('document_uploaded',page);render();setProgress(92,'Processing '+file.name);toast('File uploaded. Extracting readable text and document data…');try{if(!ocrFailed){await convertDocumentToJSON(id);const refreshed=(data.documents||[]).find(item=>item.id===id);const hasRecoveredText=String(refreshed?.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim().length>=12;if(hasRecoveredText){refreshed.ocrStatus='complete';refreshed.ocrQuality=Math.max(Number(refreshed.ocrQuality)||0,Math.round(documentTextQuality(refreshed.extractedText)*100));refreshed.ocrEngine='gemini-vision+browser-ocr';persist();await autoProcessDocumentInsights(id)}else if(refreshed?.jsonStatus==='saved_to_knowledge'){refreshed.ocrStatus='complete';refreshed.ocrEngine='gemini-vision';persist();toast('Document visually processed. Text layer was unavailable; see structured data.')}}else{toast('Original file saved. Text extraction failed; use Retry OCR to process it again.')}}catch(processError){console.warn('Document visual extraction did not complete; original file is retained.');}
   }catch(err){
    console.warn('Document extraction failed; attempting to preserve the original upload.');
    const alreadySaved=(data.documents||[]).some(item=>item.originalName===file.name&&Number(item.size)===Number(file.size)&&Number(item.created||0)>=uploadStartedAt-1000);
@@ -1739,7 +1739,7 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
   const ranked=aiRankDocumentChunks(sourceChunks,question),matching=ranked.filter(chunk=>chunk.score>0);
   // Meal menus and explicit document questions need the complete saved extract:
   // a Monday query must not lose Monday's row because OCR wording scored poorly.
-  if((targetDocId||documentQuestion)&&(mealMenuQuestion||!matching.length)){
+  if(targetDocId||(mealMenuQuestion&&matching.length)){
    const complete=sourceChunks.map((item,index)=>({...item,index,score:Math.max(0.01,aiChunkIntentScore(item,intent))}))
     .filter(item=>String(item.text||'').trim()).slice(0,Math.min(maxChunks,32));
    if(complete.length)return {doc,matching:complete,docScore:targetDocId?100:10};
@@ -1931,11 +1931,9 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
 async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  const token=await getStudentBrainAIToken(),context=await buildStudentBrainAIRequest(question,targetDocId);
  const privacy={notes:data.aiPrivacy?.notes===true,tasks:data.aiPrivacy?.tasks===true,projects:data.aiPrivacy?.projects===true,documents:data.aiPrivacy?.documents===true,money:data.aiPrivacy?.money===true,memories:data.aiPrivacy?.memories===true,people:data.aiPrivacy?.people===true};
- // A direct question about an uploaded file is an explicit, one-request
- // instruction to use that file. Never include documents marked private or
- // opted out of AI sharing, and do not change the user's persistent settings.
- const explicitDocumentQuestion=isDocumentContentQuestion(question);
- const allowDocumentContext=privacy.documents||explicitDocumentQuestion;
+ // The AI-sharing toggle is authoritative, including for direct file questions.
+ // A question must never override a user's documents opt-out setting.
+ const allowDocumentContext=privacy.documents;
  const selectedWorkspace={...context.workspace};
  if(!privacy.notes)selectedWorkspace.notes=[];
  if(!privacy.tasks)selectedWorkspace.tasks=[];
@@ -3071,6 +3069,11 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
 
   // Route workspace list/search and explicit task/note/project/money management to
   // the local command engine before AI planning, document retrieval or OCR fallback.
+  // Slash-prefixed money commands belong to the deterministic Money handler, not the generic task parser.
+  if(/^\s*\/expense\b/i.test(query)){
+    const expenseResult=await chatActionIntent(query);
+    if(expenseResult){reply(expenseResult,{pendingAction:!!pendingAction});return}
+  }
   const parsedLocal=window.OneCommands?.parseCommand?.(query);
   const localReadOrManage=(parsedLocal?.section&&(
     ['add','show','summary','delete','edit','complete','pause','resume'].includes(parsedLocal.action)
@@ -3131,7 +3134,8 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   }
   // Deterministic note, memory, project and Money writes must be handled locally
   // before the AI action planner can reinterpret or cross-route them.
-  const workspaceCreateIntent=/^\s*(?:(?:please|kindly)\s+)?(?:save|add|create|remember|record|log)\b.*\b(?:note|memory|project|expense|income|money|task|todo|spend|spent|spending)\b/i.test(query)
+  const workspaceCreateIntent=/^\s*\/expense\b/i.test(query)
+    ||/^\s*(?:(?:please|kindly)\s+)?(?:save|add|create|remember|record|log)\b.*\b(?:note|memory|project|expense|income|money|task|todo|spend|spent|spending)\b/i.test(query)
     ||/^\s*(?:remember|yaad rakhna)\b/i.test(query)
     ||/^\s*(?:i\s+)?(?:spent|paid|received|earned|lent|borrowed|repaid)\b/i.test(query)
     ||/^\s*[a-z][a-z'-]*\s+returned\b/i.test(query)
