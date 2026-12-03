@@ -13,6 +13,8 @@ const window={addEventListener:(name,fn)=>{handlers['window:'+name]=fn},getOneSu
 const context={window,document,localStorage,crypto:{randomUUID:()=> 'test-random-visitor-id'},console,Intl,Date,Set,Number,String,Promise};
 vm.runInNewContext(source,context,{filename:'analytics.js'});
 (async()=>{
+ assert.match(source,/metric\('Notes',notes,'Saved notes'\)/,'Personal notes count must use the numeric workspace metric.');
+ assert.match(source,/metric\('Uploaded documents',docs,'Files in your workspace'\)/,'Personal documents count must use the numeric workspace metric.');
  const api=window.OneAnalytics;
  assert.ok(api,'Analytics API should initialize');
  assert.equal(api.hasConsent(),false,'Consent must default to off');
