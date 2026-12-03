@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, phase-2-unified-authentication]
+    branches: [main, phase-2-unified-authentication, phase-7-restore-reliability, phase-7-ai-quality-evaluation]
   workflow_dispatch:
 
 jobs:
@@ -23,6 +23,12 @@ jobs:
         run: node tests/smoke.test.cjs
       - name: Run Phase 7 performance budgets and critical asset checks
         run: node tests/performance-budget.cjs
+      - name: Run Phase 7.3 AI quality contract checks
+        run: node tests/ai-quality-guardrails.cjs
+      - name: Check analytics JavaScript syntax
+        run: node --check analytics.js
+      - name: Run Phase 7.4 analytics privacy guardrails
+        run: node tests/analytics-privacy-guardrails.cjs
       - name: Run unified authentication guardrails
         run: node tests/auth-guardrails.cjs
       - name: Run SEO guardrails
