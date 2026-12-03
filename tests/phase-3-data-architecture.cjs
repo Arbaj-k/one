@@ -16,6 +16,16 @@ assert.ok(auth.includes("$('#one-continue-guest')?.addEventListener('click',clos
 assert.ok(auth.includes("Sign in only to enable cloud sync across devices"),"Login copy must explain that accounts are optional");
 assert.ok(auth.includes("signInButton.textContent='Enable cloud sync'"),"The header action must present account mode as optional cloud sync");
 
+// Guest-to-account migration must be explicit, backed up, and non-destructive.
+const guestMigrationSource=section("function migrateGuestWorkspaceToAccount(userId,accountKey){","function switchAccountWorkspace(user){","Guest workspace migration");
+assert.ok(guestMigrationSource.includes("const markerKey=KEY+'-guest-migration-'+userId"),"Guest migration must be tracked independently per account");
+assert.ok(guestMigrationSource.includes("if(!confirm('You have data in this browser’s Guest workspace."),"Guest data must never migrate without explicit consent");
+assert.ok(guestMigrationSource.includes("localStorage.setItem(accountKey+'-pre-guest-merge-'+userId"),"The account workspace must be backed up before merging guest data");
+assert.ok(guestMigrationSource.includes("mergeWorkspaceSnapshots(accountSnapshot,guestSnapshot)"),"Guest and account data must use the conflict-aware workspace merge");
+assert.ok(guestMigrationSource.includes("localStorage.setItem(accountKey,serialized)"),"Merged data must be saved under the signed-in account key");
+assert.ok(guestMigrationSource.includes("localStorage.setItem(markerKey,'merged')"),"Successful migration must be idempotently marked");
+assert.ok(guestMigrationSource.includes("localStorage.setItem(markerKey,'skipped')"),"Declined migration must not repeatedly prompt on every sign-in");
+
 // Durable local-first storage and recovery.
 has("const DATA_SCHEMA_VERSION=4;","Workspace schema version must be explicit");
 has("localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot)","Every local save must retain a last-good recovery snapshot");
