@@ -183,7 +183,7 @@ for (const id of ['page-content', 'modal-root', 'toast']) {
 // Core pages, data safety, document handling and CRUD routes.
 for (const token of [
   'function render()', 'function aiAnswer(question)', 'function processUploadedDocuments',
-  'const structuredDocuments=rankedJson.map(({doc})=>',
+  'const structuredDocuments=relevantRankedJson.map(({doc})=>',
   'const tokenHits=qTokens.reduce((sum,token)=>sum+(searchable.includes(token)?1:0),0);',
   'const phraseHit=normalizedQuery.length>5&&searchable.includes(normalizedQuery)?4:0;',
   'const contentQuality=aiDocumentExtractedText(doc).trim().length?1:0;',
