@@ -21,9 +21,20 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   });
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
+  await page.waitForSelector('#up-cmd-btn',{timeout:10000});
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('#one-cmd-palette');
+  await page.locator('#up-cmd-input').fill('New task');
+  assert.ok(await page.locator('.up-cmd-item').count()>0,'Command palette should find the new-task action.');
+  await page.keyboard.press('Escape');
+  await page.locator('#up-focus-btn').click();
+  await page.locator('[data-upgrade="preset"][data-mins="5"]').click();
+  await page.waitForFunction(()=>!!localStorage.getItem('one-focus-timer-v1:student-brain-data-v1-guest'));
+  await page.locator('#one-focus-modal [data-upgrade="stop-focus"]').click();
+
   // Today should expose direct, keyboard-accessible quick actions without changing the existing visual shell.
-  for (const label of ['Add task','Save note','Add expense','Upload file']) {
-    assert.equal(await page.locator('.home-quick-actions button').filter({hasText:label}).count(),1,'Today quick action must be visible: '+label);
+  for (const label of ['Add task','Save note','Log expense','Upload']) {
+    assert.equal(await page.locator('.today-quick-grid button').filter({hasText:label}).count(),1,'Today quick action must be visible: '+label);
   }
   await page.evaluate(()=>{
     const shifted=new Date(Date.now()-2*60*1000);
@@ -42,9 +53,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   assert.ok(await page.locator('#page-content').innerText().then(t=>t.includes('Good to see you again')));
-  const attentionText=await page.locator('.home-attention').innerText();
-  for (const label of ['Overdue tasks','Overdue repayments','Pending split-bill settlements','Overdue attention task','Meera owes you','Browser trip dinner']) {
-    assert.ok(attentionText.includes(label),'Needs your attention should include '+label);
+  const attentionText=(await Promise.all([page.locator('.today-up-next').innerText(),page.locator('.today-followups').innerText()])).join(' ');
+  for (const label of ['Up next','Overdue attention task','Who needs a reply?','Meera','450']) {
+    assert.ok(attentionText.includes(label),'Today dashboard should surface '+label);
   }
   // Routine notifications also use the same Asia/Kolkata clock, independent of browser timezone.
   await page.evaluate(()=>{
@@ -62,11 +73,18 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     try{const reg=await navigator.serviceWorker.ready;const items=await reg.getNotifications();return items.some(n=>n.title==='One · Task reminder'&&n.body.includes('Browser notification regression'))}catch{return false}
   },null,{timeout:15000});
   // Exercise task creation through the actual planner UI and verify persistence.
-  await page.locator('.stat-card[data-page="planner"]').first().click();
+  await page.locator('.kuro-nav button[data-page="tasks"]').click();
+  await page.locator('.up-habits-card').waitFor({timeout:10000});
+  await page.locator('#up-habit-name').fill('Browser habit regression');
+  await page.locator('[data-upgrade-form="add-habit"] button[type="submit"]').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').habits?.some(h=>h.name==='Browser habit regression'));
+
   await page.locator('[data-action="new-task"]').first().click();
   const taskForm=page.locator('#edit-form');
   await taskForm.locator('[name="title"]').fill('Browser regression task');
   await taskForm.locator('[name="due"]').fill(new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0'));
+  await taskForm.locator('#up-sub-input').fill('Prepare assignment outline');
+  await taskForm.locator('#up-sub-add-btn').click();
   await taskForm.locator('button[type="submit"]').click();
   // Saving closes the modal; verify the persisted model directly rather than
   // assuming the task appears in the current Today/Upcoming filtered view.
@@ -74,6 +92,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').tasks?.some(t=>t.title==='Browser regression task')}catch{return false}},null,{timeout:10000});
   let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')));
   assert.ok(saved.tasks.some(t=>t.title==='Browser regression task'),'Task UI save must persist to workspace storage.');
+  assert.ok(saved.tasks.find(t=>t.title==='Browser regression task')?.subtasks?.some(s=>s.text==='Prepare assignment outline'),'Task subtasks must persist with the task.');
 
   // Exercise the image OCR and PDF text-extraction paths with deterministic browser test adapters.
   await page.locator('button[data-page="vault"]').first().click();
@@ -95,7 +114,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Return home before using the dashboard shortcut for Money & Udhaar.
   await page.locator('.back-home-icon').click();
   // Exercise Money & Udhaar create form and verify the amount/category record.
-  await page.locator('.stat-card[data-page="expenses"]').first().click();
+  await page.locator('.kuro-nav button[data-page="expenses"]').click();
   await page.locator('[data-action="new-expense"]').first().click();
   const expenseForm=page.locator('#edit-form');
   await expenseForm.locator('[name="description"]').fill('Browser regression expense');
@@ -128,7 +147,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Return home before opening the Notes dashboard shortcut.
   await page.locator('.back-home-icon').click();
   // Exercise Knowledge note creation and ensure saved text survives a reload.
-  await page.locator('.stat-card[data-page="notes"]').first().click();
+  await page.locator('.kuro-nav button[data-page="notes"]').click();
   await page.locator('[data-action="new-note"]').first().click();
   const noteForm=page.locator('#edit-form');
   await noteForm.locator('[name="title"]').fill('Browser regression knowledge');
@@ -217,28 +236,30 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
 
   // Mobile layout: the old navigation was intentionally removed; verify
   // replacement home shortcuts remain reachable and each destination fits.
-  const mobile=await context.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  const mobile=await context.newPage();
+  await mobile.setViewportSize({width:390,height:844});
   const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));
   await mobile.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await mobile.waitForSelector('#page-content');
   const mobileLayout=await mobile.evaluate(()=>({
     viewport:document.documentElement.clientWidth,
     documentWidth:document.documentElement.scrollWidth,
-    createVisible:!!document.querySelector('.home-create-action')&&getComputedStyle(document.querySelector('.home-create-action')).display!=='none',
+    createVisible:!!document.querySelector('.today-quick-grid button')&&getComputedStyle(document.querySelector('.today-quick-grid')).display!=='none',
     shortcuts:[...document.querySelectorAll('#page-content [data-page]')].filter(x=>getComputedStyle(x).display!=='none').length
   }));
   assert.ok(mobileLayout.createVisible,'Mobile Home quick-create action must be visible');
-  assert.ok(mobileLayout.shortcuts>=5,'Home must expose reachable shortcuts without restoring removed navigation');
+  assert.ok(mobileLayout.shortcuts>=4,'Home must expose reachable task, vault and money shortcuts.');
   assert.ok(mobileLayout.documentWidth<=mobileLayout.viewport+1,'Mobile layout must not overflow horizontally');
   const mobileRoutes=[
-    ['planner','.stat-card[data-page="planner"]'],
-    ['uploads','.stat-card[data-page="uploads"]'],
-    ['notes','.stat-card[data-page="notes"]'],
-    ['expenses','.stat-card[data-page="expenses"]'],
-    ['projects','button[data-page="projects"]'],
-    ['ask','button[data-page="ask"]']
+    ['planner','.today-bottom-dock button[data-page="tasks"]'],
+    ['uploads','#one-more-nav button[data-page="vault"]'],
+    ['notes','#one-more-nav button[data-page="notes"]'],
+    ['expenses','.today-bottom-dock button[data-page="expenses"]'],
+    ['projects','#one-more-nav button[data-page="projects"]'],
+    ['ask','.today-bottom-dock button[data-page="ask"]']
   ];
   for(const [section,selector] of mobileRoutes){
+    if(['uploads','notes','projects'].includes(section))await mobile.locator('[data-action="toggle-more-nav"]').click();
     await mobile.locator(selector).first().click();
     await mobile.waitForTimeout(60);
     const widths=await mobile.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth}));
