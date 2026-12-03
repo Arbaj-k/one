@@ -8,6 +8,8 @@ const core=fs.readFileSync('workspace-upgrades-core.js','utf8');
 const css=fs.readFileSync('workspace-upgrades.css','utf8');
 for(const key of ['habits','focusSessions','categoryBudgets'])assert.match(app,new RegExp(key),'workspace data lifecycle must include '+key);
 assert.match(app,/OneUpgrades\?\.enhance/);
+assert.match(app,/workspaceKey:workspaceStorageKey/,'timer context must be scoped to the active workspace');
+assert.match(core,/one-focus-timer-v1:/,'timer storage key must be workspace-scoped');
 assert.match(app,/subtaskFieldHtml/);
 assert.match(app,/bindSubtaskForm/);
 assert.match(app,/subtasksJson/);
