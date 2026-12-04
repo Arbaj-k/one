@@ -260,6 +260,22 @@ async function readWorkspaceSnapshot(){
   req.onerror=()=>{const err=req.error||new Error('IndexedDB read failed');db.close();reject(err)};
  });
 }
+async function restoreWorkspaceFromIndexedDB(){
+ try{
+  const saved=await readWorkspaceSnapshot();
+  if(!saved?.data||typeof saved.data!=='object')return null;
+  const restored=migrateData(saved.data),serialized=JSON.stringify(restored);
+  // Recover only when the active localStorage copy is missing or unreadable.
+  // The IndexedDB snapshot is a safety copy, not a replacement for a newer readable copy.
+  localStorage.setItem(workspaceStorageKey(),serialized);
+  localStorage.setItem(workspaceStorageKey()+'-last-good',serialized);
+  window.studentBrainStorageHealth={state:'recovered',message:'Workspace recovered from its local safety copy'};
+  return restored;
+ }catch(err){
+  console.warn("Operation failed; diagnostic details redacted.");
+  return null;
+ }
+}
 async function migrateWorkspaceToIndexedDB(){
  try{
   const saved=await readWorkspaceSnapshot();
@@ -3650,7 +3666,9 @@ function switchAccountWorkspace(user){
   activeWorkspaceKey=nextUserId?KEY+'-user-'+nextUserId:KEY+'-guest';
   lastSyncedAt=null;restoreSyncMeta(nextUserId);
   let saved=localStorage.getItem(activeWorkspaceKey);
-  if(nextUserId&&!saved){
+  let recoveredFromIndexedDB=null;
+  if(!saved)recoveredFromIndexedDB=await restoreWorkspaceFromIndexedDB();
+  if(nextUserId&&!saved&&!recoveredFromIndexedDB){
    let claimedBy=null;try{claimedBy=localStorage.getItem(LEGACY_OWNER_KEY)}catch(_){}
    const legacy=localStorage.getItem(KEY+'-guest')||localStorage.getItem(KEY);
    if(!claimedBy&&legacy&&confirm('This phone has older One data that was saved before account separation. Is this the account that originally owned that data? Choose OK to move a protected copy into this account, or Cancel if this is a different account.')){
@@ -3661,8 +3679,12 @@ function switchAccountWorkspace(user){
    }
   }
   if(saved){
-   try{data=migrateData(JSON.parse(saved))}catch(error){console.warn("Operation failed; diagnostic details redacted.");data=starter()}
-  }else{data=starter();localStorage.setItem(activeWorkspaceKey,JSON.stringify(data))}
+   try{data=migrateData(JSON.parse(saved))}catch(error){
+    console.warn("Operation failed; diagnostic details redacted.");
+    data=await restoreWorkspaceFromIndexedDB()||starter();
+   }
+  }else if(recoveredFromIndexedDB)data=recoveredFromIndexedDB;
+  else{data=starter();localStorage.setItem(activeWorkspaceKey,JSON.stringify(data))}
   await migrateWorkspaceToIndexedDB();
   render();
   if(nextUserId){
