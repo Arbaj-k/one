@@ -2010,7 +2010,8 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
    networkError=null;
   }catch(error){networkError=error;response=null}
   finally{clearTimeout(timeoutId)}
-  if(networkError?.name==='AbortError')break;
+  // A timeout is transient too: retry it once just like a temporary 502/503/504.
+  // Keep the retry bounded so a stalled provider cannot leave Ask One loading forever.
   if(response&&![502,503,504].includes(response.status))break;
   if(attempt===0){
    await new Promise(resolve=>setTimeout(resolve,700));
