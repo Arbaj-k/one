@@ -260,17 +260,29 @@ assert.match(moneyBlock,/const record=\{id:uid\(\),description,person:person\|\|
 assert.match(moneyBlock,/pendingAction=\{type:'create-record',collection:'expenses',record/,'money action must create a confirmation draft');
 // End-to-end local executor coverage: deterministic create + readback for the core workspace.
 const taskCreate=commandWindow.OneCommands.executeCommand('Add task E2E audit deliverable tomorrow');
-assert.match(taskCreate.answer,/Task added:/,'Task command should return a successful local-save response');
-assert.ok(commandData.tasks.some(x=>/E2E audit deliverable/i.test(x.title)),'Task command should persist a task record');
+assert.match(taskCreate.answer,/Reply YES to save or NO to cancel/i,'Task command must show a save preview');
+assert.equal(commandData.tasks.length,0,'Task must not save before confirmation');
+commandWindow.OneCommands.executeCommand('yes');
+assert.ok(commandData.tasks.some(x=>/E2E audit deliverable/i.test(x.title)),'Confirmed task command should persist a task record');
 const noteCreate=commandWindow.OneCommands.executeCommand('Save note E2E audit unique note text');
-assert.match(noteCreate.answer,/Note saved/i,'Note command should confirm local persistence');
-assert.ok(commandData.notes.some(x=>/E2E audit unique text/i.test(x.content)),'Note command should persist the note body after stripping the structural "note" keyword');
+assert.match(noteCreate.answer,/Reply YES to save or NO to cancel/i,'Note command must show a save preview');
+assert.equal(commandData.notes.length,0,'Note must not save before confirmation');
+commandWindow.OneCommands.executeCommand('yes');
+assert.ok(commandData.notes.some(x=>/E2E audit unique text/i.test(x.content)),'Confirmed note command should persist the note body after stripping the structural "note" keyword');
 const projectCreate=commandWindow.OneCommands.executeCommand('Create project E2E Audit Unique');
-assert.match(projectCreate.answer,/Project created:/,'Project command should confirm creation');
-assert.ok(commandData.projects.some(x=>/E2E Audit Unique/i.test(x.name)),'Project command should persist the project');
+assert.match(projectCreate.answer,/Reply YES to create or NO to cancel/i,'Project command must show a creation preview');
+assert.equal(commandData.projects.length,0,'Project must not save before confirmation');
+commandWindow.OneCommands.executeCommand('yes');
+assert.ok(commandData.projects.some(x=>/E2E Audit Unique/i.test(x.name)),'Confirmed project command should persist the project');
 const routineCreate=commandWindow.OneCommands.executeCommand('routine daily E2E audit morning walk');
-assert.match(routineCreate.answer,/Routine added:/,'Routine command should confirm creation');
-assert.ok(commandData.routines.some(x=>/E2E audit/i.test(x.title)),'Routine command should persist the routine subject after structural words are stripped');
+assert.match(routineCreate.answer,/Reply YES to save or NO to cancel/i,'Routine command must show a save preview');
+assert.equal(commandData.routines.length,0,'Routine must not save before confirmation');
+commandWindow.OneCommands.executeCommand('yes');
+assert.ok(commandData.routines.some(x=>/E2E audit/i.test(x.title)),'Confirmed routine command should persist the routine subject after structural words are stripped');
+const cancelledTask=commandWindow.OneCommands.executeCommand('Add task E2E cancelled task');
+assert.equal(commandData.tasks.length,1,'A second task must remain unsaved until confirmation');
+commandWindow.OneCommands.executeCommand('no');
+assert.equal(commandData.tasks.length,1,'NO must cancel task creation');
 const noteRead=commandWindow.OneCommands.executeCommand('search notes E2E audit unique note text');
 assert.match(noteRead.answer,/E2E audit unique text/i,'Notes retrieval should return the just-saved note body after structural words are stripped');
 
