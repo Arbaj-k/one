@@ -1,0 +1,138 @@
+/* One — clean flat workspace refresh
+   Presentation-only overrides. Keeps app markup, interactions and data logic intact. */
+body.kuro{
+  --k-bg:#fafaf8;
+  --k-panel:transparent;
+  --k-sunk:#f2f2ef;
+  --k-line:#e8e8e4;
+  --k-radius:0px;
+}
+html[data-kuro=dark] body.kuro{
+  --k-bg:#141414;
+  --k-panel:transparent;
+  --k-sunk:#202020;
+  --k-line:#303030;
+}
+body.kuro #page-content{
+  max-width:1160px;
+}
+body.kuro #page-content :is(.card,.panel,.stat-card,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action,
+  .home-overdue,.hero-card,.document-upload-card){
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+body.kuro #page-content :is(.card,.panel,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action,
+  .document-upload-card){
+  padding:18px 0!important;
+}
+body.kuro #page-content :is(.card,.panel,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action,
+  .document-upload-card) + :is(.card,.panel,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action){
+  border-top:1px solid var(--k-line)!important;
+}
+body.kuro #page-content .today-stat-grid{
+  gap:0!important;
+  border-block:1px solid var(--k-line)!important;
+}
+body.kuro #page-content .today-stat-grid .stat-card{
+  min-width:0;
+  padding:17px 20px!important;
+  border:0!important;
+  border-right:1px solid var(--k-line)!important;
+}
+body.kuro #page-content .today-stat-grid .stat-card:last-child{
+  border-right:0!important;
+}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon){
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+body.kuro #page-content .list-item{
+  padding:15px 0!important;
+  border-bottom:1px solid var(--k-line)!important;
+}
+body.kuro #page-content .list-item:last-child{border-bottom:0!important}
+body.kuro #page-content :is(.toolbar,.quick-actions){margin-block:18px!important}
+body.kuro #page-content .empty{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:30px 0!important;
+}
+body.kuro #page-content .empty .empty-symbol{
+  background:transparent!important;
+  border:0!important;
+}
+body.kuro #page-content :is(.tag,.chip,.badge){
+  border-radius:4px!important;
+  box-shadow:none!important;
+}
+body.kuro #page-content :is(.btn,.quick-add-option,.suggestion){
+  box-shadow:none!important;
+}
+body.kuro #page-content .quick-add-option{
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid var(--k-line)!important;
+  border-radius:0!important;
+  padding:14px 2px!important;
+}
+body.kuro #page-content .quick-add-option>span{
+  background:transparent!important;
+}
+body.kuro #page-content :is(.chat-intro,.chat-form,.one-command-picker){
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+body.kuro #page-content .chat-intro{
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid var(--k-line)!important;
+  padding:12px 0 20px!important;
+}
+body.kuro #page-content .chat-form{
+  background:var(--k-sunk)!important;
+  border:1px solid var(--k-line)!important;
+}
+body.kuro #page-content .bubble.assistant{
+  box-shadow:none!important;
+}
+body.kuro #page-content .bubble.user{
+  border-radius:12px!important;
+}
+body.kuro .kuro-sidebar{
+  box-shadow:none!important;
+}
+body.kuro .kuro-brand{
+  border-bottom:1px solid var(--k-line)!important;
+}
+body.kuro .topbar{
+  box-shadow:none!important;
+}
+@media(max-width:700px){
+  body.kuro #page-content .today-stat-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  body.kuro #page-content .today-stat-grid .stat-card{
+    padding:14px 10px!important;
+    border-right:1px solid var(--k-line)!important;
+    border-bottom:1px solid var(--k-line)!important;
+  }
+  body.kuro #page-content .today-stat-grid .stat-card:nth-child(2n){
+    border-right:0!important;
+  }
+  body.kuro #page-content .today-stat-grid .stat-card:nth-last-child(-n+2){
+    border-bottom:0!important;
+  }
+  body.kuro #page-content :is(.card,.panel,.note-card,.document-card,
+    .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action){
+    padding:14px 0!important;
+  }
+}
