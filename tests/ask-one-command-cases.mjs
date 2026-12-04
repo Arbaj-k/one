@@ -260,7 +260,7 @@ assert.match(moneyBlock,/const record=\{id:uid\(\),description,person:person\|\|
 assert.match(moneyBlock,/pendingAction=\{type:'create-record',collection:'expenses',record/,'money action must create a confirmation draft');
 // Creation handlers must be reachable as siblings inside the add-action router.
 const addRouterStart=parserSource.indexOf("if(p.action==='add'){");
-const addRouterEnd=parserSource.indexOf("\n  if(p.action==='summary'",addRouterStart);
+const addRouterEnd=parserSource.indexOf("\n if(p.action==='summary'",addRouterStart);
 assert.ok(addRouterStart>=0&&addRouterEnd>addRouterStart,'add-action router must be present');
 const addRouterSource=parserSource.slice(addRouterStart,addRouterEnd);
 for(const section of ['routines','projects','money'])assert.ok(addRouterSource.includes("if(s==='"+section+"')"),section+' creation handler must be inside the add-action router');
