@@ -23,3 +23,5 @@ jobs:
         run: node tests/account-delete-guardrails.cjs
       - name: Run SEO guardrails
         run: node tests/seo-guardrails.cjs
+      - name: Run WhatsApp webhook guardrails
+        run: node tests/whatsapp-webhook-guardrails.cjs
