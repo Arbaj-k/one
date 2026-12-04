@@ -580,3 +580,34 @@ html body.ask-page .main:has(.chat-shell) form#chat-form.chat-form{
     padding-bottom:calc(7px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Compact PDF/image attachment control in the Ask One composer. */
+body.ask-page #page-content .chat-form{
+  display:flex!important;align-items:center!important;gap:8px!important;
+}
+body.ask-page #page-content .ask-upload-trigger{
+  flex:0 0 38px!important;width:38px!important;height:38px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;border:1px solid var(--border-color,#d8d8d8)!important;
+  border-radius:11px!important;background:var(--surface,#fff)!important;
+  color:var(--text-color,#222)!important;cursor:pointer!important;
+}
+body.ask-page #page-content .ask-upload-trigger svg{
+  width:18px!important;height:18px!important;fill:none!important;
+  stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+body.ask-page #page-content .ask-upload-trigger:hover{
+  background:var(--surface-hover,#f1f1ef)!important;
+}
+body.ask-page #page-content .chat-form #chat-input{
+  min-width:0!important;flex:1 1 auto!important;
+}
+body.ask-page #page-content #ask-one-upload-status{
+  min-height:0;font-size:11px;line-height:1.4;color:var(--muted,#777);
+  padding:0 4px;overflow-wrap:anywhere;
+}
+@media(max-width:520px){
+ body.ask-page #page-content .ask-upload-trigger{flex-basis:36px!important;width:36px!important;height:36px!important}
+}
