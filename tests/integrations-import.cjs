@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const listeners = {};
-const window = { setTimeout: () => 0 };
+const window = {};
 const document = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
 const location = { search: '' };
 const history = { replaceState: () => {} };
@@ -11,8 +11,8 @@ vm.runInNewContext(fs.readFileSync('integrations.js', 'utf8'), {
   Array, Math, Set, RegExp, location, history
 });
 const parse = window.OneIntegrations.parseStatement;
-const appSource = fs.readFileSync('app.js', 'utf8');
-const htmlSource = fs.readFileSync('index.html', 'utf8');
+const appSource=fs.readFileSync('app.js','utf8');
+const htmlSource=fs.readFileSync('index.html','utf8');
 assert.ok(appSource.includes('integrations:()=>window.OneIntegrations?.page()'));
 assert.ok(appSource.includes('one:bank-import'));
 assert.ok(htmlSource.includes('src="integrations.js"'));
