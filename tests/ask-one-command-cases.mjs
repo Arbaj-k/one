@@ -258,6 +258,14 @@ assert.match(moneyBlock,/category='Food'/,'food category detection must exist');
 assert.match(moneyBlock,/category='Travel'/,'travel category detection must exist');
 assert.match(moneyBlock,/const record=\{id:uid\(\),description,person:person\|\|''/,'money record construction must preserve optional person');
 assert.match(moneyBlock,/pendingAction=\{type:'create-record',collection:'expenses',record/,'money action must create a confirmation draft');
+// Creation handlers must be reachable as siblings inside the add-action router.
+const addRouterStart=parserSource.indexOf("if(p.action==='add'){");
+const addRouterEnd=parserSource.indexOf("\n  if(p.action==='summary'",addRouterStart);
+assert.ok(addRouterStart>=0&&addRouterEnd>addRouterStart,'add-action router must be present');
+const addRouterSource=parserSource.slice(addRouterStart,addRouterEnd);
+for(const section of ['routines','projects','money'])assert.ok(addRouterSource.includes("if(s==='"+section+"')"),section+' creation handler must be inside the add-action router');
+assert.ok(addRouterSource.indexOf("if(s==='routines')")<addRouterSource.indexOf("if(s==='money')"),'routine creation must not be nested inside money handling');
+assert.ok(addRouterSource.indexOf("if(s==='projects')")<addRouterSource.indexOf("if(s==='money')"),'project creation must not be nested inside money handling');
 // End-to-end local executor coverage: deterministic create + readback for the core workspace.
 const taskCreate=commandWindow.OneCommands.executeCommand('Add task E2E audit deliverable tomorrow');
 assert.match(taskCreate.answer,/Reply YES to save or NO to cancel/i,'Task command must show a save preview');
