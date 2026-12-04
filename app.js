@@ -2061,10 +2061,12 @@ async function requestAskOneActionPlan(question){
  const asksAboutAttachedContent=/\b(?:this|that|these|those|attached|uploaded|file|pdf|image|document|screenshot|photo|iska|iske|iski|isme|isey|isse|yeh|ye|इसका|इसकी|इसके|इसमें|इसे|यह|ये)\b/i.test(q);
  if(isAskOneReadOnlyQuestion(q)||asksAboutAttachedContent)return {kind:'none',sources:[]};
  const result=await requestStudentBrainAI(question,null,'action_plan');
+ const writeLike=/^\s*(?:(?:please|kindly)\s+)?(?:add|create|make|save|record|log|schedule|set|remind|delete|remove|complete|finish|mark|update|change|pause|resume|spent|earned|received|lent|borrowed|repaid|remember|yaad)\b/i.test(q);
+ const clarifyUnsafeWrite=()=>({answer:'Main is command ka action safely identify nahi kar paaya. Kya create, update ya delete karna hai aur kis detail ke saath? Abhi koi data change nahi kiya.',sources:['Ask One']});
  let plan;
  try{plan=JSON.parse(String(result.answer||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,''))}
- catch{return null}
- if(!plan||!['action','clarify','none'].includes(plan.kind))return null;
+ catch{return writeLike?clarifyUnsafeWrite():null}
+ if(!plan||!['action','clarify','none'].includes(plan.kind))return writeLike?clarifyUnsafeWrite():null;
  // A question is read-only unless the user clearly issues an imperative task command.
  if(isAskOneReadOnlyQuestion(question)&&plan.kind==='action'&&/^create_|^update_|^delete_/.test(String(plan.action||'')))return {kind:'none',sources:[]};
  if(plan.kind==='none')return {kind:'none',sources:[]};
