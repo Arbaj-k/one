@@ -3707,8 +3707,8 @@ document.addEventListener('change',async event=>{
  const file=picker.files?.[0];picker.value='';
  if(!file)return;
  const mime=String(file.type||'').toLowerCase();
- const isPdf=mime==='application/pdf'||/\\.pdf$/i.test(file.name);
- const isImage=mime.startsWith('image/')||/\\.(?:jpe?g|png|webp|heic|heif)$/i.test(file.name);
+ const isPdf=mime==='application/pdf'||/\.pdf$/i.test(file.name);
+ const isImage=mime.startsWith('image/')||/\.(?:jpe?g|png|webp|heic|heif)$/i.test(file.name);
  const status=document.querySelector('#ask-one-upload-status');
  if(!isPdf&&!isImage){if(status)status.textContent='Choose a PDF or supported image.';toast('Only PDF and image files are supported');return}
  if(file.size>12*1024*1024){if(status)status.textContent='File exceeds the 12 MB limit.';toast('File is over 12 MB');return}
