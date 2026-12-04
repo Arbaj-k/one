@@ -282,6 +282,10 @@ Rules:
       try {
         const candidateResponse = await callGemini(model);
         if (candidateResponse.ok) {
+          console.info("Gemini candidate succeeded.", JSON.stringify({
+            model, attempt: index + 1,
+            attemptMs: Math.round(performance.now() - attemptStartedAt),
+          }));
           aiResponse = candidateResponse;
           lastFailure = null;
           break;
