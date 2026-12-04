@@ -1999,7 +1999,8 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  // Bound every AI request so a stalled network cannot leave Ask One loading forever.
  for(let attempt=0;attempt<2;attempt++){
   const controller=new AbortController();
-  const timeoutId=setTimeout(()=>controller.abort(),30000);
+  // The Worker allows up to 60s for Supabase; leave a small buffer so the UI does not abort a valid Gemini fallback early.
+   const timeoutId=setTimeout(()=>controller.abort(),55000);
   try{
    response=await fetch(endpoint,{
     method:'POST',
