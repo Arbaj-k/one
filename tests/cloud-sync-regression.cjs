@@ -84,5 +84,8 @@ assert.ok(app.includes('documentFileForOcr(file)'), 'HEIC/HEIF OCR must use a br
 
 // Phase 4: local pending snapshot is retained for offline recovery.
 assert.ok(app.includes("'-pending-cloud'"), 'Offline workspace changes must retain a local pending-cloud snapshot');
+assert.ok(app.includes('async function restoreWorkspaceFromIndexedDB()'), 'Missing/corrupt localStorage must recover from the IndexedDB workspace safety copy');
+assert.ok(app.includes('data=await restoreWorkspaceFromIndexedDB()||starter()'), 'Corrupt local workspace data must attempt IndexedDB recovery before starting empty');
+
 assert.ok(app.includes("window.addEventListener('online'"), 'Workspace sync must retry when connectivity returns');
 assert.ok(app.includes('return queueCloudSave()'), 'Reconnect handler must queue a fresh merged workspace snapshot');
