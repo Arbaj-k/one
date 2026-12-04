@@ -1,0 +1,11 @@
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync(require.resolve('../commands.js'), 'utf8');
+assert.match(source, /actionUndoSnapshots=new Map\(\)/, 'Undo snapshots must be kept in memory');
+assert.match(source, /function workspaceSnapshot\(\)/, 'Undo must capture the current workspace snapshot');
+assert.match(source, /workspaceSnapshot\(\)!==snapshot/, 'Undo must refuse to overwrite a workspace changed after the action');
+assert.match(source, /entry\.undoAvailable=false/, 'Stale undo entries must be marked unavailable');
+assert.match(source, /actionUndoSnapshots\.delete\(id\)/, 'Undo snapshots must be cleared after use or rejection');
+assert.match(source, /actionUndoSnapshots\.clear\(\)/, 'Clearing history must release undo snapshots');
+console.log('Ask One undo safety guardrails passed.');
