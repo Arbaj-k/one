@@ -1995,7 +1995,7 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  const sourceAllowed=source=>(privacy.notes||!source.startsWith('Note: '))&&(privacy.tasks||!source.startsWith('Task: '))&&(privacy.projects||!source.startsWith('Project: '))&&(privacy.memories||!source.startsWith('Personal memory: '))&&(privacy.people||source!=='People & Follow-ups')&&(privacy.money||source!=='Money & Udhaar')&&(allowDocumentContext||!(/^(?:File: |Document JSON: )/.test(source)));
  const body={message:question,mode:mode||undefined,workspace:{...selectedWorkspace,today:today(),timezone:workspaceTimezone(),dateInterpretation:'Interpret aaj/today as workspace.today. Interpret kal/tomorrow as the next calendar day for future reminders; interpret kal/yesterday only when the user clearly describes a past event (e.g. diya tha, hua tha, yesterday). Never claim data is not uploaded when the user is asking to create a reminder or briefing; use the local workspace action flow.'},allowedSources:context.sources.filter(sourceAllowed),inlineFile:allowDocumentContext?context.inlineFile:undefined,fileRef:allowDocumentContext?context.fileRef:undefined};
  let response,networkError;
- const endpoint=CLOUD_URL+'/functions/v1/student-brain-ai';
+ const endpoint='https://one-api-edge.khanarbaz62167.workers.dev/v1/ai';
  // Bound every AI request so a stalled network cannot leave Ask One loading forever.
  for(let attempt=0;attempt<2;attempt++){
   const controller=new AbortController();
@@ -2021,7 +2021,7 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
   const detail=String(networkError?.message||'').toLowerCase();
   if(networkError?.name==='AbortError')throw new Error('The AI request timed out. Check your connection and retry.');
   if(detail.includes('failed to fetch')||networkError instanceof TypeError){
-   throw new Error('Could not reach the Supabase AI endpoint after a retry. Check your internet connection and confirm that the student-brain-ai Edge Function is deployed and its CORS settings allow this website. Your saved data remains local.');
+   throw new Error('Could not reach the One API edge after a retry. Check your internet connection and confirm the Cloudflare Worker is available. Your saved data remains local.');
   }
   throw new Error('The AI connection could not be opened after a retry. Check your connection and try again.');
  }
@@ -2032,11 +2032,11 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  }
  let result={};
  try{result=await response.json()}catch{
-  if(!response.ok)throw new Error('AI service returned HTTP '+response.status+' without a readable response. Verify the Edge Function deployment and CORS configuration.');
+  if(!response.ok)throw new Error('AI service returned HTTP '+response.status+' without a readable response. Verify the Cloudflare Worker and its upstream configuration.');
   throw new Error('AI service returned an unreadable response. Please retry.');
  }
  if(!response.ok){
-  if(response.status===404)throw new Error('The student-brain-ai Edge Function was not found. Deploy it to the configured Supabase project, then retry.');
+  if(response.status===404)throw new Error('The One API edge route was not found. Verify the Cloudflare Worker deployment, then retry.');
   if(response.status===401||response.status===403)throw new Error(result.error||'AI session was rejected. Refresh the page and retry; check the function authentication settings if this continues.');
   throw new Error(result.error||('AI request failed (HTTP '+response.status+').'));
  }
