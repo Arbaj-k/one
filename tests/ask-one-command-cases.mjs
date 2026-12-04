@@ -84,6 +84,12 @@ assert.equal(slashTask.section,'tasks','slash task body should route to task par
 assert.equal(slashTask.date,'2026-11-17','slash task tomorrow should resolve the correct date');
 
 assert.ok(taskIntentSource.includes('const originalQuery=String(question||')&&taskIntentSource.includes('const commandPrefix=query.match'), 'slash commands must normalize to deterministic action intents before routing');
+assert.ok(taskIntentSource.includes("const navigationMatch=query.match"), 'Ask One must recognize explicit natural-language page navigation commands');
+assert.ok(taskIntentSource.includes("'daily planner':'planner'")&&taskIntentSource.includes("'expenses':'expenses'"), 'Ask One must map common feature names to app pages');
+assert.ok(taskIntentSource.includes('what can you do'), 'Ask One must explain supported workspace commands on request');
+const commandUiSource=readFileSync(new URL('../ask-one-command-ui.js',import.meta.url),'utf8');
+assert.ok(commandUiSource.includes('data-one-command-text')&&commandUiSource.includes('Show my pending tasks'), 'Ask One must expose tappable, editable command examples');
+
 const prefixedTask=parser.parseCommand('add task assignment karna hai kal 7 baje');
 assert.equal(prefixedTask.section,'tasks','normalized /task requests must be routed to task section');
 assert.equal(prefixedTask.date,'2026-11-17','normalized /task requests must resolve tomorrow correctly');
