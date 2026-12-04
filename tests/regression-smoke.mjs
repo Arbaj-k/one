@@ -141,7 +141,7 @@ assert.ok(css.includes('.create-radial-menu'), '3D radial Quick Add menu styles 
 assert.ok(css.includes('@keyframes create-orb-pop'), 'Radial Quick Add pop-out animation is missing.');
 
 assert.ok(app.includes('async function requestStudentBrainAI('), 'Ask My Brain must call the secure AI function.');
-assert.ok(app.includes('/functions/v1/student-brain-ai'), 'Ask My Brain AI endpoint is missing.');
+assert.ok(app.includes('https://one-api-edge.khanarbaz62167.workers.dev/v1/ai'), 'Ask My Brain must route through the Cloudflare AI edge.');
 assert.ok(!app.includes('signInAnonymously()'), 'One must not create anonymous sessions; login is compulsory.');
 assert.ok(app.includes('const AI_FILES_DB='), 'Original file browser storage is missing.');
 assert.ok(!app.includes('dataBase64:await fileToBase64(saved.blob)'), 'Ask My Brain should use extracted text only, not send original PDF/image for multimodal analysis.');
