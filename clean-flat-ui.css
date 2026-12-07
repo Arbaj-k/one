@@ -136,3 +136,100 @@ body.kuro .topbar{
     padding:14px 0!important;
   }
 }
+
+
+/* 2026-12-07: remove decorative tile/card chrome across the workspace.
+   Keep form controls, dialogs, actionable buttons and real data tables distinct. */
+body.kuro #page-content :is(
+  .today-card,.today-quick-note,.today-stat-grid .stat-card,
+  .today-briefing,.today-up-next,.today-followups,
+  .up-habits-card,.up-cat-budgets,.up-habit-row,.up-cat-row,
+  .up-receipt-pick,.today-ask-form,.today-quick-grid button,
+  .today-ask-chips button,.today-follow-avatar,
+  .dashboard-card,.feature-card,.overview-card,.widget-card,
+  .analytics-card,.integration-card,.shared-card,.memory-card,
+  .vault-card,.expense-card,.project-card,.task-card
+){
+  box-shadow:none!important;
+}
+body.kuro #page-content :is(
+  .today-card,.today-quick-note,.today-stat-grid .stat-card,
+  .today-briefing,.today-up-next,.today-followups,
+  .dashboard-card,.feature-card,.overview-card,.widget-card,
+  .analytics-card,.integration-card,.shared-card,.memory-card,
+  .vault-card,.expense-card,.project-card,.task-card
+){
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+}
+body.kuro #page-content :is(
+  .today-card,.today-quick-note,.today-briefing,.today-up-next,
+  .today-followups,.dashboard-card,.feature-card,.overview-card,
+  .widget-card,.analytics-card,.integration-card,.shared-card,
+  .memory-card,.vault-card,.expense-card,.project-card,.task-card
+){
+  padding:16px 0!important;
+}
+body.kuro #page-content .today-stat-grid{
+  gap:0!important;
+  border-block:1px solid var(--k-line)!important;
+}
+body.kuro #page-content .today-stat-grid .stat-card{
+  padding:14px 16px!important;
+  border-right:1px solid var(--k-line)!important;
+  border-bottom:0!important;
+}
+body.kuro #page-content .today-stat-grid .stat-card:last-child{border-right:0!important}
+body.kuro #page-content :is(.today-task-row,.today-follow-row,.today-briefing-list article){
+  border-color:var(--k-line)!important;
+}
+body.kuro #page-content :is(.today-ask-form,.today-quick-note-form textarea,.today-quick-note-form input){
+  box-shadow:none!important;
+}
+body.kuro #page-content .today-quick-grid button{
+  min-height:42px!important;
+  border:0!important;
+  border-bottom:1px solid var(--k-line)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  justify-content:flex-start!important;
+}
+body.kuro #page-content .today-ask-chips button{
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid var(--k-line)!important;
+  border-radius:0!important;
+}
+body.kuro #page-content :is(.up-habit-row,.up-cat-row,.up-receipt-pick){
+  border:0!important;
+  border-bottom:1px solid var(--k-line)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  padding-inline:0!important;
+}
+body.kuro #page-content :is(.card,.panel,.stat-card,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action,
+  .home-overdue,.hero-card,.document-upload-card,.today-card,.today-quick-note,
+  .today-briefing,.today-up-next,.today-followups){
+  outline:0!important;
+}
+body.kuro #page-content :is(.card,.panel,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action,
+  .document-upload-card,.today-card,.today-quick-note,.today-briefing,
+  .today-up-next,.today-followups) + :is(.card,.panel,.note-card,.document-card,
+  .settings-panel,.memory-explainer,.vault-timeline,.expense-quick-action,
+  .document-upload-card,.today-card,.today-quick-note,.today-briefing,
+  .today-up-next,.today-followups){
+  border-top:1px solid var(--k-line)!important;
+}
+@media(max-width:700px){
+  body.kuro #page-content .today-stat-grid .stat-card{
+    padding:12px 10px!important;
+    border-bottom:1px solid var(--k-line)!important;
+  }
+  body.kuro #page-content .today-stat-grid .stat-card:nth-child(2n){border-right:0!important}
+  body.kuro #page-content .today-stat-grid .stat-card:nth-last-child(-n+2){border-bottom:0!important}
+  body.kuro #page-content :is(.today-card,.today-quick-note,.today-briefing,
+    .today-up-next,.today-followups){padding:13px 0!important}
+}
