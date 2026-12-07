@@ -22,4 +22,13 @@ assert.match(integrations, /auth\.getUser\(bearer\)/);
 assert.match(integrations, /eq\("user_id", authData\.user\.id\)/);
 assert.match(ui, /google-oauth-start/);
 assert.match(ui, /google-integrations/);
+
+const integrationPage = fs.readFileSync(path.join(root, 'integrations.js'), 'utf8');
+const setup = fs.readFileSync(path.join(root, 'docs/google-workspace-oauth-setup.md'), 'utf8');
+assert.doesNotMatch(integrationPage, /functions\.invoke\(['"]google-oauth['"]/);
+assert.match(ui, /functions\.invoke|invoke\(['"]google-integrations['"]/);
+assert.match(ui, /google-oauth-start/);
+assert.match(setup, /functions\/v1\/google-oauth-callback/);
+assert.match(setup, /202612050001_google_oauth_foundation\.sql/);
+
 console.log('Google OAuth foundation guardrails passed.');

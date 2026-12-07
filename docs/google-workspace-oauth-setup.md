@@ -4,7 +4,7 @@ This change adds the server-side OAuth foundation for Google Calendar, Gmail and
 
 ## Redirect URI to register in Google Cloud
 
-`https://tcthrfpkydcmenxwajfg.supabase.co/functions/v1/google-oauth`
+`https://tcthrfpkydcmenxwajfg.supabase.co/functions/v1/google-oauth-callback`
 
 Authorized JavaScript origin for the static app:
 `https://arbaj-k.github.io`
@@ -21,7 +21,7 @@ The function also uses Supabase's standard `SUPABASE_URL`, `SUPABASE_ANON_KEY`, 
 
 ## Database
 
-Review and manually apply `supabase/migrations/202612040001_google_workspace_oauth.sql`. Both tables have RLS enabled and no client policies; only the Edge Function service role can access them. Access and refresh tokens are AES-256-GCM encrypted before storage.
+Review and manually apply `supabase/migrations/202612050001_google_oauth_foundation.sql`. Both tables have RLS enabled and no client policies; only the Edge Function service role can access them. Access and refresh tokens are AES-256-GCM encrypted before storage.
 
 ## Current scope
 
@@ -31,8 +31,8 @@ Calendar events read-only, Gmail read-only, and Drive read-only. The first imple
 
 1. Apply the reviewed migration.
 2. Set the three Google secrets in Supabase.
-3. Deploy `google-oauth` with the platform JWT-verification toggle **disabled** because Google redirects to the unauthenticated GET callback. The function manually validates the user's Supabase JWT on every POST action, and validates the callback with a one-time, expiring, random state bound to the initiating user and provider.
+3. Deploy `google-oauth-start` and `google-integrations` with JWT verification **enabled**. Deploy `google-oauth-callback` with JWT verification **disabled** because Google redirects to its public GET callback. The start/status endpoints validate the user's Supabase JWT; the callback validates a one-time, expiring, random state bound to the initiating user and provider.
 4. Register the redirect URI above in Google Cloud OAuth client.
 5. Test OAuth, status, refresh, listing, disconnect and cross-user isolation before enabling broadly.
 
-Until deployment and secrets are configured, buttons will report that server setup is pending. Google OAuth consent screen may remain in Testing; add test accounts in Google Auth Platform while testing.
+The app's status UI reads `google-integrations` (not the legacy `google-oauth` endpoint). Confirm the three Edge Functions and all secrets are configured in the target Supabase project before testing OAuth. Until Google secrets and the Google Cloud OAuth client are configured, connection attempts will fail safely without saving a connection. Google OAuth consent screen may remain in Testing; add test accounts in Google Auth Platform while testing.
