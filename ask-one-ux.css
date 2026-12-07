@@ -1,0 +1,31 @@
+/* Phase 6 — Ask One focused chat and mobile composer polish.
+   Presentation-only: preserves existing chat actions and data behavior. */
+body.ask-page #page-content .chat-shell{width:100%;max-width:900px;margin-inline:auto;gap:14px}
+body.ask-page #page-content .chat-intro{display:flex;align-items:center;gap:14px;min-width:0}
+body.ask-page #page-content .chat-intro-copy{min-width:0;flex:1 1 auto}
+body.ask-page #page-content .chat-intro-copy h2{margin:2px 0 4px}
+body.ask-page #page-content .chat-intro-copy p{margin:0;line-height:1.5}
+body.ask-page #page-content .chat-context-pill{flex:0 0 auto;white-space:nowrap;font-size:12px}
+body.ask-page #page-content .chat-welcome{padding:14px 0 4px}
+body.ask-page #page-content .chat-welcome>p{margin:0 0 10px;font-weight:650}
+body.ask-page #page-content .chat-welcome .suggestions{display:flex;flex-wrap:wrap;gap:8px}
+body.ask-page #page-content .chat-welcome .suggestion{min-height:38px;padding:8px 12px;border:1px solid var(--k-line,#deded8);border-radius:999px;background:transparent;text-align:left;line-height:1.35}
+body.ask-page #page-content .chat-shell #chat-messages{min-width:0;scroll-padding-block:14px}
+body.ask-page #page-content .chat-shell .chat-form{position:sticky;bottom:8px;z-index:4;display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:8px;border:1px solid var(--k-line,#deded8);border-radius:16px;background:var(--k-bg,#fafaf8);box-shadow:0 5px 20px rgba(0,0,0,.07)}
+body.ask-page #page-content .chat-shell .chat-form #chat-input{flex:1 1 auto;width:100%;min-width:0;min-height:46px;padding:10px 12px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px}
+body.ask-page #page-content .chat-shell .chat-form #chat-input:focus-visible{outline:2px solid #5272d8;outline-offset:1px;border-radius:9px}
+body.ask-page #page-content .chat-shell .chat-form .chat-send{flex:0 0 auto;min-width:82px;min-height:44px;border-radius:12px}
+body.ask-page #page-content .chat-shell .chat-form .chat-send:disabled{cursor:wait;opacity:.72}
+body.ask-page #page-content .chat-note{max-width:780px;margin:0 auto;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:700px){
+ body.ask-page #page-content .chat-shell{gap:10px}
+ body.ask-page #page-content .chat-intro{gap:10px;align-items:flex-start}
+ body.ask-page #page-content .chat-context-pill{display:none}
+ body.ask-page #page-content .chat-welcome .suggestions{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 9px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+ body.ask-page #page-content .chat-welcome .suggestion{flex:0 0 auto;max-width:82vw;scroll-snap-align:start;white-space:normal}
+ body.ask-page #page-content .chat-shell .chat-form{bottom:calc(6px + env(safe-area-inset-bottom));gap:6px;padding:6px;border-radius:14px}
+ body.ask-page #page-content .chat-shell .chat-form #chat-input{min-height:44px;padding:9px 8px}
+ body.ask-page #page-content .chat-shell .chat-form .chat-send{min-width:72px;min-height:42px;padding-inline:10px}
+ body.ask-page #page-content .chat-note{font-size:11px;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(prefers-reduced-motion:reduce){body.ask-page #page-content .chat-welcome .suggestions{scroll-behavior:auto}}
