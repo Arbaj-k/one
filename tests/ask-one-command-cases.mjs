@@ -116,12 +116,19 @@ const commandData={tasks:[],notes:[],projects:[],routines:[],expenses:[],documen
 let persistCount=0,sequence=0;
 const commandWindow={};
 vm.runInNewContext(parserSource,{window:commandWindow,Date,Intl,console,today:()=> '2026-11-16',data:commandData,persist(){persistCount++},render(){},uid:()=> 'test-'+(++sequence),dateFmt:value=>value,money:value=>'₹'+value,localStorage:{getItem(){return null},setItem(){}}});
-const moneyResult=commandWindow.OneCommands.executeCommand('500 rupees chai pe kharcha add karo');
-assert.equal(commandData.expenses.length,1,'expense command must persist one expense record');
+const moneyPreview=commandWindow.OneCommands.executeCommand('500 rupees chai pe kharcha add karo');
+assert.equal(commandData.expenses.length,0,'expense command must not save before explicit confirmation');
+assert.match(moneyPreview.answer,/Reply YES to save or NO to cancel/i,'expense command must show a confirmation preview');
+const moneyResult=commandWindow.OneCommands.executeCommand('yes');
+assert.equal(commandData.expenses.length,1,'confirmed expense command must persist one expense record');
 assert.equal(Number(commandData.expenses[0].amount),500);
 assert.equal(commandData.expenses[0].kind,'expense');
 assert.equal(commandData.expenses[0].category,'Food');
-assert.ok(persistCount>0,'expense save must call persistence');
+assert.ok(persistCount>0,'confirmed expense save must call persistence');
+const cancelledExpense=commandWindow.OneCommands.executeCommand('250 rupees lunch expense');
+assert.equal(commandData.expenses.length,1,'second expense must remain unsaved before confirmation');
+commandWindow.OneCommands.executeCommand('no');
+assert.equal(commandData.expenses.length,1,'NO must cancel expense creation without changing saved records');
 
 const pendingQuery=commandWindow.OneCommands.parseCommand('pending task batao');
 assert.equal(pendingQuery.action,'show','batao must never be confused with banao/add');
