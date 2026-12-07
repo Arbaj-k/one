@@ -33,6 +33,8 @@ jobs:
         run: node tests/collaboration-widgets.cjs
       - name: Run Phase 7 performance budgets and critical asset checks
         run: node tests/performance-budget.cjs
+      - name: Run Ask One undo safety guardrails
+        run: node tests/ask-one-undo-safety.cjs
       - name: Run unified authentication guardrails
         run: node tests/auth-guardrails.cjs
       - name: Run SEO guardrails
