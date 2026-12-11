@@ -1157,7 +1157,7 @@ function shareSplitBillWhatsApp(id){
   if(!/^[\w.\-]{2,256}@[A-Za-z]{2,64}$/.test(upiId)){toast('Enter a valid UPI ID');return}
   bill.upiId=upiId;persist();
  }
- if(!/^[\\w.\\-]{2,256}@[A-Za-z]{2,64}$/.test(upiId)){toast('This bill has an invalid UPI ID. Edit it and try again.');return}
+ if(!/^[\w.\-]{2,256}@[A-Za-z]{2,64}$/.test(upiId)){toast('This bill has an invalid UPI ID. Edit it and try again.');return}
  const message=splitBillSummary(bill);
  window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
 }
