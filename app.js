@@ -3046,6 +3046,29 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   persist();
  };
  try{
+  const navigationMatch=query.match(/^\s*(?:open|go to|navigate to|take me to|kholo|khul do)\s+(.+?)\s*$/i);
+  const navigationName=String(navigationMatch?.[1]||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const navigationPages={
+   'home':'overview','today':'overview','dashboard':'overview','overview':'overview',
+   'tasks':'planner','task':'planner','planner':'planner','daily planner':'planner','to do':'planner',
+   'notes':'notes','note':'notes','projects':'projects','project':'projects',
+   'money':'expenses','expenses':'expenses','spending':'expenses','income':'expenses','udhaar':'loans','loans':'loans',
+   'reminders':'planner','routines':'study','habits':'study','study planner':'study',
+   'files':'vault','documents':'vault','vault':'vault',
+   'memory':'memory','memories':'memory','knowledge':'knowledge',
+   'analytics':'analytics','reports':'analytics','settings':'settings',
+   'integrations':'integrations','connections':'integrations',
+   'shared':'collaboration','collaboration':'collaboration','ask one':'ask','chat':'ask'
+  };
+  if(navigationMatch&&navigationPages[navigationName]){
+   page=navigationPages[navigationName];
+   reply({answer:'Opening '+({overview:'Today',planner:'Planner',expenses:'Money',vault:'Uploaded Items',study:'Routines',collaboration:'Shared'}[page]||page.charAt(0).toUpperCase()+page.slice(1))+'.',sources:['Ask One command']});
+   render();if(page==='ask')scrollChatToBottom();return;
+  }
+  if(/^\s*(?:help|commands|what can you do|show commands|command help|madad|commands batao)\s*\??\s*$/i.test(query)){
+   reply({answer:'I can work with your ONE workspace. Try these commands:\n\n• Add task: “Add task submit assignment tomorrow at 5 PM”\n• Reminder: “Remind me to pay rent tomorrow at 8 PM”\n• Expense: “Spent 250 on lunch today”\n• Note: “Save note meeting points”\n• Project: “Create project Hapn redesign”\n• Read data: “Show pending tasks” or “Show this week spending”\n• Manage: “Mark maths homework done” or “Delete task call Raj”\n• Navigate: “Open planner”, “Go to notes”, “Open money”\n\nFor changes or deletions, Ask One asks for confirmation where needed. You can type or use the microphone.',sources:['Ask One commands']});
+   return;
+  }
   if(page==='ask'){render();scrollChatToBottom()}else render();
   // Deterministic multi-turn reminder clarification. Keep the original title/date when
   // the user answers a time-only follow-up such as "8 am"; never send it to OCR/RAG.
