@@ -21,7 +21,7 @@ assert.equal(bearerPattern.exec('Basic test-token'), null, 'Document JSON must r
 
 // Shared quality guardrails: bounded AI, visible focus, wrapping and scrollable chat.
 assert.ok(source.includes('const controller=new AbortController()'), 'Ask One requests need an abortable timeout');
-assert.ok(source.includes('setTimeout(()=>controller.abort(),30000)'), 'Ask One requests must not hang indefinitely');
+assert.ok(source.includes('setTimeout(()=>controller.abort(),55000)'), 'Ask One requests must allow the backend fallback window while remaining bounded');
 assert.ok(source.includes('signal:controller.signal'), 'AI request must use the abort signal');
 assert.ok(html.includes('quality-guardrails.css'), 'Shared UI guardrails must load on every page');
 assert.ok(fs.readFileSync('service-worker.js','utf8').includes('"./quality-guardrails.css"'), 'Shared UI guardrails must be precached');
