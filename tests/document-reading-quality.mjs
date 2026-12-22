@@ -65,6 +65,20 @@ assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision sh
 assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
 assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
+// Privacy invariant: original PDF/image bytes must remain in browser IndexedDB only.
+const uploadStart=app.indexOf('async function syncOriginalDocumentToCloud');
+const uploadEnd=app.indexOf('async function syncCloudDocumentMetadata',uploadStart);
+assert.ok(uploadStart>=0&&uploadEnd>uploadStart,'legacy original-file upload entry point must remain explicitly guarded');
+assert.ok(app.slice(uploadStart,uploadEnd).includes("record.cloudUploadStatus='local_only'"),'original-file cloud upload must be disabled');
+const pendingStart=app.indexOf('async function syncPendingDocumentFiles');
+const pendingEnd=app.indexOf('async function syncPendingDocumentDeletes',pendingStart);
+assert.ok(app.slice(pendingStart,pendingEnd).includes('Do not retry or enqueue original-file uploads'),'background sync must not upload original files');
+const convertStart=app.indexOf('async function convertDocumentToJSON');
+const convertEnd=app.indexOf('function downloadDocumentJSON',convertStart);
+const convertSource=app.slice(convertStart,convertEnd);
+assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document conversion may send extracted text');
+assert.ok(!convertSource.includes('dataBase64'),'original file bytes must not be base64-encoded for cloud conversion');
+assert.ok(!convertSource.includes('storagePath'),'document conversion must not read original files from cloud storage');
 const aiEndpoint=readFileSync(new URL('../supabase/functions/student-brain-ai/index.ts',import.meta.url),'utf8');
 assert.ok(aiEndpoint.includes('/v1/retrieve'),'Ask One must call the private LlamaIndex retrieval endpoint');
 assert.ok(aiEndpoint.includes('llamaindex-hybrid'),'Ask One must identify hybrid retrieval evidence');
