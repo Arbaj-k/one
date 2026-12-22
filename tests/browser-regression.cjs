@@ -65,6 +65,10 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const key='student-brain-data-v1-guest',data=JSON.parse(localStorage.getItem(key)||'{}');
     data.routines=[routine];localStorage.setItem(key,JSON.stringify(data));
   });
+  // Reload so the app's in-memory workspace rehydrates the routine fixture from localStorage.
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
   // Real Chromium notification path: the due reminder must surface through the active service worker.
   await page.waitForFunction(async()=>{
     try{const reg=await navigator.serviceWorker.ready;const items=await reg.getNotifications();return items.some(n=>n.title==='One · Routine reminder'&&n.body.includes('Browser daily routine'))}catch{return false}
