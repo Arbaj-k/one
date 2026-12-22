@@ -1625,7 +1625,10 @@ function splitDocumentIntoChunks(text){
   let block=[],lastHeader='';
   const flush=()=>{if(block.length){chunks.push({text:block.join('\n'),page});block=[]}};
   lines.forEach((line,index)=>{
-   const header=/^(?:subject|course|paper|date|day|time|start|end|room|venue|semester)\b/i.test(line)||(/(?:\||\t)/.test(line)&&/\b(?:subject|course|paper|date|day|time|start|end|room|venue|semester)\b/i.test(line));
+   // Treat a labelled field as a table header only when it actually has columns.
+   // Plain lines such as "Date: 12 January" or "Subject: Mathematics" are evidence,
+   // not headers to discard.
+   const header=/(?:\||\t|\s{2,})/.test(line)&&/\b(?:subject|course|paper|date|day|time|start|end|room|venue|semester)\b/i.test(line);
    const row=/[|\t]/.test(line)&&(/\d|[A-Z]{2,}/i.test(line));
    if(header){flush();lastHeader=line;return}
    if(row){
