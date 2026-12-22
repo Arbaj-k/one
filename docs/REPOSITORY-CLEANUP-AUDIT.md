@@ -213,3 +213,10 @@ This validates the changes through that commit. Later commits should be rechecke
 - The deployed WhatsApp webhook validates the Meta webhook signature/token path; it is not a browser-user endpoint.
 - Google OAuth start and integration endpoints have platform JWT verification enabled; the public callback is intentionally configured without JWT because Google redirects to it and the function validates one-time state.
 - No deployed function was edited or redeployed during this audit.
+
+
+### Migration-history drift — do not push
+
+- The local migration filenames/versions do not line up one-to-one with the production migration history. For example, production records the active Google OAuth foundation as `20261203222721`, while the repository contains `202612050001_google_oauth_foundation.sql`; production also has separate push, group-trip and security migration versions not matching the repository's local filenames.
+- The live schema confirms the current OAuth tables exist, but this does not establish that every local migration file is an exact content match for the applied production migration.
+- **No migration push, repair, reset, schema change or migration-history rewrite was performed.** Do not run `supabase db push`, `migration repair`, or delete/rename other historical migrations until a content-level mapping is prepared and reviewed. This is an explicit remaining backend task.
