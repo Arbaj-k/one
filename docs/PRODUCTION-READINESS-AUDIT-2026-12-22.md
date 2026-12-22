@@ -159,3 +159,26 @@ Source correction committed on this branch: https://onebuddy.cv was added to all
 Commits: 50a261e (AI CORS), 4624ca8 (document upload CORS), 2e5cea8 (document JSON CORS), 1c6ce81 (regression guard).
 
 **Not deployed:** Supabase Edge Functions were not redeployed. The source fix is not live until reviewed and deployed. GitHub Actions did not yet report workflow runs for the latest test-guard commit at the time of this update. Live browser verification from https://onebuddy.cv remains pending.
+## Approved Edge Function deployment and workflow test handoff — 2026-12-22
+
+The user explicitly approved production deployment of the three canonical-origin CORS corrections. The exact committed sources from PR branch head 42f049a5bb02e14c52ad72acc94cd62d7cbb51e6 were deployed to Supabase project tcthrfpkydcmenxwajfg:
+
+| Function | Deployed version | Status |
+|---|---:|---|
+| student-brain-ai | 45 | ACTIVE |
+| one-document-upload | 11 | ACTIVE |
+| document-json | 24 | ACTIVE |
+
+All three deployed sources were re-read from Supabase after deployment and confirmed to include https://onebuddy.cv in the CORS allowlist. Existing verify_jwt=false settings were preserved; the functions perform their own session validation in source. No secrets were read or changed.
+
+### Workflow audit handoff
+
+Frontend source confirms these production paths:
+- Workspace sync: user_workspaces read/update/insert with owner ID filtering and revision handling.
+- Document upload: browser uploads to private staging, invokes one-document-upload with the current access token, then checks the returned final storage path and syncs metadata.
+- Document JSON: browser invokes document-json with the current access token.
+- Ask One: invokes student-brain-ai; server validates the token, applies per-user/IP rate limits, and resolves any requested private document only under the authenticated user's storage prefix.
+
+**Not yet end-to-end verified:** No live user-owned note/task/expense/document was created or modified in this phase. No two independent browser sessions were used. Gemini was not called with a real user request. Document upload/JSON conversion was not run against a real file. Workspace sync, local action mutation and cross-account Storage/signed-URL denial still need staging test accounts and disposable test fixtures. Therefore these workflow checks remain **pending**, not passed.
+
+GitHub Actions had not reported a workflow run for the latest PR head at the time of this update. The PR remains draft; no database migration or Auth setting was changed.
