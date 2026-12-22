@@ -65,6 +65,63 @@ Deno.serve(async (req: Request) => {
     const dateValues = Object.fromEntries(dateParts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
     workspace.timezone = workspaceTimezone;
     workspace.today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+    // LlamaIndex hybrid retrieval: semantic vectors + BM25 keyword matching.
+    // Documents are supplied only from this authenticated user's workspace context.
+    const pdfServiceUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\\/$/, "");
+    const pdfServiceSecret = Deno.env.get("ONE_PDF_EXTRACTOR_SECRET") || "";
+    if (pdfServiceUrl && pdfServiceSecret && message && Array.isArray(workspace.documents)) {
+      const bySource = new Map<string, { source: string; content: string; document_id?: string; page?: number }>();
+      const addDocument = (source: string, content: string, id?: string, page?: number) => {
+        const cleanSource = source.slice(0, 240);
+        const cleanContent = content.trim().slice(0, 20_000);
+        if (!cleanSource || !cleanContent || !allowedSources.includes(cleanSource)) return;
+        const existing = bySource.get(cleanSource);
+        if (existing) existing.content = (existing.content + "\\n\\n" + cleanContent).slice(0, 20_000);
+        else bySource.set(cleanSource, { source: cleanSource, content: cleanContent, document_id: id, page });
+      };
+      for (const item of (workspace.documents as any[]).slice(0, 24)) {
+        if (!item || typeof item !== "object") continue;
+        const name = asText(item.name, 180) || "Saved document";
+        const content = [asText(item.content, 20_000), item.json ? JSON.stringify(item.json).slice(0, 8_000) : ""].filter(Boolean).join("\\n");
+        const pageMatch = content.match(/^\\[Page (\\d+)\\]/);
+        addDocument("File: " + name + (pageMatch ? " · Page " + pageMatch[1] : ""), content, asText(item.id, 128), pageMatch ? Number(pageMatch[1]) : undefined);
+      }
+      for (const item of (Array.isArray(workspace.structuredDocuments) ? workspace.structuredDocuments : []).slice(0, 24)) {
+        if (!item || typeof item !== "object") continue;
+        const name = asText(item.name, 180) || "Saved document";
+        const source = "Document JSON: " + name;
+        const content = [asText(item.extracted_text, 20_000), item.structured_data ? JSON.stringify(item.structured_data).slice(0, 12_000) : ""].filter(Boolean).join("\\n");
+        addDocument(source, content, asText(item.id, 128));
+      }
+      if (bySource.size) {
+        try {
+          const response = await fetch(pdfServiceUrl + "/v1/retrieve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-one-extractor-secret": pdfServiceSecret },
+            body: JSON.stringify({ query: message, documents: [...bySource.values()], top_k: 8 }),
+            signal: AbortSignal.timeout(12000),
+          });
+          if (response.ok) {
+            const result = await response.json();
+            const evidence = Array.isArray(result?.evidence) ? result.evidence : [];
+            workspace.documentRetrieval = {
+              strategy: "llamaindex-hybrid",
+              evidence: evidence.slice(0, 8).filter((item: any) =>
+                item && typeof item.text === "string" && allowedSources.includes(String(item.source || ""))
+              ).map((item: any) => ({
+                source: String(item.source).slice(0, 240),
+                page: Number.isInteger(item.page) ? item.page : null,
+                text: String(item.text).slice(0, 6000),
+              })),
+            };
+          }
+        } catch {
+          // Existing local keyword retrieval remains available if the optional
+          // private LlamaIndex service is temporarily unreachable.
+        }
+      }
+    }
+
     const workspaceText = JSON.stringify(workspace);
     if (workspaceText.length > 55000) return json(req, { error: "Your combined workspace context is too large. Try a more specific question or reduce the number of very large uploads." }, 413);
 
