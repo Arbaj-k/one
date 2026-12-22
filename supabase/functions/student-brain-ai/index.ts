@@ -83,8 +83,18 @@ Deno.serve(async (req: Request) => {
         if (!item || typeof item !== "object") continue;
         const name = asText(item.name, 180) || "Saved document";
         const content = [asText(item.content, 20_000), item.json ? JSON.stringify(item.json).slice(0, 8_000) : ""].filter(Boolean).join("\\n");
-        const pageMatch = content.match(/^\\[Page (\\d+)\\]/);
-        addDocument("File: " + name + (pageMatch ? " · Page " + pageMatch[1] : ""), content, asText(item.id, 128), pageMatch ? Number(pageMatch[1]) : undefined);
+        const blocks = content.split(/(?=\\[File: )/).filter(Boolean);
+        if (blocks.length) {
+          for (const block of blocks) {
+            const match = block.match(/^\\[([^\\]]+)\\]\\n([\\s\\S]*)$/);
+            if (!match) continue;
+            const source = match[1].slice(0, 240);
+            const pageMatch = source.match(/ · Page (\\d+)$/);
+            addDocument(source, match[2], asText(item.id, 128), pageMatch ? Number(pageMatch[1]) : undefined);
+          }
+        } else {
+          addDocument("File: " + name, content, asText(item.id, 128));
+        }
       }
       for (const item of (Array.isArray(workspace.structuredDocuments) ? workspace.structuredDocuments : []).slice(0, 24)) {
         if (!item || typeof item !== "object") continue;
