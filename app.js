@@ -51,7 +51,7 @@ function ensureOneUpgrades(context){
 }
 function ensureAskCommandUi(){
  if(window.__oneAskCommandUiLoaded)return Promise.resolve(true);
- if(!askCommandUiLoad)askCommandUiLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='ask-one-command-ui.js';script.onload=()=>{window.__oneAskCommandUiLoaded=true;resolve(true)};script.onerror=()=>resolve(false);document.head.appendChild(script)});
+ if(!askCommandUiLoad)askCommandUiLoad=Promise.all(['ask-one-command-ui.js','ask-one-reply-actions.js'].map(src=>new Promise(resolve=>{const script=document.createElement('script');script.src=src;script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}))).then(results=>{const ok=results.every(Boolean);if(ok)window.__oneAskCommandUiLoaded=true;else askCommandUiLoad=null;return ok});
  return askCommandUiLoad;
 }
 const KEY='student-brain-data-v1';
