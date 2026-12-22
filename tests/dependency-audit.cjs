@@ -78,8 +78,13 @@ const fileMetaLabelRule = parseRules(read('ask-one-page-fix.css')).filter(rule =
 assert.equal(fileMetaLabelRule.length, 1, 'File metadata label styling must have one canonical rule');
 
 const baseStyles = parseRules(read('styles.css'));
-for (const selector of ['.json-preview', '.document-card .actions', '.document-card .actions .btn']) {
-  assert.equal(baseStyles.filter(rule => rule.selector === selector).length, 1, 'Base document preview rule must have one canonical declaration: ' + selector);
+const canonicalDocumentRules = [
+  ['.json-preview', 'max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:12px;font:11px/1.6 ui-monospace,monospace;color:var(--ink)'],
+  ['.document-card .actions', 'margin-top:10px'],
+  ['.document-card .actions .btn', 'flex:1']
+];
+for (const [selector, declarations] of canonicalDocumentRules) {
+  assert.equal(baseStyles.filter(rule => rule.selector === selector && rule.declarations === declarations).length, 1, 'Base document preview rule must have one canonical declaration: ' + selector);
 }
 
 const seen = new Map();
