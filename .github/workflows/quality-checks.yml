@@ -21,6 +21,8 @@ jobs:
         run: node --check app.js
       - name: Run smoke tests
         run: node tests/smoke.test.cjs
+      - name: Run asset dependency and CSS duplicate audit
+        run: node tests/dependency-audit.cjs
       - name: Run finance insights guardrails
         run: node tests/money-insights.cjs
       - name: Run integrations CSV import tests
