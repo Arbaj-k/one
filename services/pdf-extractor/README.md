@@ -17,7 +17,7 @@ export ONE_PDF_EXTRACTOR_SECRET='use-a-long-random-secret'
 uvicorn main:app --host 127.0.0.1 --port 8080
 ```
 
-The service exposes `GET /health`, `POST /v1/extract`, and `POST /v1/retrieve`. Both POST endpoints require the `x-one-extractor-secret` header. PDF extraction accepts `mime_type` and `data_base64`; hybrid retrieval accepts `query`, `documents` (source-labelled extracted text), and optional `top_k`.
+The service exposes `GET /health`, `POST /v1/extract`, and `POST /v1/retrieve`. Both POST endpoints require the `x-one-extractor-secret` header. PDF extraction accepts `mime_type` and `data_base64`; hybrid retrieval accepts `query`, `documents` (source-labelled extracted text), and optional `top_k`. For PDFs, the extractor renders only scan-candidate pages as JPEGs for Gemini Vision; native text pages are not sent as images. Visual rendering is capped at 8 scanned pages and 5 MB per request, with an explicit warning if the scan set is larger.
 
 ## Deployment and security
 
