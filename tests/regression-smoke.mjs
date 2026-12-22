@@ -622,7 +622,7 @@ const sendChatCode=app.slice(app.indexOf('async function sendChat('),app.indexOf
 assert.ok(sendChatCode.indexOf('chatActionIntent(query)') < sendChatCode.indexOf('requestStudentBrainAI(query'), 'Local reminder/briefing actions must run before document AI retrieval.');
 
 // Ask One routing regression: core query, action and document regexes must be real regexes.
-assert.ok(app.includes(String.raw`normalizedQuery.split(/\s+/)`), 'Document retrieval must tokenize natural-language queries.');
+assert.ok(app.includes('function askOneNormalize(query)') && app.includes(".split(' ').filter(Boolean)"), 'Document retrieval must tokenize natural-language queries.');
 assert.ok(app.includes('const explicitTaskAddIntent=/') && app.includes('const reminderCommandIntent='), 'Ask One must route explicit task and reminder mutations deterministically.');
 assert.ok(app.includes(String.raw`const asksAboutAttachedContent=/\b`), 'Attached PDF/image questions must be classified as document questions.');
 assert.ok(app.includes(String.raw`/\.pdf$/i.test(file.name)`), 'PDF extension detection must match ordinary filenames.');
