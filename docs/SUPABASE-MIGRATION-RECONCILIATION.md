@@ -53,3 +53,32 @@ The production-only entries are not presumed missing features: several correspon
 6. Only after review, create a forward-only migration for any intentional schema change. Do not edit an already-applied migration to retrofit production history.
 
 **Conclusion:** the ledger is reconciled at the evidence level, not rewritten. The production schema and local migration directory still have drift; this report records the safe mapping and the unresolved items.
+
+
+## Source recovery investigation — 2026-12-22
+
+The follow-up investigation checked the repository's migration-path commit history, the available branches (including `main`, WhatsApp, analytics, bank-import, push, security, and phase branches), relevant commit diffs, the production migration ledger, live table definitions, RLS policies, selected function definitions, and deployed Edge Function source.
+
+This did **not** recover a complete original SQL file for each of the nine production-only migrations. The following evidence is useful for mapping, but a live definition or application source is not treated as the original migration.
+
+| Production migration | Recovery result | Evidence and limitation |
+|---|---|---|
+| `20261016105559 whatsapp_multiuser_foundation` | **Not recovered** | Production has `whatsapp_connections` and `whatsapp_processed_messages`; their columns, constraints and RLS policies were inspected. No matching migration file or SQL-bearing Git commit was found in the searched repository history/branches. |
+| `20261016105632 lock_whatsapp_link_codes` | **Not recovered** | Production has `whatsapp_link_codes` with hash, expiry and used-at fields plus a deny-client-access RLS policy. No original SQL or locking/consume function source was found. |
+| `20261106034033 one_usage_analytics` | **Not recovered** | Production has `one_analytics_events` and its insert/admin-read policies. The separate phase branch contains a later 90-day retention migration, not the original usage-analytics foundation. |
+| `20261110195538 add_android_bank_sms_ingestion` | **Partial evidence only** | The deployed `bank-sms-sync` Edge Function source and live `ingest_bank_sms_transaction` function definition were retrieved read-only. The table and deny-client-access policy were inspected. None of these is the original migration SQL. |
+| `20261110200110 add_quick_note_widget_sync` | **Partial evidence only** | Live definitions for `add_workspace_note` and `append_workspace_note` were retrieved read-only. No original migration SQL or matching migration commit was found. |
+| `20261112111021 one_push_notification_subscriptions` | **Partial candidate only** | The repository's `202611120000_one_push_subscriptions.sql` creates the table, but it is not content-equivalent to the production ledger entry. Live production columns and policies were inspected; do not rename or mark the local file as applied. |
+| `20261112111620 one_push_server_config_and_scheduler_extensions` | **Partial evidence only** | Production has `one_push_server_config`; deployed `one-push` Edge Function source and `docs/android-push-setup.md` were inspected. The setup document includes scheduler SQL, but it is not a verified copy of the complete production migration. |
+| `20261121174138 security_isolation_rate_limits_and_document_quarantine` | **Candidate source recovered; production mapping incomplete** | The repository's `202611220003_security_isolation_rate_limits_document_quarantine.sql` and its originating commit `7d35f40bc55878e504add01a50b6a59938381a5b` were recovered. Production's ledger splits this area across two versions, and live policy/grant/constraint details differ in places. This file is not certified as an exact copy of production version `20261121174138`. |
+| `20261121174339 fix_security_rate_limit_function_rls` | **Not recovered** | The live `one_consume_rate_limit` function definition and current grants/policies were inspected. No original follow-up migration SQL or matching source-control commit was found. |
+
+### Additional verified source
+
+- The production `one-push-delivery-ledger` entry at `20261112111228` has a normalized SQL match in local `202611120001_one_push_deliveries.sql`. This is recovered evidence for the delivery-ledger migration, not a substitute for the separate push-subscription or scheduler migrations.
+- The Group Trip approval source is present in local `202611220002_group_trip_member_approval.sql` and commit `62ededbc2d81c62244c62403c945414f2866153c`, but production's current check constraint permits only `pending` and `approved`, whereas the local source permits `rejected` too. It remains a mismatch, not a safe version mapping.
+- The production `one-push` and `bank-sms-sync` function source was retrieved from Supabase read-only. These function files do not prove the original SQL that created their dependent tables, policies, or RPCs.
+
+### Recovery gate
+
+The nine requested migrations are **not fully recovered**. No migration was applied, repaired, renamed, rewritten, reset, or pushed; no production DDL or data was changed. Keep PR #151 in draft. Before reconciliation, obtain the original SQL from a trusted Supabase backup/export or the original deployment workstation/CI artifact, then verify its checksum and statement-by-statement equivalence against production. Do not reconstruct missing migrations from current schema snapshots.
