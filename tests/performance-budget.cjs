@@ -43,6 +43,19 @@ if (fs.existsSync(path.join(root, 'kuro-theme.css'))) assert.ok(bytes(path.join(
 assert.ok(total(js) <= MAX.totalJs, 'Referenced local JS exceeds 600 KiB budget: ' + kib(total(js)));
 assert.ok(total(css) <= MAX.totalCss, 'Referenced local CSS exceeds 450 KiB budget: ' + kib(total(css)));
 
+const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
+const precacheMatch = serviceWorker.match(/const PRECACHE=\[([\s\S]*?)\];/);
+assert.ok(precacheMatch, 'PWA must define an explicit asset precache list');
+const precached = new Set([...precacheMatch[1].matchAll(/"\.\/([^"]+)"/g)].map(match => match[1]));
+const precacheEntries = [...precacheMatch[1].matchAll(/"\.\/([^"]+)"/g)].map(match => match[1]);
+assert.equal(new Set(precacheEntries).size, precacheEntries.length, 'PWA precache entries must be unique');
+for (const asset of [...js, ...css]) {
+  assert.ok(precached.has(asset), 'Homepage entry asset must be available in the PWA asset cache: ' + asset);
+}
+for (const asset of ['workspace-upgrades.js', 'workspace-upgrades-core.js', 'ask-one-command-ui.js', 'ask-one-reply-actions.js']) {
+  assert.ok(precached.has(asset), 'Lazy-loaded feature asset must be available in the PWA asset cache: ' + asset);
+}
+
 console.log('Phase 7 performance guardrails passed.');
 console.log('HTML: ' + kib(bytes(htmlPath)) + '; referenced JS: ' + kib(total(js)) + '; referenced CSS: ' + kib(total(css)));
 console.log('Checked ' + js.length + ' local JS and ' + css.length + ' local CSS entry assets.');
