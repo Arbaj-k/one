@@ -2362,8 +2362,14 @@ function resolveAskDocumentId(question,targetDocId){
   const name=askOneNormalize([doc.name,doc.originalName,doc.tags||'',doc.note||''].join(' '));
   const evidence=aiDocumentExtractedText(doc)+' '+JSON.stringify(doc.extractedJson||{});
   const normalizedEvidence=askOneNormalize(evidence);
+  const queryTokens=askOneNormalize(question);
   let score=0;
-  for(const token of name){if(token.length>2&&askOneNormalize(question).includes(token))score+=4;}
+  for(const token of name){if(token.length>2&&queryTokens.includes(token))score+=4;}
+  // Follow-up questions often name an event or person that appears only inside
+  // the extracted document, not in the uploaded filename (e.g. "hackathon kab hai").
+  // Match those content terms so the correct saved document is selected again.
+  const genericTerms=new Set(['hai','hain','kab','kya','kaun','kahan','kaise','batao','bata','tell','show','when','what','which','where','how','date','time','event','file','pdf','image','document','uploaded','saved']);
+  for(const token of queryTokens){if(token.length>3&&!genericTerms.has(token)&&normalizedEvidence.includes(token))score+=3;}
   if(timetableQuestion){
    const timetableText=/time ?table|timetable|class schedule|lecture schedule|period|subject|day\s*[:|,-]|\b(mon|tue|wed|thu|fri|sat|sun)(?:day)?\b/i.test(evidence);
    if(timetableText)score+=8;
