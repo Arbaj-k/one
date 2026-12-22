@@ -74,6 +74,43 @@ The app cannot yet be represented as fully production-ready based on the availab
 - Mobile and desktop navigation, keyboard/accessibility basics, PWA install/update, stale cache recovery, and visible errors instead of blank screens.
 - Monitoring, privacy disclosures, retention/deletion behavior, and a recoverable support path.
 
+
+## Backend mapping — first confirmed defect and correction
+
+### Auth profile persistence
+
+- The branch's `auth.js` called `user_profiles` after sign-in.
+- A read-only production schema query confirmed there is no `public.user_profiles` table; production has `public.profiles` with `id`, `display_name`, `created_at`, `updated_at`, and `workspace_data`.
+- Production has owner-scoped INSERT, SELECT, and UPDATE policies on `profiles` (authenticated role, `auth.uid() = id`).
+- This means the sign-in profile upsert was targeting a nonexistent relation and could fail silently because the code only logged a redacted warning.
+- **Correction committed on the cleanup branch:** `auth.js` now upserts `profiles`, preserving the existing payload and `onConflict: 'id'`. No production schema or data was changed.
+- Commit: `38425eb0b9e2008e9184af55d245ba3c1c05990d`.
+- CI has not yet reported a run for this commit; do not mark the fix verified until the auth/regression workflows pass.
+
+### Edge Function auth boundary map — source inspection only
+
+| Deployed function | Supabase JWT gateway | Additional source-level check observed | Next verification |
+|---|---:|---|---|
+| `student-brain-ai` | Off | Parses bearer token, validates with `auth.getUser`, applies per-user and IP rate limits | Live request tests, CORS/origin, provider failure and rate-limit tests |
+| `one-group-trips` | Off | Create action validates a user bearer; trip member actions use hashed member tokens, device signatures, nonces and rate limits | Full invite/join/approval/settlement and cross-trip isolation tests |
+| `one-document-upload` | Off | Validates bearer with `auth.getUser`, constrains user staging path, checks size and file signature, applies rate limit | Real upload/quarantine/retry/cleanup and storage-policy tests |
+| `one-push` | Off | User actions validate bearer; dispatcher checks a stored cron secret; public-key config is separately rate-limited | Secret rotation, unauthorized dispatch, subscription lifecycle and delivery tests |
+| `google-oauth-callback` | Off | OAuth callback is a GET callback; inspect state validation, redirect allowlist and token exchange on live provider test | Replay/state-expiry, CSRF, redirect and token-isolation tests |
+| `whatsapp-webhook` | Off | Verifies Meta HMAC signature over raw request body | Invalid signature, replay/deduplication and account mapping tests |
+| `google-integrations` | On | Validates bearer with `auth.getUser`; filters status/disconnect by authenticated user id | Provider lifecycle and encrypted-token access tests |
+| `google-oauth-start` | On | Validates bearer with `auth.getUser` | OAuth state binding, expiry and redirect tests |
+| `account-delete` | On | Validates bearer with `auth.getUser`; rate limits, revokes session and deletes user | Full data/storage cascade and restore/retention tests |
+| `bank-sms-sync` | On | Validates bearer with `auth.getUser`; rate limits before ingestion RPC | Duplicate/replay and account-isolation tests |
+| `document-json` | On | Validates bearer with `auth.getUser`; rate limits document conversion | MIME/size, provider failure, output validation and user isolation tests |
+| `super-worker` | On | Validates bearer with `auth.getUser` | Enumerate all actions and verify per-action authorization |
+| `smooth-endpoint` | On | Uses Supabase server wrapper with publishable/secret auth modes | Confirm whether this sample endpoint is intentionally deployed and whether it is referenced |
+
+**Interpretation:** `verify_jwt = false` is not by itself proof of an unauthenticated vulnerability. Several functions implement their own bearer, device-token, cron-secret, OAuth-state, or webhook-signature validation. Conversely, a source-level check is not proof that all action branches are secure. Each action needs negative and cross-account tests.
+
+### Remaining integration mapping
+
+The homepage code directly invokes `one-document-upload`, `document-json`, and `one-push`; account flows invoke `account-delete`; Google integration module invokes `google-oauth-start` / `google-integrations`. Further mapping is still needed for all lazy-loaded modules and every RPC/table caller. No other backend behavior is certified by this partial pass.
+
 ## Release gates
 
 1. Recover and verify the original SQL for the nine production-only migrations; do not reconstruct them from current schema snapshots.
