@@ -141,3 +141,31 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 - No changes to data formats or local-storage keys without a migration plan.
 - No weakening auth, RLS, OAuth state/PKCE, webhook signature, rate-limit, account deletion, or document quarantine controls.
 - No fake test success, no broad test skips, and no production deployment from an unverified branch.
+
+
+## Follow-up execution findings (2026-12-22)
+
+### PWA cache completeness
+
+- Bumped the service-worker cache namespace from v44 to v45 so existing clients can receive the updated shell.
+- Added same-origin assets referenced by the homepage but absent from the explicit precache list: domain redirect, integration/collaboration/theme-overrides stylesheets, integration and Google integration modules, collaboration, workspace-upgrades, Ask One command UI/reply actions, and GA4 bootstrap.
+- Kept all existing cache strategies and security checks intact. This is a cache-coverage fix, not an offline guarantee for third-party APIs or authenticated Supabase data.
+
+### Canonical domain consistency
+
+- Confirmed the homepage and CNAME use `https://onebuddy.cv/`, while secondary public pages, sitemap, robots.txt and llms.txt still referenced the old GitHub Pages base URL.
+- Updated the public feature, guide, comparison, legal and sitemap/crawler URLs to the canonical custom domain.
+- Updated the SEO guardrail's expected base URL to the live canonical domain. The test remains enabled and continues checking page metadata, sitemap and crawler policy.
+
+### Backend duplicate-candidate review
+
+- The two Google OAuth migrations create parallel schema families: `one_google_oauth_states` / `one_google_connections` and `google_oauth_states` / `google_integrations`.
+- Current browser code calls `google-oauth-start` and `google-integrations`; those functions use the `google_oauth_states` / `google_integrations` schema family. The separate `google-oauth` Edge Function uses the `one_google_*` schema family.
+- This is a credible legacy/duplicate candidate, but it is **not safe to delete** from repository evidence alone: a deployed function may still be invoked by a client or external caller, and applied migrations must remain immutable. No migration or Edge Function has been removed. A production invocation/log and deployed schema check is required before any decommission plan.
+
+### CI evidence and remaining blockers
+
+- The regression-smoke workflow passed its static regression and account-delete guardrails on the first branch run, then stopped at SEO canonical checks. The stale expected base URL was corrected, and the rest of the public canonical URLs were aligned.
+- The quality workflow passed app syntax, smoke, finance, CSV import, Google OAuth, and collaboration/widget checks, then failed the existing performance budget: homepage-referenced local JavaScript measured 603.9 KiB against the 600 KiB cap. The cap was not raised or bypassed.
+- Secret safety scan passed on the observed branch runs.
+- A complete green rerun is still required after the latest canonical fixes. The JavaScript size excess must be reduced through verified code removal or code-splitting without dropping any feature or weakening the performance guardrail.
