@@ -15,6 +15,8 @@ from retrieval import hybrid_retrieve
 
 MAX_PDF_BYTES = 12 * 1024 * 1024
 MAX_PAGES = 300
+MAX_VISION_PAGES = 8
+MAX_VISION_BYTES = 5 * 1024 * 1024
 MIN_NATIVE_TEXT_CHARS = 40
 
 app = FastAPI(title="One PDF Extractor", docs_url=None, redoc_url=None)
@@ -74,6 +76,8 @@ async def extract_pdf(
     page_results: list[dict[str, Any]] = []
     page_texts: list[str] = []
     scanned_pages: list[int] = []
+    vision_pages: list[dict[str, Any]] = []
+    vision_bytes = 0
     try:
         for index, page in enumerate(document):
             text = page.get_text("text", sort=True).strip()
@@ -87,8 +91,22 @@ async def extract_pdf(
                 for rect in page.get_image_rects(image[0]):
                     image_coverage = max(image_coverage, float(rect.width * rect.height) / page_area)
             short_text = len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS
-            if (short_text and image_count > 0) or image_coverage >= 0.35:
+            is_scan_candidate = (short_text and image_count > 0) or image_coverage >= 0.35
+            if is_scan_candidate:
                 scanned_pages.append(page_number)
+                if len(vision_pages) < MAX_VISION_PAGES and vision_bytes < MAX_VISION_BYTES:
+                    try:
+                        pixmap = page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5), alpha=False)
+                        image_bytes = pixmap.tobytes("jpeg", jpg_quality=72)
+                        if vision_bytes + len(image_bytes) <= MAX_VISION_BYTES:
+                            vision_pages.append({
+                                "page": page_number,
+                                "mime_type": "image/jpeg",
+                                "data_base64": base64.b64encode(image_bytes).decode("ascii"),
+                            })
+                            vision_bytes += len(image_bytes)
+                    except Exception:
+                        table_warnings.append(f"Scanned page {page_number} could not be rendered for visual extraction.")
             page_results.append({
                 "page": page_number,
                 "text": text,
@@ -137,6 +155,8 @@ async def extract_pdf(
         "tables": tables,
         "scanned_pages": scanned_pages,
         "needs_vision": bool(scanned_pages),
+        "vision_pages": vision_pages,
+        "vision_pages_truncated": len(vision_pages) < len(scanned_pages),
         "metadata": {
             key: value for key, value in metadata.items()
             if key in {"title", "author", "subject", "keywords", "creationDate", "modDate"}
