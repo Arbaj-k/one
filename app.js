@@ -2010,7 +2010,13 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  if(!privacy.projects)selectedWorkspace.intelligence={...selectedWorkspace.intelligence,projectRisks:undefined};
  if(!privacy.money)selectedWorkspace.intelligence={...selectedWorkspace.intelligence,spendingInsights:undefined};
  const sourceAllowed=source=>(privacy.notes||!source.startsWith('Note: '))&&(privacy.tasks||!source.startsWith('Task: '))&&(privacy.projects||!source.startsWith('Project: '))&&(privacy.memories||!source.startsWith('Personal memory: '))&&(privacy.people||source!=='People & Follow-ups')&&(privacy.money||source!=='Money & Udhaar')&&(allowDocumentContext||!(/^(?:File: |Document JSON: )/.test(source)));
- const body={message:question,mode:mode||undefined,workspace:{...selectedWorkspace,today:today(),timezone:workspaceTimezone(),dateInterpretation:'Interpret aaj/today as workspace.today. Interpret kal/tomorrow as the next calendar day for future reminders; interpret kal/yesterday only when the user clearly describes a past event (e.g. diya tha, hua tha, yesterday). Never claim data is not uploaded when the user is asking to create a reminder or briefing; use the local workspace action flow.'},allowedSources:context.sources.filter(sourceAllowed),inlineFile:allowDocumentContext?context.inlineFile:undefined,fileRef:allowDocumentContext?context.fileRef:undefined};
+ // Supply a bounded recent chat window so follow-up document questions can resolve
+ // references from the conversation without relying on model-side hidden history.
+ const recentChatContext=(Array.isArray(data.messages)?data.messages:[])
+  .slice(-12)
+  .filter(message=>message&&['user','assistant'].includes(message.role)&&String(message.content||'').trim())
+  .map(message=>({role:message.role,content:String(message.content).slice(0,1400),sources:Array.isArray(message.sources)?message.sources.filter(source=>typeof source==='string').slice(0,6):[]}));
+ const body={message:question,mode:mode||undefined,workspace:{...selectedWorkspace,recentChatContext,today:today(),timezone:workspaceTimezone(),dateInterpretation:'Interpret aaj/today as workspace.today. Interpret kal/tomorrow as the next calendar day for future reminders; interpret kal/yesterday only when the user clearly describes a past event (e.g. diya tha, hua tha, yesterday). Never claim data is not uploaded when the user is asking to create a reminder or briefing; use the local workspace action flow.'},allowedSources:context.sources.filter(sourceAllowed),inlineFile:allowDocumentContext?context.inlineFile:undefined,fileRef:allowDocumentContext?context.fileRef:undefined};
  let response,networkError;
  const endpoint='https://one-api-edge.khanarbaz62167.workers.dev/v1/ai';
  // Bound every AI request so a stalled network cannot leave Ask One loading forever.
