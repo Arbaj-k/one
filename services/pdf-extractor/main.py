@@ -11,6 +11,8 @@ import pdfplumber
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from retrieval import hybrid_retrieve
+
 MAX_PDF_BYTES = 12 * 1024 * 1024
 MAX_PAGES = 300
 MIN_NATIVE_TEXT_CHARS = 40
@@ -21,6 +23,12 @@ app = FastAPI(title="One PDF Extractor", docs_url=None, redoc_url=None)
 class ExtractRequest(BaseModel):
     mime_type: str = Field(default="application/pdf", max_length=80)
     data_base64: str = Field(min_length=100, max_length=MAX_PDF_BYTES * 2)
+
+
+class RetrieveRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=3000)
+    documents: list[dict[str, Any]] = Field(default_factory=list, max_length=24)
+    top_k: int = Field(default=8, ge=1, le=12)
 
 
 def _authorized(value: str | None) -> bool:
@@ -136,3 +144,23 @@ async def extract_pdf(
         },
         "warnings": table_warnings,
     }
+
+
+@app.post("/v1/retrieve")
+async def retrieve_documents(
+    payload: RetrieveRequest,
+    x_one_extractor_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if not _authorized(x_one_extractor_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Semantic retrieval is not configured")
+    try:
+        evidence = hybrid_retrieve(payload.query, payload.documents, api_key, payload.top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception:
+        # Do not log user document text, embeddings, credentials, or provider payloads.
+        raise HTTPException(status_code=502, detail="Hybrid document retrieval is temporarily unavailable")
+    return {"retriever": "llamaindex-hybrid", "evidence": evidence}
