@@ -48,7 +48,8 @@ assert.ok(app.includes("Date.now()-pending.requestedAt>2*60*1000"), 'Pending AI 
 assert.ok(app.includes('data-action="confirm-pending-action"') && app.includes('data-action="cancel-pending-action"'), 'Pending confirmations must expose inline Confirm and Cancel controls.');
 
 execFileSync(process.execPath,[fileURLToPath(new URL('./ask-one-command-cases.mjs',import.meta.url))],{stdio:'inherit'});
-const voice = readFileSync(new URL('../voice-assistant.js', import.meta.url), 'utf8');
+const voice = readFileSync(new URL('../voice.js', import.meta.url), 'utf8');
+const voiceAdapter = readFileSync(new URL('../one-commands.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const securityAuthSource = readFileSync(new URL('../auth.js', import.meta.url), 'utf8');
@@ -78,11 +79,11 @@ execFileSync(process.execPath, [
 
 execFileSync(process.execPath, [
   '--check',
-  fileURLToPath(new URL('../voice-assistant.js', import.meta.url))
+  fileURLToPath(new URL('../voice.js', import.meta.url))
 ]);
 assert.ok(app.includes('window.submitStudentBrainVoiceText = function(raw)'), 'Global voice command handler is missing.');
-assert.ok(voice.includes('window.submitStudentBrainVoiceText(phrase)'), 'Speech recognition is not routed to the global command handler.');
-assert.ok(voice.includes('let submitted = false;'), 'Voice result must be processed only once per listening session.');
+assert.ok(voice.includes('window.submitStudentBrainVoiceText=raw=>') && voice.includes('window.isStudentBrainVoiceRepliesOn=()=>speakReplies'), 'Active voice UI must expose the shared command and speech-reply adapters.');
+assert.ok(voiceAdapter.includes('recognition.onresult = event =>') && voiceAdapter.includes('transcript !== lastSubmittedTranscript'), 'Voice recognition must submit only one final transcript per listening session.');
 assert.ok(!app.includes('id="chat-file-upload"'), 'Ask My Brain should not show a file picker.');
 assert.ok(!app.includes('id="chat-upload-status"'), 'Ask My Brain should not show an upload status row.');
 // Quick Add now opens a 3D radial menu instead of the previous modal grid.
@@ -170,9 +171,8 @@ assert.ok(!app.includes('dataBase64:await fileToBase64(saved.blob)'), 'Original 
 assert.ok(app.includes('free-tier content may be used to improve Google products'), 'AI data-use disclosure is missing from the Ask My Brain UI.');
 
 
-assert.ok(voice.includes("if (event.results[i].isFinal) finalText += part + ' ';"), 'Final speech fragments are not accumulated into a complete command.');
-assert.ok(voice.includes("const phrase = finalText.replace(/\\\\s+/g, ' ').trim();"), 'Voice command is not normalized after recognition ends.');
-assert.ok(voice.indexOf('recognition.onend = () =>') < voice.indexOf('window.submitStudentBrainVoiceText(phrase)'), 'Voice command must be submitted after recognition has ended.');
+assert.ok(voiceAdapter.includes('const transcript = Array.from(event.results)') && voiceAdapter.includes('const last = event.results[event.results.length - 1]'), 'Voice adapter must collect final speech fragments from recognition results.');
+assert.ok(voiceAdapter.includes('if (last?.isFinal && transcript && transcript !== lastSubmittedTranscript)'), 'Voice adapter must only submit normalized final transcripts once.');
 
 assert.ok(app.includes("const taskCue=/"), 'Voice task intent matcher is missing.');
 assert.ok(app.includes("data.tasks.push(task);"), 'Voice task handler does not save captured tasks.');
