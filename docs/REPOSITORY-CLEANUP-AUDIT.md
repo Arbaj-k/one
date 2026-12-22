@@ -169,3 +169,12 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 - The quality workflow passed app syntax, smoke, finance, CSV import, Google OAuth, and collaboration/widget checks, then failed the existing performance budget: homepage-referenced local JavaScript measured 603.9 KiB against the 600 KiB cap. The cap was not raised or bypassed.
 - Secret safety scan passed on the observed branch runs.
 - A complete green rerun is still required after the latest canonical fixes. The JavaScript size excess must be reduced through verified code removal or code-splitting without dropping any feature or weakening the performance guardrail.
+
+
+### Lazy-loaded feature modules
+
+- Removed `workspace-upgrades.js` from the blocking homepage script list. It now loads after the initial overview render (idle callback where supported), and before task-form rendering when needed; navigation contexts are refreshed after load.
+- Removed `ask-one-command-ui.js` and `ask-one-reply-actions.js` from eager homepage loading. Both load when the user opens Ask One, where their MutationObservers and delegated actions are installed.
+- Added the workspace-upgrades core file to the service-worker precache so the lazy module can initialize offline after a successful cache install.
+- Updated workspace-upgrades guardrails to assert lazy loading and task-form initialization rather than requiring the module to block the initial page.
+- The first quality workflow after this change advanced beyond the performance-budget step (previously 603.9 KiB, then 600.6 KiB after the first lazy split). A full run including browser regression is still pending; do not call the workflow green until it completes.
