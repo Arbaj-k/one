@@ -205,3 +205,11 @@ This validates the changes through that commit. Later commits should be rechecke
 - Owner-scoped data policies inspected for notes, tasks, projects, expenses, profiles, documents, workspaces, WhatsApp records and chat messages use `auth.uid() = user_id` (or profile ID). Analytics event insertion is intentionally available to `anon` and `authenticated`, while reads require the `analytics_admin` app-metadata claim.
 - Supabase advisors report warnings for policies on the `authenticated` role that also admit anonymous-auth users, disabled leaked-password protection, six unindexed foreign keys, and eleven unused indexes. The owner predicates are present, so the anonymous-access lint is not by itself proof of cross-user access. Do not change Auth settings or drop indexes without confirming anonymous sign-in intent and checking real query plans/usage.
 - Eight RLS-enabled tables (including Google integration/state and trip/rate-limit tables) have no client policies. This is consistent with service-role Edge Function access but should remain part of the security regression review.
+
+
+### Deployed Edge Function authentication review
+
+- Read-only inspection of deployed source confirms `one-group-trips`, `one-push`, `one-document-upload` and `student-brain-ai` perform their own Supabase user-token validation even though their platform `verify_jwt` setting is off.
+- The deployed WhatsApp webhook validates the Meta webhook signature/token path; it is not a browser-user endpoint.
+- Google OAuth start and integration endpoints have platform JWT verification enabled; the public callback is intentionally configured without JWT because Google redirects to it and the function validates one-time state.
+- No deployed function was edited or redeployed during this audit.
