@@ -224,11 +224,11 @@ This validates the changes through that commit. Later commits should be rechecke
 
 ## Targeted CSS and JavaScript dependency cleanup
 
-- Removed the only exact duplicate CSS declaration found in the same media context: `body.kuro .topbar-right{gap:7px!important}` from `ui-visibility.css`. The same declaration remains in `kuro-theme.css` under the same `@media(max-width:800px)` context.
+- Removed the exact duplicate mobile topbar declaration from `ui-visibility.css` (the canonical rule remains in `kuro-theme.css` under the same `@media(max-width:800px)` context). Also removed a repeated file-metadata label rule from `ask-one-page-fix.css`; its canonical rule remains adjacent to the field layout rules.
 - Kept the other overlapping CSS selectors because they are layered overrides, responsive rules or theme-specific rules with different contexts/declarations. Removing them without screenshot comparison could change the mobile and desktop layouts.
 - Verified all 12 root-level CSS files are referenced by `index.html`.
 - Verified all 24 root-level JavaScript files are accounted for by direct homepage script tags, explicit lazy loaders (Group Trip, Workspace Upgrades, Ask One command/reply and Workspace Upgrades core), or service-worker registration. The nested Cloudflare Worker entrypoint is a separate deployment target and was not treated as a browser script.
-- Added `tests/dependency-audit.cjs` and wired it into the quality workflow. It rejects orphan root JS/CSS assets and exact duplicate CSS rules repeated across separate stylesheets in the same media/layer context. Repeated rules within one stylesheet are retained where cascade order may be intentional.
+- Added `tests/dependency-audit.cjs` and wired it into the quality workflow. It rejects orphan root JS/CSS assets, exact duplicate CSS rules repeated across separate stylesheets in the same media/layer context, and guards the file-metadata label rule against reintroduction. Other repeated rules within a stylesheet are retained where cascade order may be intentional.
 
 ## Migration reconciliation report
 
