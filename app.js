@@ -1338,7 +1338,7 @@ async function retryDocumentOCR(id){
  // libraries first loses browser user activation, so picker.click() gets blocked.
  const picker=document.createElement('input');
  picker.type='file';
- picker.accept=doc.type==='pdf'?'.pdf,application/pdf':'image/*,.jpg,.jpeg,.png,.webp';
+ picker.accept=doc.type==='pdf'?'.pdf,application/pdf':'image/*,.jpg,.jpeg,.png,.webp,.heic,.heif,image/heic,image/heif';
  picker.style.position='fixed';picker.style.left='-9999px';
  document.body.appendChild(picker);
  picker.onchange=async()=>{
