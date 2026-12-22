@@ -174,35 +174,11 @@ async function documentFileForOcr(file){
  }finally{bitmap.close?.()}
 }
 async function syncOriginalDocumentToCloud(record,file){
- // Privacy invariant: original PDF/image bytes must never be uploaded or synced to cloud.
- if(record){record.cloudUploadStatus='local_only';record.cloudUploadError='Original file is stored only in this browser.';}
+ // Original PDF/image bytes are browser-local only and are never uploaded.
+ if(record){record.cloudUploadStatus='local_only';record.cloudUploadError='Original file stays in this browser only.';}
  return false;
- /* Legacy implementation retained temporarily below for migration review; unreachable. */
-
- if(!record||!file)throw new Error('Original document is unavailable.');
- if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine){record.cloudUploadStatus='pending';return false}
- const ownerId=cloudUser.id,mimeType=normalizedDocumentMime(file);
- if(!['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mimeType))throw new Error('Unsupported document type for cloud storage.');
- const safeName=String(record.originalName||file.name||'document').normalize('NFKC').replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^\.+/,'').slice(0,120)||'document';
- const storagePath=ownerId+'/'+record.id+'/'+safeName;
- const stagingPath=ownerId+'/pending/'+record.id+'/'+crypto.randomUUID()+'/'+safeName;
- const {error:uploadError}=await cloudClient.storage.from('one-document-staging').upload(stagingPath,file,{upsert:false,contentType:mimeType,cacheControl:'0'});
- if(uploadError)throw uploadError;
- const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();const accessToken=sessionData?.session?.access_token;
- if(sessionError||!accessToken){await cloudClient.storage.from('one-document-staging').remove([stagingPath]);throw new Error('Sign in again to finish secure document upload.')}
- let response;
- try{
-  response=await fetch(CLOUD_URL+'/functions/v1/one-document-upload',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+accessToken},body:JSON.stringify({storage_path:stagingPath,document_id:String(record.id),file_name:String(record.originalName||file.name||safeName).slice(0,255),mime_type:mimeType,byte_size:file.size,extracted_text:String(record.extractedText||'').slice(0,180000),display_name:String(record.name||record.originalName||file.name||safeName).slice(0,255),document_type:record.type||'file',ocr_status:record.ocrStatus||'pending',json_status:record.jsonStatus||'pending'})});
- }catch(error){
-  await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});
-  throw new Error('Network interrupted during secure upload. Your local document is safe; reconnect and retry.');
- }
- let result={};try{result=await response.json()}catch(_){}
- if(!response.ok||!result.ok){await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});throw new Error(result.error||'Secure document upload failed.')}
- if(result.storage_path!==storagePath){await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});throw new Error('Secure upload returned an unexpected storage path.');}
- if(ownerId!==cloudUser?.id)return false;
- record.storagePath=storagePath;record.cloudUploadStatus='synced';record.cloudUploadedAt=Date.now();record.cloudMetadataSyncedAt=Date.now();record.cloudMetadataSyncStatus='synced';record.cloudUploadError='';record.updated=Date.now();persist();return true;
 }
+
 async function syncCloudDocumentMetadata(record){
  if(!record?.storagePath||!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine){if(record)record.cloudMetadataSyncStatus='pending';return false}
  const ownerId=cloudUser.id;
@@ -223,27 +199,15 @@ async function syncCloudDocumentMetadata(record){
  }
 }
 async function syncPendingDocumentFiles(){
- // Original document files are browser-local only. Never retry or enqueue cloud uploads.
- for(const record of (data.documents||[])){if(record?.id&&!record.storagePath){record.cloudUploadStatus='local_only';record.cloudUploadError='Original file stays in this browser only.';}}
- return;
- /* Legacy sync loop retained temporarily for migration review; unreachable. */
- if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
+ // Do not retry or enqueue original-file uploads. Only local IndexedDB copies are retained.
  for(const record of (data.documents||[])){
-  if(!record?.id||record.cloudUploadStatus==='uploading')continue;
-  if(record.storagePath){
-   const localVersion=Number(record.updated||record.ocrCompletedAt||record.jsonConvertedAt||record.createdAt||record.created||0);
-   if(record.cloudMetadataSyncStatus!=='synced'||Number(record.cloudMetadataSyncedAt||0)<localVersion){
-    await syncCloudDocumentMetadata(record);
-   }
-   continue;
+  if(record?.id&&!record.storagePath){
+   record.cloudUploadStatus='local_only';
+   record.cloudUploadError='Original file stays in this browser only.';
   }
-  let stored;try{stored=await getOriginalDocument(record.id)}catch(_){}
-  if(!stored?.blob)continue;
-  record.cloudUploadStatus='uploading';
-  try{await syncOriginalDocumentToCloud(record,stored.blob)}
-  catch(error){record.cloudUploadStatus='pending';record.cloudUploadError=String(error.message||'Cloud upload failed').slice(0,300);console.warn('Document cloud sync failed; details redacted.')}
  }
 }
+
 async function syncPendingDocumentDeletes(){
  if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
  for(const item of (Array.isArray(data.deletedCloudDocuments)?data.deletedCloudDocuments:[])){
