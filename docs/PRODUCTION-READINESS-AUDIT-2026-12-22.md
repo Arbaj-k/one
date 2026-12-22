@@ -1,0 +1,90 @@
+# One — production-readiness audit (2026-12-22)
+
+Repository: https://github.com/Arbaj-k/one  
+Working branch: `chore/full-project-cleanup-2026-12`  
+Production Supabase project: `tcthrfpkydcmenxwajfg`
+
+## Goal
+
+Move One from an evolving MVP to a dependable app that real users can register for and use across supported devices. Preserve existing features and user data. Do not describe a feature as production-ready until its real user workflow, failure behavior, isolation, and recovery path have been verified.
+
+## Safety boundary
+
+This audit used read-only GitHub and Supabase inspection. No production SQL/DDL, data, Auth settings, migration ledger, Edge Function deployment, secrets, or production hosting configuration were changed. Do not run migration repair, db push, reset, or destructive schema changes to make repository history appear aligned.
+
+## Current verified baseline
+
+- The app is a static HTML/CSS/JavaScript web app; the root has no `package.json` build pipeline. The README's current run path is a static HTTP server.
+- The README still describes One as an evolving MVP. It explicitly says browser-local data can be lost, cloud sync/cross-device merge is not a complete sync engine, original uploaded files may not be in JSON backups, and the app is not a hardened document vault.
+- The production migration ledger contains 14 entries. The branch's migration directory does not contain a complete, replayable copy of the production history. See `SUPABASE-MIGRATION-RECONCILIATION.md`.
+- The production project currently reports 13 active Edge Functions.
+- The current PR head commit `de259d93104119eafca02b40d118e436bbce768b` has successful GitHub Actions runs for Student Brain quality checks, Student Brain regression smoke, and Secret safety scan. This verifies those workflows at that commit only; it is not proof that all user journeys or production integrations work.
+- PR #151 remains draft. Keep it draft until migration provenance and the wider release-readiness gates are resolved.
+
+## Supabase security findings — interpretation required
+
+The Supabase project issue scan completed for security, performance, and health checks.
+
+### Findings requiring action or explicit acceptance
+
+1. **Leaked password protection disabled** — confirmed project-level warning. Enablement requires an Auth configuration change and should be handled as a separate, explicitly approved production setting change after reviewing the user impact.
+2. **RLS enabled with no policies on eight tables** — these tables are currently deny-by-default for direct client access. The list is:
+   - `google_integrations`
+   - `google_oauth_states`
+   - `one_api_rate_limits`
+   - `one_trip_expenses`
+   - `one_trip_groups`
+   - `one_trip_members`
+   - `one_trip_request_nonces`
+   - `one_trip_transfers`
+
+   This is not automatically a data leak. Verify which tables are intentionally accessed only through trusted Edge Functions/RPCs, and test that every function enforces caller identity and per-user/per-trip authorization. Do not add broad policies just to silence the advisor.
+3. **Anonymous-access warning group** — 16 affected resources were reported. The inspected public policies show a mixture of authenticated-only owner policies, explicit deny policies for anon/authenticated clients, and a deliberate anonymous insert policy for usage analytics. Therefore the warning count must not be treated as 16 confirmed vulnerabilities. Complete policy/grant review for the remaining `cron` and `storage` resources and verify that anonymous analytics accepts only the intended minimal event payload.
+4. **Unindexed foreign keys** — six findings, including Google OAuth state and Group Trip expense/group/transfer relationships. Assess query plans and add indexes only when the relationship and workload justify them.
+5. **Unused indexes** — eleven findings. Do not remove indexes based only on an unused-index scan; low traffic and infrequent workflows can produce false candidates.
+
+### Policies inspected
+
+- Owner-scoped RLS policies were observed for notes, expenses, tasks, projects, profiles, user workspaces, user documents, AI chat messages, and semantic note embeddings.
+- Document metadata policies bind rows to `auth.uid()`; insert/update checks also require a user-owned storage path.
+- WhatsApp connection/message history is owner-scoped for reads; link codes are explicitly denied to direct anon/authenticated clients.
+- Push delivery and push server configuration are explicitly denied to direct anon/authenticated clients.
+- Push subscription policies inspected include owner-scoped SELECT and DELETE. Verify the create/update path through the deployed `one-push` function before considering the feature functional.
+- Group Trip tables currently have no direct-client policies. The Edge Function authorization path is therefore a release-critical boundary, not an optional implementation detail.
+
+## Edge Function authentication review
+
+The deployed inventory includes functions with platform JWT verification disabled. This flag alone is not enough to conclude a function is public or unsafe: inspected `one-document-upload` and `student-brain-ai` versions explicitly parse a bearer token and call Supabase Auth `getUser(token)` before privileged work. Continue reviewing each function's method, CORS, webhook signature/cron secret, user identity, authorization scope, request limits, and service-role use. OAuth callbacks and provider webhooks may legitimately use non-user authentication, but must validate their own state/signature/secret.
+
+No function was changed or redeployed during this review.
+
+## Product-readiness gaps
+
+The app cannot yet be represented as fully production-ready based on the available evidence. The following user journeys still need explicit end-to-end proof:
+
+- New user signup, email verification, login, logout, password reset, session expiry, and account deletion.
+- Two-user isolation: user A cannot read, update, delete, or infer user B's notes, tasks, projects, expenses, chat, workspace, documents, or push subscriptions.
+- Workspace save/load, conflict handling, offline recovery, cross-device sync, and backup/restore without losing original uploaded files.
+- Document upload quarantine, type/signature validation, OCR/JSON processing, retrieval, deletion, and failed-upload cleanup.
+- AI responses with no matching context, invalid/expired sessions, rate limiting, oversized files, provider timeout/quota, and unavailable secrets.
+- Group Trip creation, invite/join, approval, expense split, settlement, replay protection, and cross-trip isolation.
+- Google OAuth connect/refresh/disconnect and token isolation.
+- WhatsApp linking, webhook signature validation, duplicate-message handling, and account isolation.
+- Android bank SMS ingestion, push subscription lifecycle, scheduler delivery, retries, and notification permission denial.
+- Mobile and desktop navigation, keyboard/accessibility basics, PWA install/update, stale cache recovery, and visible errors instead of blank screens.
+- Monitoring, privacy disclosures, retention/deletion behavior, and a recoverable support path.
+
+## Release gates
+
+1. Recover and verify the original SQL for the nine production-only migrations; do not reconstruct them from current schema snapshots.
+2. Map every frontend call to its deployed Edge Function/RPC/table, including authentication and authorization requirements.
+3. Complete two-account isolation tests against a non-production environment.
+4. Complete the workflows listed above using browser automation and real configured test accounts/services; record unavailable integrations as blocked, not passed.
+5. Resolve confirmed security findings and document intentional deny-by-default patterns.
+6. Verify backup/restore and data-deletion behavior, including uploaded file storage.
+7. Run the complete CI suite on the final candidate commit and separately verify deployed production behavior.
+8. Only then prepare a release candidate. Production schema/Auth/function changes require a reviewed, reversible plan and explicit approval.
+
+## Status
+
+**Audit in progress — not production-ready certified.** The successful CI runs at the current PR head are a useful baseline, not a release sign-off. The next implementation work should prioritize migration provenance and backend authorization mapping, followed by two-account isolation and core user journeys.
