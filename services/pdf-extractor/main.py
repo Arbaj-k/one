@@ -1,0 +1,128 @@
+import base64
+import binascii
+import io
+import os
+import re
+import secrets
+from typing import Any
+
+import fitz
+import pdfplumber
+from fastapi import FastAPI, Header, HTTPException, Request
+from pydantic import BaseModel, Field
+
+MAX_PDF_BYTES = 12 * 1024 * 1024
+MAX_PAGES = 300
+MIN_NATIVE_TEXT_CHARS = 40
+
+app = FastAPI(title="One PDF Extractor", docs_url=None, redoc_url=None)
+
+
+class ExtractRequest(BaseModel):
+    mime_type: str = Field(default="application/pdf", max_length=80)
+    data_base64: str = Field(min_length=100, max_length=MAX_PDF_BYTES * 2)
+
+
+def _authorized(value: str | None) -> bool:
+    expected = os.environ.get("ONE_PDF_EXTRACTOR_SECRET", "")
+    return bool(expected and value and secrets.compare_digest(value, expected))
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "one-pdf-extractor"}
+
+
+@app.post("/v1/extract")
+async def extract_pdf(
+    payload: ExtractRequest,
+    request: Request,
+    x_one_extractor_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if not _authorized(x_one_extractor_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    if payload.mime_type != "application/pdf":
+        raise HTTPException(status_code=415, detail="Only PDF files are supported")
+    try:
+        raw = base64.b64decode(payload.data_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid base64 PDF data")
+    if not raw.startswith(b"%PDF-"):
+        raise HTTPException(status_code=415, detail="File signature is not PDF")
+    if len(raw) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF exceeds the 12 MB limit")
+
+    try:
+        document = fitz.open(stream=raw, filetype="pdf")
+    except Exception:
+        raise HTTPException(status_code=422, detail="PDF could not be opened")
+    if document.is_encrypted:
+        document.close()
+        raise HTTPException(status_code=422, detail="Password-protected PDFs are not supported")
+    if document.page_count < 1 or document.page_count > MAX_PAGES:
+        document.close()
+        raise HTTPException(status_code=413, detail="PDF must contain 1 to 300 pages")
+
+    page_results: list[dict[str, Any]] = []
+    page_texts: list[str] = []
+    scanned_pages: list[int] = []
+    try:
+        for index, page in enumerate(document):
+            text = page.get_text("text", sort=True).strip()
+            page_number = index + 1
+            page_texts.append(text)
+            if len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS:
+                scanned_pages.append(page_number)
+            page_results.append({
+                "page": page_number,
+                "text": text,
+                "width": round(float(page.rect.width), 2),
+                "height": round(float(page.rect.height), 2),
+            })
+        metadata = document.metadata or {}
+    finally:
+        document.close()
+
+    tables: list[dict[str, Any]] = []
+    table_warnings: list[str] = []
+    try:
+        with pdfplumber.open(io.BytesIO(raw)) as pdf:
+            for index, page in enumerate(pdf.pages):
+                try:
+                    for table_index, table in enumerate(page.extract_tables() or []):
+                        cleaned = [
+                            [cell.strip() if isinstance(cell, str) else "" for cell in row]
+                            for row in table
+                        ]
+                        cleaned = [row for row in cleaned if any(cell for cell in row)]
+                        if cleaned:
+                            tables.append({
+                                "page": index + 1,
+                                "table": table_index + 1,
+                                "rows": cleaned,
+                            })
+                except Exception:
+                    table_warnings.append(f"Table extraction was incomplete on page {index + 1}.")
+    except Exception:
+        table_warnings.append("Table fallback could not inspect this PDF.")
+
+    text_blocks = []
+    for item in page_results:
+        text_blocks.append(f"[Page {item['page']}]\n{item['text']}".rstrip())
+    extracted_text = "\n\n".join(block for block in text_blocks if block.strip())
+    return {
+        "extractor": "pymupdf",
+        "table_extractor": "pdfplumber",
+        "page_count": len(page_results),
+        "pages": page_results,
+        "extracted_text": extracted_text,
+        "tables": tables,
+        "scanned_pages": scanned_pages,
+        "needs_vision": bool(scanned_pages),
+        "metadata": {
+            key: value for key, value in metadata.items()
+            if key in {"title", "author", "subject", "keywords", "creationDate", "modDate"}
+            and isinstance(value, str)
+        },
+        "warnings": table_warnings,
+    }
