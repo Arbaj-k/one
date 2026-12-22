@@ -55,4 +55,14 @@ assert.ok(endpoint.includes('Keep table cells associated with their actual heade
 assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambiguous values must not be hallucinated');
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
-console.log('Document reading quality: all 14 checks passed (synthetic fixtures; no live Gemini calls).');
+assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
+const aiEndpoint=readFileSync(new URL('../supabase/functions/student-brain-ai/index.ts',import.meta.url),'utf8');
+assert.ok(aiEndpoint.includes('/v1/retrieve'),'Ask One must call the private LlamaIndex retrieval endpoint');
+assert.ok(aiEndpoint.includes('llamaindex-hybrid'),'Ask One must identify hybrid retrieval evidence');
+assert.ok(aiEndpoint.includes('allowedSources.includes(String(item.source || ""))'),'retrieved source labels must be allow-listed');
+const retrieval=readFileSync(new URL('../services/pdf-extractor/retrieval.py',import.meta.url),'utf8');
+assert.ok(retrieval.includes('VectorStoreIndex'),'semantic vector retrieval must be enabled');
+assert.ok(retrieval.includes('BM25Retriever'),'keyword retrieval must be enabled');
+assert.ok(retrieval.includes('QueryFusionRetriever'),'semantic and keyword results must be fused');
+assert.ok(retrieval.includes('document_id'),'document ownership/provenance metadata must be retained');
+console.log('Document reading quality: all 22 checks passed (synthetic fixtures; no live Gemini calls).');
