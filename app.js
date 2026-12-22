@@ -1844,15 +1844,11 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
   doc.extractedJson||String(doc.extractedText||doc.ocrText||'').trim()||
   (Array.isArray(doc.chunks)&&doc.chunks.some(chunk=>String(chunk?.text||'').trim()))
  ));
- const normalizedQuery=String(question||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g,' ').trim();
- const stopWords=new Set(['the','and','for','from','with','what','when','where','which','who','how','does','did','are','was','were','this','that','these','those','tell','show','give','please','about','document','file','hai','kya','ka','ki','ke','ko','me','mai','mein','par','se','kaun','kab','kahan','batao','bata','mujhe','mera','meri','mere']);
- const qTokens=normalizedQuery.split(/\s+/).filter(token=>token.length>2&&!stopWords.has(token));
  const rankedJson=docList.map(doc=>{
-  const searchable=(String(doc.name||'')+' '+String(doc.originalName||'')+' '+String(doc.extractedText||doc.extractedJson?.extracted_text||doc.ocrText||' ')+' '+JSON.stringify(doc.extractedJson?.structured_data||doc.extractedJson||{})+' '+(Array.isArray(doc.chunks)?doc.chunks.map(chunk=>chunk?.text||'').join(' '):'')).toLowerCase();
-  const tokenHits=qTokens.reduce((sum,token)=>sum+(searchable.includes(token)?1:0),0);
-  const phraseHit=normalizedQuery.length>5&&searchable.includes(normalizedQuery)?4:0;
-  const contentQuality=aiDocumentExtractedText(doc).trim().length?1:0;
-  return {doc,score:tokenHits+phraseHit+contentQuality};
+  const searchable=[doc.name,doc.originalName,doc.extractedText,doc.ocrText,doc.summary,doc.extractedJson?.extracted_text,JSON.stringify(doc.extractedJson?.structured_data||doc.extractedJson||{}),...(Array.isArray(doc.chunks)?doc.chunks.map(chunk=>chunk?.text||''):[])].filter(Boolean).join(' ');
+  const keywordMatch=askOneDocumentKeywordMatch(question,searchable);
+  const contentQuality=aiDocumentExtractedText(doc).trim().length?0.25:0;
+  return {doc,score:keywordMatch.score+contentQuality,keywordCoverage:keywordMatch.coverage};
  }).sort((a,b)=>b.score-a.score||Number(b.doc.createdAt||b.doc.created||b.doc.updated||0)-Number(a.doc.createdAt||a.doc.created||a.doc.updated||0)).slice(0,targetDocId?1:8);
  const jsonDocuments=rankedJson.map(({doc})=>({source:'Document JSON: '+doc.name,name:doc.name,document_type:doc.extractedJson?.document_type||'unclassified',extracted_text:aiDocumentExtractedText(doc).slice(0,12000),structured_data:compactDocumentAIValue(doc.extractedJson?.structured_data||{}),source_pages:compactDocumentAIValue(doc.extractedJson?.source_pages||doc.extractedJson?.pages||[]),warnings:compactDocumentAIValue(doc.extractedJson?.warnings||doc.extractedJson?.extraction_notes||[])}));
 
@@ -2310,7 +2306,24 @@ const ASK_ONE_INTENT_MAP={
  files:['file','files','pdf','image','photo','document','documents','upload','uploaded','bill','bills','dikhao','dikhado','kahan','where','picture','scan','receipt','फाइल','दस्तावेज']
 };
 function askOneNormalize(query){
- return String(query||'').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+ return String(query||'').toLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}\\s]/gu,' ').replace(/\\s+/g,' ').trim().split(' ').filter(Boolean);
+}
+function askOneDocumentKeywordMatch(question,searchable){
+ const ignored=new Set(['the','and','for','from','with','what','whats','when','where','which','who','how','does','did','are','was','were','this','that','these','those','tell','show','give','please','about','document','documents','file','files','pdf','image','photo','uploaded','saved','hai','hain','kya','ka','ki','ke','ko','me','mai','mein','par','se','kaun','kab','kahan','kaise','batao','bata','mujhe','mera','meri','mere','iska','iske','iski','isme','issme','usme','usse','isse','yeh','ye','woh','vo','aur','date','time','event','details','detail','information','info','content','written','mentioned','according','inside','on','in','at','to','a','an','is','it']);
+ const queryTokens=[...new Set(askOneNormalize(question).filter(token=>token.length>=3&&!ignored.has(token)))];
+ const evidenceTokens=askOneNormalize(searchable),evidenceSet=new Set(evidenceTokens),evidenceText=' '+evidenceTokens.join(' ')+' ';
+ if(!queryTokens.length)return {score:0,matched:[],coverage:0};
+ const matched=[];let score=0;
+ for(const token of queryTokens){
+  if(evidenceSet.has(token)){matched.push(token);score+=5;continue}
+  const fuzzy=evidenceTokens.some(candidate=>candidate.length>=5&&Math.abs(candidate.length-token.length)<=1&&askOneLevenshtein(candidate,token)===1);
+  if(fuzzy){matched.push(token);score+=2;}
+ }
+ const phrase=askOneNormalize(question).filter(token=>!ignored.has(token)).join(' ');
+ if(phrase.length>=7&&evidenceText.includes(' '+phrase+' '))score+=Math.min(8,phrase.length/3);
+ const coverage=matched.length/queryTokens.length;
+ if(coverage>=0.75)score+=4;else if(coverage>=0.5)score+=2;
+ return {score,matched,coverage};
 }
 function askOneLevenshtein(a,b){
  if(Math.abs(a.length-b.length)>1)return 2;
@@ -2362,14 +2375,9 @@ function resolveAskDocumentId(question,targetDocId){
   const name=askOneNormalize([doc.name,doc.originalName,doc.tags||'',doc.note||''].join(' '));
   const evidence=aiDocumentExtractedText(doc)+' '+JSON.stringify(doc.extractedJson||{});
   const normalizedEvidence=askOneNormalize(evidence);
-  const queryTokens=askOneNormalize(question);
-  let score=0;
-  for(const token of name){if(token.length>2&&queryTokens.includes(token))score+=4;}
-  // Follow-up questions often name an event or person that appears only inside
-  // the extracted document, not in the uploaded filename (e.g. "hackathon kab hai").
-  // Match those content terms so the correct saved document is selected again.
-  const genericTerms=new Set(['hai','hain','kab','kya','kaun','kahan','kaise','batao','bata','tell','show','when','what','which','where','how','date','time','event','file','pdf','image','document','uploaded','saved']);
-  for(const token of queryTokens){if(token.length>3&&!genericTerms.has(token)&&normalizedEvidence.includes(token))score+=3;}
+  const nameMatch=askOneDocumentKeywordMatch(question,name.join(' '));
+  const contentMatch=askOneDocumentKeywordMatch(question,evidence);
+  let score=nameMatch.score*1.25+contentMatch.score;
   if(timetableQuestion){
    const timetableText=/time ?table|timetable|class schedule|lecture schedule|period|subject|day\s*[:|,-]|\b(mon|tue|wed|thu|fri|sat|sun)(?:day)?\b/i.test(evidence);
    if(timetableText)score+=8;
