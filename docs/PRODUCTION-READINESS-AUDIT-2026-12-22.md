@@ -125,3 +125,28 @@ The homepage code directly invokes `one-document-upload`, `document-json`, and `
 ## Status
 
 **Audit in progress — not production-ready certified.** The successful CI runs at the current PR head are a useful baseline, not a release sign-off. The next implementation work should prioritize migration provenance and backend authorization mapping, followed by two-account isolation and core user journeys.
+## Two-account RLS probe — production rollback-only verification (2026-12-22)
+
+A controlled SQL probe was run against the production database using two existing Auth user IDs and synthetic marker-only rows. All setup and probe operations were enclosed in an explicit transaction and ended with ROLLBACK. No user-owned content was selected or returned, and no synthetic rows were retained.
+
+### Observed results
+
+| Table | User A sees own synthetic row | User A cannot see User B rows | Cross-owner write attempt |
+|---|---:|---:|---|
+| notes | 1 | 0 | UPDATE returned 0 rows |
+| tasks | 1 | 0 | DELETE returned 0 rows |
+| expenses | 1 | 0 | UPDATE returned 0 rows |
+| ai_chat_messages | 1 | 0 | DELETE returned 0 rows |
+| user_documents | 1 | 0 | UPDATE returned 0 rows |
+| user_workspaces | 1 | 0 | UPDATE and DELETE returned 0 rows |
+
+The probe confirms the tested owner predicates prevented User A from reading or changing User B's synthetic rows in those tables. user_documents checks also include a user-prefixed storage path.
+
+### Important limits
+
+- This is a direct Postgres RLS/role simulation, not a browser-driven test using two independently authenticated sessions or a test of every deployed Edge Function.
+- The profiles probe did not find a profile row for the selected workspace owners, so profile row visibility was not proven by this run. The live policy definition is owner-scoped; direct DELETE was denied at the SQL privilege layer. Profile creation/update still needs a real Auth-session test.
+- The probe did not cover Storage object downloads, signed URLs, upload staging, push subscriptions, Google OAuth tokens, WhatsApp, Group Trip member-token flows, or service-role Edge Function paths.
+- The production transaction was rolled back. No migration, policy, grant, Auth setting, Edge Function, or persistent row was changed.
+
+**Result:** Core table-level owner isolation passed for the six listed tables in this limited probe. Full two-account release gate remains **incomplete** until separate browser sessions and all privileged/backend paths are tested in staging.
