@@ -233,7 +233,7 @@ ${sourceText}`;
     let repaired = false;
     for (let attempt = 0; attempt < 2 && !validateShape(parsed); attempt++) {
       repaired = true;
-      const repairPrompt = `The following model output is not valid according to the required JSON contract. Repair or regenerate it as one valid JSON object, using ONLY the original document text. Do not invent facts; unknown values must be null and ambiguities must be warnings. Required top-level keys: document_name, document_type (string), schema_version, title, extracted_text (string; transcribe the attached original file when available), structured_data (object), source_pages (array), warnings (array). Return JSON only, no markdown.
+      const repairPrompt = `The following model output is not valid according to the required JSON contract. Repair or regenerate it as one valid JSON object, using ONLY the original document text. Do not invent facts; unknown values must be null and ambiguities must be warnings. Required top-level keys: document_name, document_type (string), schema_version, title, extracted_text (string; complete verbatim OCR), structured_data (object with exact_text_ocr, key_dates_events, short_summary), key_dates_events (array), short_summary (2–3 lines), source_pages (array), warnings (array). Return JSON only, no markdown.
 Original document text:
 ${sourceText}
 Invalid output to repair:
@@ -250,7 +250,14 @@ ${raw}`;
       schema_version: 1,
       title: typeof parsed.title === "string" ? parsed.title.slice(0, 500) : name,
       extracted_text: typeof parsed.extracted_text === "string" ? parsed.extracted_text.slice(0, 180000) : sourceText,
-      structured_data: parsed.structured_data,
+      structured_data: {
+        ...parsed.structured_data,
+        exact_text_ocr: typeof parsed.structured_data?.exact_text_ocr === "string" ? parsed.structured_data.exact_text_ocr.slice(0,180000) : (typeof parsed.extracted_text === "string" ? parsed.extracted_text.slice(0,180000) : sourceText),
+        key_dates_events: Array.isArray(parsed.structured_data?.key_dates_events) ? parsed.structured_data.key_dates_events.slice(0,500) : (Array.isArray(parsed.key_dates_events) ? parsed.key_dates_events.slice(0,500) : []),
+        short_summary: typeof parsed.structured_data?.short_summary === "string" ? parsed.structured_data.short_summary.slice(0,2000) : (typeof parsed.short_summary === "string" ? parsed.short_summary.slice(0,2000) : ""),
+      },
+      key_dates_events: Array.isArray(parsed.key_dates_events) ? parsed.key_dates_events.slice(0,500) : (Array.isArray(parsed.structured_data?.key_dates_events) ? parsed.structured_data.key_dates_events.slice(0,500) : []),
+      short_summary: typeof parsed.short_summary === "string" ? parsed.short_summary.slice(0,2000) : (typeof parsed.structured_data?.short_summary === "string" ? parsed.structured_data.short_summary.slice(0,2000) : ""),
       source_pages: Array.isArray(parsed.source_pages) ? parsed.source_pages.filter((n: unknown) => Number.isInteger(n) && Number(n) > 0).slice(0, 300) : [],
       warnings: [...(Array.isArray(parsed.warnings) ? parsed.warnings.map((v: unknown) => String(v).slice(0, 500)).slice(0, 50) : []), ...extractionWarnings].slice(0, 50),
       extraction: pdfExtraction,
