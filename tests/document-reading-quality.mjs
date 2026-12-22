@@ -50,7 +50,7 @@ assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')
 
 // Guard the server extraction prompt for visual verification and honest uncertainty.
 const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
-assert.ok(endpoint.includes('Inspect every visible page'),'visual extraction must inspect every visible page');
+assert.ok(endpoint.includes('Inspect every attached page'),'visual extraction must inspect every supplied image or scanned page');
 assert.ok(endpoint.includes('Keep table cells associated with their actual headers'),'table columns must remain associated with headers');
 assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambiguous values must not be hallucinated');
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
