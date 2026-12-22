@@ -174,6 +174,11 @@ async function documentFileForOcr(file){
  }finally{bitmap.close?.()}
 }
 async function syncOriginalDocumentToCloud(record,file){
+ // Privacy invariant: original PDF/image bytes must never be uploaded or synced to cloud.
+ if(record){record.cloudUploadStatus='local_only';record.cloudUploadError='Original file is stored only in this browser.';}
+ return false;
+ /* Legacy implementation retained temporarily below for migration review; unreachable. */
+
  if(!record||!file)throw new Error('Original document is unavailable.');
  if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine){record.cloudUploadStatus='pending';return false}
  const ownerId=cloudUser.id,mimeType=normalizedDocumentMime(file);
@@ -218,6 +223,10 @@ async function syncCloudDocumentMetadata(record){
  }
 }
 async function syncPendingDocumentFiles(){
+ // Original document files are browser-local only. Never retry or enqueue cloud uploads.
+ for(const record of (data.documents||[])){if(record?.id&&!record.storagePath){record.cloudUploadStatus='local_only';record.cloudUploadError='Original file stays in this browser only.';}}
+ return;
+ /* Legacy sync loop retained temporarily for migration review; unreachable. */
  if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
  for(const record of (data.documents||[])){
   if(!record?.id||record.cloudUploadStatus==='uploading')continue;
@@ -1375,8 +1384,7 @@ async function retryDocumentOCR(id){
    doc.extractedText=readable||'[No readable text detected. Original file is available for AI analysis.]';
    doc.chunks=splitDocumentIntoChunks(doc.extractedText);doc.name=file.name;doc.originalName=file.name;doc.mimeType=mimeType;doc.size=file.size;doc.fileStored=true;doc.created=Date.now();doc.ocrQuality=Math.round(documentTextQuality(readable)*100);doc.ocrEngine=isPdf?'pdf-text-layer+tesseract':'tesseract';doc.ocrCompletedAt=Date.now();doc.ocrStatus=readable?'complete':'failed';doc.extractedJson=documentTextToJSON(doc.name,doc.extractedText);
    persist();render();
-   // Always send the original file for visual extraction, even when browser OCR returns no text.
-   if(cloudReady&&cloudUser){try{await syncOriginalDocumentToCloud(doc,file)}catch(syncError){console.warn('Retry file cloud sync did not complete; local original is retained.')}}
+   // Original files are browser-local only. Retry extraction from the local browser copy; never upload the original.
    await convertDocumentToJSON(id);
    const recovered=String(doc.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim();
    if(recovered.length>=12)await autoProcessDocumentInsights(id);
@@ -1536,9 +1544,10 @@ async function processUploadedDocumentsOnce(files,sourceNoteId=null,existingReco
    data.documents=data.documents||[];
    const extractedJson=documentTextToJSON(file.name,extractedText);
    const existingRecord=(data.documents||[]).find(item=>item.id===id);const documentRecord={id,name:existingRecord?.name||file.name,originalName:file.name,type:isPdf?'pdf':'image',mimeType,size:file.size,pageCount:isPdf?(typeof pdf!=='undefined'?pdf.numPages:existingRecord?.pageCount||0):1,extractedText,extractedJson,chunks:splitDocumentIntoChunks(extractedText),ocrQuality:Math.round(documentTextQuality(usableText)*100),ocrEngine:window.Tesseract?'tesseract-eng+hin':'pdf-text-layer',ocrCompletedAt:Date.now(),created:existingRecord?.created||Date.now(),createdAt:existingRecord?.createdAt||Date.now(),updated:Date.now(),tags:existingRecord?.tags||[],note:existingRecord?.note||'',sourceNoteId:sourceNoteId||existingRecord?.sourceNoteId||null,sourceKind:sourceNoteId?'note-attachment':'uploaded-file',fileStored:fileStored||existingRecord?.fileStored||false,jsonStatus:'text_extracted',ocrStatus:ocrFailed?'failed':'complete',cloudUploadStatus:existingRecord?.cloudUploadStatus||'pending'};if(existingRecord)Object.assign(existingRecord,documentRecord);else data.documents.push(documentRecord);
-   // A deliberate file upload enables document context for Ask One so extracted text/JSON can answer follow-up questions.
+   // A deliberate upload enables document context. The original bytes remain only in this browser.
+   documentRecord.cloudUploadStatus='local_only';documentRecord.cloudUploadError='Original file stays in this browser only.';
    data.aiPrivacy=data.aiPrivacy||{};data.aiPrivacy.documents=true;
-   persist();if(cloudReady&&cloudUser){documentRecord.cloudUploadStatus='uploading';try{await Promise.race([syncOriginalDocumentToCloud(documentRecord,file),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Cloud upload timed out')),20000))])}catch(uploadError){documentRecord.cloudUploadStatus='pending';documentRecord.cloudUploadError=String(uploadError.message||'Cloud upload failed').slice(0,300);persist();toast('File saved locally. Cloud upload will retry when connected.')}}if(window.OneAnalytics)window.OneAnalytics.trackEvent('document_uploaded',page);render();setProgress(92,'Processing '+file.name);toast('File uploaded. Extracting readable text and document data…');try{if(fileStored){await convertDocumentToJSON(id);const refreshed=(data.documents||[]).find(item=>item.id===id);const hasRecoveredText=String(refreshed?.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim().length>=12;if(hasRecoveredText){refreshed.ocrStatus='complete';refreshed.ocrQuality=Math.max(Number(refreshed.ocrQuality)||0,Math.round(documentTextQuality(refreshed.extractedText)*100));refreshed.ocrEngine=ocrFailed?'gemini-vision':'gemini-vision+browser-ocr';persist();await autoProcessDocumentInsights(id)}else if(refreshed?.jsonStatus==='saved_to_knowledge'){refreshed.ocrStatus='complete';refreshed.ocrEngine='gemini-vision';persist();toast('Document visually processed. Text layer was unavailable; see structured data.')}else{toast('Original file saved. Automatic text reading was incomplete; use Retry OCR after checking the file quality.')}}else{toast('Original file was not saved locally, so visual reading could not start. Retry the upload.')}}catch(processError){console.warn('Document visual extraction did not complete; original file is retained.');}
+   persist();if(window.OneAnalytics)window.OneAnalytics.trackEvent('document_uploaded',page);render();setProgress(92,'Processing '+file.name);toast('File uploaded. Extracting readable text and document data…');try{if(fileStored){await convertDocumentToJSON(id);const refreshed=(data.documents||[]).find(item=>item.id===id);const hasRecoveredText=String(refreshed?.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim().length>=12;if(hasRecoveredText){refreshed.ocrStatus='complete';refreshed.ocrQuality=Math.max(Number(refreshed.ocrQuality)||0,Math.round(documentTextQuality(refreshed.extractedText)*100));refreshed.ocrEngine=ocrFailed?'gemini-vision':'gemini-vision+browser-ocr';persist();await autoProcessDocumentInsights(id)}else if(refreshed?.jsonStatus==='saved_to_knowledge'){refreshed.ocrStatus='complete';refreshed.ocrEngine='gemini-vision';persist();toast('Document visually processed. Text layer was unavailable; see structured data.')}else{toast('Original file saved. Automatic text reading was incomplete; use Retry OCR after checking the file quality.')}}else{toast('Original file was not saved locally, so visual reading could not start. Retry the upload.')}}catch(processError){console.warn('Document visual extraction did not complete; original file is retained.');}
   }catch(err){
    console.warn('Document extraction failed; attempting to preserve the original upload.');
    const alreadySaved=(data.documents||[]).some(item=>item.originalName===file.name&&Number(item.size)===Number(file.size)&&Number(item.created||0)>=uploadStartedAt-1000);
@@ -1578,8 +1587,9 @@ async function convertDocumentToJSON(id){
     throw new Error('Original file is still syncing securely. Wait until Cloud sync is complete, then retry extraction.');
    }
   }catch(fileError){if(!storagePath)throw fileError;console.warn("Using the authenticated private Storage copy for visual extraction.");}
-  if(!originalFile&&!storagePath)throw new Error('Original file is unavailable. Re-upload it or finish cloud sync before extraction.');
-  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText,originalFile,storagePath:!originalFile?storagePath:undefined})});
+  if(!String(doc.extractedText||'').trim())throw new Error('No locally extracted text is available. Retry local OCR or upload a clearer scan.');
+  // Send extracted text only. Never send original PDF/image bytes or a cloud storage path.
+  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText})});
   let payload={};try{payload=await response.json()}catch{}
   if(!response.ok)throw new Error(payload.error||'Document conversion failed.');
   if(!payload.json||typeof payload.json!=='object'||Array.isArray(payload.json)||!payload.json.structured_data||typeof payload.json.structured_data!=='object')throw new Error('Generated JSON did not pass validation.');
