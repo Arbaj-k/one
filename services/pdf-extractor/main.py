@@ -71,11 +71,13 @@ async def extract_pdf(
             text = page.get_text("text", sort=True).strip()
             page_number = index + 1
             page_texts.append(text)
-            if len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS:
+            image_count = len(page.get_images(full=True))
+            if len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS and image_count > 0:
                 scanned_pages.append(page_number)
             page_results.append({
                 "page": page_number,
                 "text": text,
+                "image_count": image_count,
                 "width": round(float(page.rect.width), 2),
                 "height": round(float(page.rect.height), 2),
             })
