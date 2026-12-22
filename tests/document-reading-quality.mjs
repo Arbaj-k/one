@@ -54,6 +54,13 @@ const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
 assert.ok(followUp.evidence.length>0,'event follow-up must retrieve the sole saved poster');
 assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 2027')),'event date must remain in follow-up evidence');
 
+// Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
+assert.ok(endpoint.includes('exact_text_ocr'),'structured OCR must preserve complete verbatim text');
+assert.ok(endpoint.includes('key_dates_events'),'structured OCR must extract dates and events');
+assert.ok(endpoint.includes('short_summary'),'structured OCR must include a searchable 2–3 line summary');
+assert.ok(endpoint.includes('tiny footer/header text'),'small print and headers must not be skipped');
+assert.ok(endpoint.includes('key_dates_events: Array.isArray(parsed.key_dates_events)'),'top-level date/event array must be normalized');
+assert.ok(endpoint.includes('exact_text_ocr: typeof structuredData.exact_text_ocr'),'exact OCR text must be retained in structured data');
 // Guard the server extraction prompt for visual verification and honest uncertainty.
 const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
 assert.ok(endpoint.includes('Inspect every attached page'),'visual extraction must inspect every supplied image or scanned page');
