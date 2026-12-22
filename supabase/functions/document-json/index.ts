@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
     if (!["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(mimeType)) return json(req, { error: "Only PDF, JPG/JPEG, PNG and WebP files are supported." }, 415, undefined, req);
     const rawSourceText = typeof body?.extractedText === "string" ? body.extractedText : "";
     if (rawSourceText.length > 180000) return json(req, { error: "OCR text is saved in One, but this document is too large for one JSON conversion request (limit: 180,000 characters). Ask One can still search the full extracted text." }, 413, undefined, req);
-    const sourceText = rawSourceText.trim();
+    let sourceText = rawSourceText.trim();
     const candidate = body?.originalFile && typeof body.originalFile === "object" ? body.originalFile : null;
     let originalFile: { mimeType: string; dataBase64: string } | undefined;
     if (candidate) {
@@ -134,6 +134,51 @@ Deno.serve(async (req: Request) => {
       }
       originalFile = { mimeType, dataBase64 };
     }
+    // Prefer native PDF extraction before sending the original PDF to Gemini Vision.
+    // The Python service is optional until a private HTTPS deployment is configured.
+    const extractionWarnings: string[] = [];
+    let pdfExtraction: Record<string, unknown> | null = null;
+    const extractorUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\/$/, "");
+    const extractorSecret = Deno.env.get("ONE_PDF_EXTRACTOR_SECRET") || "";
+    if (mimeType === "application/pdf" && originalFile && extractorUrl && extractorSecret) {
+      try {
+        const response = await fetch(extractorUrl + "/v1/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-one-extractor-secret": extractorSecret },
+          body: JSON.stringify({ mime_type: mimeType, data_base64: originalFile.dataBase64 }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) {
+          extractionWarnings.push("Native PDF extraction was unavailable; visual extraction fallback was used.");
+        } else {
+          const result = await response.json();
+          if (typeof result?.extracted_text === "string" && result.extracted_text.trim()) {
+            const nativeText = result.extracted_text.trim();
+            if (nativeText.length > sourceText.length) sourceText = nativeText;
+            if (Array.isArray(result.tables) && result.tables.length) {
+              const tableText = result.tables.slice(0, 100).map((table: Record<string, unknown>) =>
+                "[Page " + String(table.page || "?") + " table]\n" + JSON.stringify(table.rows)
+              ).join("\n");
+              if (tableText) sourceText = (sourceText + "\n\n[Tables extracted from PDF]\n" + tableText).slice(0, 180000);
+            }
+            pdfExtraction = {
+              extractor: "pymupdf",
+              table_extractor: "pdfplumber",
+              page_count: Number(result.page_count) || 0,
+              scanned_pages: Array.isArray(result.scanned_pages) ? result.scanned_pages : [],
+            };
+            for (const warning of Array.isArray(result.warnings) ? result.warnings : []) {
+              extractionWarnings.push(String(warning).slice(0, 500));
+            }
+            if (result.needs_vision !== true) originalFile = undefined;
+          } else {
+            extractionWarnings.push("Native PDF extraction returned no text; visual extraction fallback was used.");
+          }
+        }
+      } catch {
+        extractionWarnings.push("Native PDF extraction could not be reached; visual extraction fallback was used.");
+      }
+    }
     if (!sourceText && !originalFile) return json(req, { error: "No readable text or original file is available. Re-upload the file and retry." }, 400, undefined, req);
     if (sourceText.length < 20 && !originalFile) return json(req, { error: "Not enough readable text. Re-upload the original PDF/image for visual extraction." }, 422, undefined, req);
 
@@ -173,7 +218,8 @@ ${raw}`;
       extracted_text: typeof parsed.extracted_text === "string" ? parsed.extracted_text.slice(0, 180000) : sourceText,
       structured_data: parsed.structured_data,
       source_pages: Array.isArray(parsed.source_pages) ? parsed.source_pages.filter((n: unknown) => Number.isInteger(n) && Number(n) > 0).slice(0, 300) : [],
-      warnings: Array.isArray(parsed.warnings) ? parsed.warnings.map((v: unknown) => String(v).slice(0, 500)).slice(0, 50) : [],
+      warnings: [...(Array.isArray(parsed.warnings) ? parsed.warnings.map((v: unknown) => String(v).slice(0, 500)).slice(0, 50) : []), ...extractionWarnings].slice(0, 50),
+      extraction: pdfExtraction,
       validation: { valid_json: true, repaired },
     };
     return json(req, { json: result, model: usedModel });
