@@ -100,6 +100,19 @@ Latest observed workflow results associated with base commit 052f3ef190b72bf7cc6
 
 Failure logs must be inspected before claiming tests pass or changing assertions. Do not weaken/remove tests just to get a green result.
 
+
+## Baseline CI failure root cause and first fix
+
+The failing quality and regression workflows were traced to the same assertion in `tests/regression-smoke.mjs` (line 680): the index must use a CSP meta policy and must not contain a bare inline `<script>` bootstrap. The current index had a legacy inline domain redirect before its CSP meta tag. The surrounding security guardrails passed before this assertion.
+
+A branch-only fix was applied:
+- Added `domain-redirect.js` as a same-origin external script.
+- Replaced the inline redirect in `index.html` with `<script src="domain-redirect.js"></script>`.
+- Kept the existing redirect host/path/query/hash behavior.
+- No test was weakened or removed.
+
+The branch fix has not yet been validated by a new GitHub Actions run. Syntax and browser behavior must be confirmed before merging. In particular, verify the GitHub Pages `/one` path rewrite and canonical host redirects.
+
 ## Execution status
 
 | Phase | Status | Notes |
