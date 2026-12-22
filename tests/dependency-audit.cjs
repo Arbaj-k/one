@@ -1,0 +1,83 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const rootFiles = fs.readdirSync(root);
+const jsFiles = rootFiles.filter(file => file.endsWith('.js'));
+const cssFiles = rootFiles.filter(file => file.endsWith('.css'));
+const html = read('index.html');
+const app = read('app.js');
+const upgrades = read('workspace-upgrades.js');
+const pwa = read('pwa-init.js');
+
+const directScripts = new Set(
+  [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["']/gi)]
+    .map(match => match[1].split('?')[0].replace(/^\\.\\//, ''))
+);
+const dynamicScripts = new Set([
+  'group-trip.js',
+  'workspace-upgrades.js',
+  'ask-one-command-ui.js',
+  'ask-one-reply-actions.js',
+  'workspace-upgrades-core.js'
+]);
+assert.ok(app.includes("script.src='group-trip.js'"), 'Group Trip must remain lazy-loaded by the app');
+assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgrades must remain lazy-loaded');
+assert.ok(app.includes("'ask-one-command-ui.js'") && app.includes("'ask-one-reply-actions.js'"), 'Ask One command/reply modules must remain lazy-loaded');
+assert.ok(upgrades.includes('workspace-upgrades-core.js'), 'Workspace upgrades core must remain lazy-loaded');
+assert.ok(pwa.includes('navigator.serviceWorker.register("./service-worker.js"'), 'PWA bootstrap must register the service worker');
+
+const excludedRuntimeFiles = new Set(['service-worker.js']);
+for (const file of jsFiles) {
+  if (excludedRuntimeFiles.has(file)) continue;
+  assert.ok(directScripts.has(file) || dynamicScripts.has(file), 'Root JavaScript file is not reachable from the homepage: ' + file);
+}
+for (const file of cssFiles) {
+  assert.ok(html.includes(file), 'Root stylesheet is not referenced by the homepage: ' + file);
+}
+assert.ok(jsFiles.includes('service-worker.js'), 'Service worker source must exist');
+assert.ok(cssFiles.includes('styles.css'), 'Base stylesheet must exist');
+
+function parseRules(source, context = '') {
+  source = source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '');
+  const rules = [];
+  let cursor = 0;
+  while (cursor < source.length) {
+    const open = source.indexOf('{', cursor);
+    if (open < 0) break;
+    const prelude = source.slice(cursor, open).trim();
+    let depth = 1;
+    let end = open + 1;
+    while (end < source.length && depth) {
+      if (source[end] === '{') depth++;
+      else if (source[end] === '}') depth--;
+      end++;
+    }
+    if (depth) throw new Error('Unclosed CSS block near: ' + prelude.slice(0, 80));
+    const body = source.slice(open + 1, end - 1).trim();
+    if (prelude.startsWith('@')) {
+      rules.push(...parseRules(body, context + prelude.replace(/\\s+/g, ' ') + ' '));
+    } else if (prelude && body && !body.includes('{')) {
+      const selector = prelude.replace(/\\s+/g, ' ');
+      const declarations = body.replace(/\\s+/g, ' ').replace(/\\s*;\\s*/g, ';').replace(/\\s*:\\s*/g, ':');
+      rules.push({ context: context.trim(), selector, declarations });
+    }
+    cursor = end;
+  }
+  return rules;
+}
+
+const seen = new Map();
+for (const file of cssFiles) {
+  for (const rule of parseRules(read(file))) {
+    const key = [rule.context, rule.selector, rule.declarations].join('\\u0000');
+    const previous = seen.get(key);
+    assert.equal(previous, undefined, 'Duplicate CSS rule in the same media/layer context: ' + file + ' duplicates ' + previous + ' (' + rule.selector + ')');
+    seen.set(key, file);
+  }
+}
+console.log('Dependency audit passed: all homepage JS/CSS assets are reachable and exact same-context CSS duplicates are absent.');
