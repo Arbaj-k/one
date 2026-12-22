@@ -150,3 +150,12 @@ The probe confirms the tested owner predicates prevented User A from reading or 
 - The production transaction was rolled back. No migration, policy, grant, Auth setting, Edge Function, or persistent row was changed.
 
 **Result:** Core table-level owner isolation passed for the six listed tables in this limited probe. Full two-account release gate remains **incomplete** until separate browser sessions and all privileged/backend paths are tested in staging.
+## Canonical-domain CORS correction — source committed, deployment pending
+
+The app's domain redirect sends both the GitHub Pages project URL and the Cloudflare Pages preview domain to https://onebuddy.cv. The deployed source allowlists for student-brain-ai, one-document-upload, and document-json previously omitted that canonical origin while allowing the redirect source origins. This is a concrete configuration mismatch that can block browser requests from the canonical site at the CORS boundary.
+
+Source correction committed on this branch: https://onebuddy.cv was added to all three Edge Function CORS allowlists. A regression assertion was also added to tests/dependency-audit.cjs so the canonical origin must remain present in each function and match the redirect target.
+
+Commits: 50a261e (AI CORS), 4624ca8 (document upload CORS), 2e5cea8 (document JSON CORS), 1c6ce81 (regression guard).
+
+**Not deployed:** Supabase Edge Functions were not redeployed. The source fix is not live until reviewed and deployed. GitHub Actions did not yet report workflow runs for the latest test-guard commit at the time of this update. Live browser verification from https://onebuddy.cv remains pending.
