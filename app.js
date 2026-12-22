@@ -127,23 +127,57 @@ function openAIFileDB(){
   req.onerror=()=>reject(req.error||new Error('Could not open local file storage.'));
  });
 }
+async function getLocalDocumentEncryptionKey(){
+ if(!globalThis.crypto?.subtle)throw new Error('Secure local encryption is unavailable in this browser.');
+ const db=await openAIFileDB();
+ try{
+  const existing=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('workspace','readonly'),req=tx.objectStore('workspace').get('local-document-encryption-key-v1');
+   req.onsuccess=()=>resolve(req.result?.value||null);req.onerror=()=>reject(req.error);
+  });
+  if(existing)return existing;
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('workspace','readwrite');
+   tx.objectStore('workspace').put({key:'local-document-encryption-key-v1',value:key,updated:Date.now()});
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  return key;
+ }finally{db.close()}
+}
 async function saveOriginalDocument(id,file){
+ const key=await getLocalDocumentEncryptionKey();
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await file.arrayBuffer());
+ const encryptedBlob=new Blob([encrypted],{type:'application/octet-stream'});
  const db=await openAIFileDB();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('files','readwrite');
-  tx.objectStore('files').put({id,name:file.name,type:file.type||'',size:file.size,blob:file,updated:Date.now()});
+  tx.objectStore('files').put({id,name:file.name,type:file.type||'',size:file.size,blob:encryptedBlob,iv:Array.from(iv),encrypted:true,updated:Date.now()});
   tx.oncomplete=()=>{db.close();resolve(true)};
-  tx.onerror=()=>{const err=tx.error||new Error('Could not save original file.');db.close();reject(err)};
-  tx.onabort=()=>{const err=tx.error||new Error('Local file save was cancelled.');db.close();reject(err)};
+  tx.onerror=()=>{const err=tx.error||new Error('Could not save encrypted original file.');db.close();reject(err)};
+  tx.onabort=()=>{const err=tx.error||new Error('Encrypted local file save was cancelled.');db.close();reject(err)};
  });
 }
 async function getOriginalDocument(id){
  const db=await openAIFileDB();
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('files','readonly'),req=tx.objectStore('files').get(id);
-  req.onsuccess=()=>{db.close();resolve(req.result||null)};
-  req.onerror=()=>{const err=req.error||new Error('Could not read original file.');db.close();reject(err)};
- });
+ let record;
+ try{
+  record=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('files','readonly'),req=tx.objectStore('files').get(id);
+   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Could not read original file.'));
+  });
+ }finally{db.close()}
+ if(!record?.blob)return record||null;
+ if(record.encrypted){
+  const key=await getLocalDocumentEncryptionKey();
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(record.iv||[])},key,await record.blob.arrayBuffer());
+  return {...record,blob:new Blob([plain],{type:record.type||''})};
+ }
+ // One-time migration for existing plaintext IndexedDB records.
+ const legacyBlob=record.blob;
+ await saveOriginalDocument(id,new File([legacyBlob],record.name||'document',{type:record.type||''}));
+ return {...record,encrypted:true,blob:legacyBlob};
 }
 async function removeOriginalDocument(id){
  try{const db=await openAIFileDB();await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}catch(err){console.warn("Operation failed; diagnostic details redacted.")}
