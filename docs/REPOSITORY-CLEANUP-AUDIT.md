@@ -120,7 +120,7 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 | 1. Full repository inventory | Complete | Tree, entrypoint, CSS, backend and workflow inventories recorded |
 | 2. JavaScript cleanup | Partial | Deferred workspace upgrades and Ask One modules; full symbol graph and broader consolidation remain |
 | 3. CSS/HTML cleanup | Partial | Canonical URLs aligned; stylesheet cascade consolidation still requires visual comparison |
-| 4. Backend cleanup | Audit in progress | Duplicate OAuth schema/function family identified; decommission blocked on deployed usage evidence |
+| 4. Backend cleanup | Partial; production inspected read-only | Verified and removed un-deployed legacy OAuth source/migration from repo; production schema/RLS/advisors reviewed; broader RLS and index follow-up remains |
 | 5. Assets/dependencies | Partial | Homepage entrypoint and lazy modules checked against PWA precache; broader unused-asset and dependency audit remains |
 | 6. Complete testing | Green on latest observed SHA | Quality, regression-smoke and secret-scan workflows passed on `7544b41688c9515012d4cf3f0db9f3b5d96ad1c8`; browser regression included |
 | 7. PR/deployment | Draft PR open | No production deploy; continue remaining audits before marking ready or merging |
@@ -195,3 +195,13 @@ This validates the changes through that commit. Later commits should be rechecke
 - Removed `voice-assistant.js` after checking repository references: it was not loaded by any HTML entrypoint, imported by another script, referenced by tests, or used by the active `voice.js` path. The active voice preference helper is defined in `voice.js`.
 - Removed the deleted file from the service-worker precache and bumped cache namespaces to v46.
 - No active voice UI, voice capture, speech reply or user data path was removed.
+
+
+### Supabase production read-only verification
+
+- Confirmed the One Supabase project is healthy and inspected its deployed migration history, Edge Function inventory, public table/RLS metadata and database advisors. No production SQL, migrations, function deployments, secrets or settings were changed.
+- Production contains the active `google-oauth-start`, `google-oauth-callback` and `google-integrations` functions. It does not contain the legacy `google-oauth` function. Production migration history does not contain the older parallel OAuth schema migration, and there are no Supabase development branches.
+- Production has the active `google_oauth_states` and `google_integrations` tables, with RLS enabled and no direct client policies; the Edge Function service-role path is the intended access route. The un-deployed legacy `one_google_*` migration and legacy function source were removed from this cleanup branch.
+- Owner-scoped data policies inspected for notes, tasks, projects, expenses, profiles, documents, workspaces, WhatsApp records and chat messages use `auth.uid() = user_id` (or profile ID). Analytics event insertion is intentionally available to `anon` and `authenticated`, while reads require the `analytics_admin` app-metadata claim.
+- Supabase advisors report warnings for policies on the `authenticated` role that also admit anonymous-auth users, disabled leaked-password protection, six unindexed foreign keys, and eleven unused indexes. The owner predicates are present, so the anonymous-access lint is not by itself proof of cross-user access. Do not change Auth settings or drop indexes without confirming anonymous sign-in intent and checking real query plans/usage.
+- Eight RLS-enabled tables (including Google integration/state and trip/rate-limit tables) have no client policies. This is consistent with service-role Edge Function access but should remain part of the security regression review.
