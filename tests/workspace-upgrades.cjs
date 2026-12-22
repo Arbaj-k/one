@@ -13,9 +13,11 @@ assert.match(core,/one-focus-timer-v1:/,'timer storage key must be workspace-sco
 assert.match(app,/subtaskFieldHtml/);
 assert.match(app,/bindSubtaskForm/);
 assert.match(app,/subtasksJson/);
-assert.match(html,/workspace-upgrades\.js/);
+assert.match(app,/function ensureOneUpgrades\(context\)/,'workspace upgrades must have a guarded lazy loader');
+assert.match(app,/ensureOneUpgrades\(upgradeContext\)/,'page navigation must load and enhance the workspace module');
+assert.match(app,/ensureOneUpgrades\(\{root:document\.querySelector\('#page-content'\)/,'task forms must load upgrades before rendering subtasks');
+assert.doesNotMatch(html,/<script[^>]+workspace-upgrades\.js/,'workspace upgrades must not block the initial page load');
 assert.match(html,/workspace-upgrades\.css/);
-assert.ok(html.indexOf('workspace-upgrades.js')<html.indexOf('app.js'),'upgrade hooks must load before app initial render');
 assert.match(js,/if\(core\)core\.enhance\(context\)/,'loaded upgrade runtime must refresh after app navigation');
 for(const feature of ['Focus Timer','Daily Habits','toggle-subtask','save-category-budget','open-command','receipt','Ctrl K','enhanceVaultReceipts','enhanceStudyFocus','udhaarMessage','S.data.projects','S.data.documents','S.data.expenses','Money Reports'])assert.ok(core.toLowerCase().includes(feature.toLowerCase()),'missing '+feature);
 assert.match(core,/localStorage/);
