@@ -54,6 +54,9 @@ assert.ok(endpoint.includes('Inspect every visible page'),'visual extraction mus
 assert.ok(endpoint.includes('Keep table cells associated with their actual headers'),'table columns must remain associated with headers');
 assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambiguous values must not be hallucinated');
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
+assert.ok(endpoint.includes('result.vision_pages'),'only rendered scan candidates should be sent to Gemini Vision');
+assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision should receive rendered scanned pages, not the whole native PDF');
+assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
 assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
 const aiEndpoint=readFileSync(new URL('../supabase/functions/student-brain-ai/index.ts',import.meta.url),'utf8');
@@ -65,4 +68,4 @@ assert.ok(retrieval.includes('VectorStoreIndex'),'semantic vector retrieval must
 assert.ok(retrieval.includes('BM25Retriever'),'keyword retrieval must be enabled');
 assert.ok(retrieval.includes('QueryFusionRetriever'),'semantic and keyword results must be fused');
 assert.ok(retrieval.includes('document_id'),'document ownership/provenance metadata must be retained');
-console.log('Document reading quality: all 22 checks passed (synthetic fixtures; no live Gemini calls).');
+console.log('Document reading quality: all 25 checks passed (synthetic fixtures; no live Gemini calls).');
