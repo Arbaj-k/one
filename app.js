@@ -2306,7 +2306,7 @@ const ASK_ONE_INTENT_MAP={
  files:['file','files','pdf','image','photo','document','documents','upload','uploaded','bill','bills','dikhao','dikhado','kahan','where','picture','scan','receipt','फाइल','दस्तावेज']
 };
 function askOneNormalize(query){
- return String(query||'').toLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}\\s]/gu,' ').replace(/\\s+/g,' ').trim().split(' ').filter(Boolean);
+ return String(query||'').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
 }
 function askOneDocumentKeywordMatch(question,searchable){
  const ignored=new Set(['the','and','for','from','with','what','whats','when','where','which','who','how','does','did','are','was','were','this','that','these','those','tell','show','give','please','about','document','documents','file','files','pdf','image','photo','uploaded','saved','hai','hain','kya','ka','ki','ke','ko','me','mai','mein','par','se','kaun','kab','kahan','kaise','batao','bata','mujhe','mera','meri','mere','iska','iske','iski','isme','issme','usme','usse','isse','yeh','ye','woh','vo','aur','date','time','event','details','detail','information','info','content','written','mentioned','according','inside','on','in','at','to','a','an','is','it']);
