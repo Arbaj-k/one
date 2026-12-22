@@ -47,6 +47,8 @@ const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf
 const precacheMatch = serviceWorker.match(/const PRECACHE=\[([\s\S]*?)\];/);
 assert.ok(precacheMatch, 'PWA must define an explicit asset precache list');
 const precached = new Set([...precacheMatch[1].matchAll(/"\.\/([^"]+)"/g)].map(match => match[1]));
+const precacheEntries = [...precacheMatch[1].matchAll(/"\.\/([^"]+)"/g)].map(match => match[1]);
+assert.equal(new Set(precacheEntries).size, precacheEntries.length, 'PWA precache entries must be unique');
 for (const asset of [...js, ...css]) {
   assert.ok(precached.has(asset), 'Homepage entry asset must be available in the PWA asset cache: ' + asset);
 }
