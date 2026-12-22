@@ -118,12 +118,12 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 | Phase | Status | Notes |
 |---|---|---|
 | 1. Full repository inventory | Complete | Tree, entrypoint, CSS, backend and workflow inventories recorded |
-| 2. JavaScript cleanup | Not started | Needs full cross-file symbol/reference graph and runtime checks |
-| 3. CSS/HTML cleanup | Not started | Cascade overlap identified; safe consolidation needs visual regression |
-| 4. Backend cleanup | Inventory complete; audit pending | Needs SQL/function invocation and RLS dependency review |
-| 5. Assets/dependencies | Not started | Need full asset-reference scan and browser/network validation |
-| 6. Complete testing | Baseline failures known | Quality and regression workflows currently fail on base |
-| 7. PR/deployment | Not ready | Do not merge/deploy until all relevant checks pass and review is complete |
+| 2. JavaScript cleanup | Partial | Deferred workspace upgrades and Ask One modules; full symbol graph and broader consolidation remain |
+| 3. CSS/HTML cleanup | Partial | Canonical URLs aligned; stylesheet cascade consolidation still requires visual comparison |
+| 4. Backend cleanup | Audit in progress | Duplicate OAuth schema/function family identified; decommission blocked on deployed usage evidence |
+| 5. Assets/dependencies | Partial | Homepage entrypoint and lazy modules checked against PWA precache; broader unused-asset and dependency audit remains |
+| 6. Complete testing | Green on latest observed SHA | Quality, regression-smoke and secret-scan workflows passed on `7544b41688c9515012d4cf3f0db9f3b5d96ad1c8`; browser regression included |
+| 7. PR/deployment | Draft PR open | No production deploy; continue remaining audits before marking ready or merging |
 
 ## Required next work
 
@@ -178,3 +178,13 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 - Added the workspace-upgrades core file to the service-worker precache so the lazy module can initialize offline after a successful cache install.
 - Updated workspace-upgrades guardrails to assert lazy loading and task-form initialization rather than requiring the module to block the initial page.
 - The first quality workflow after this change advanced beyond the performance-budget step (previously 603.9 KiB, then 600.6 KiB after the first lazy split). A full run including browser regression is still pending; do not call the workflow green until it completes.
+
+
+## Latest verified workflow result
+
+At commit `7544b41688c9515012d4cf3f0db9f3b5d96ad1c8`:
+- Student Brain quality checks: **success**, including performance budget, SEO, auth, cloud sync, Gemini fallback, workspace upgrades, and browser regression.
+- Student Brain regression smoke: **success**.
+- Secret safety scan: **success**.
+
+This validates the changes through that commit. Later commits should be rechecked before merge. The PR remains a draft because the broader JS/CSS and backend decommission work is not complete.
