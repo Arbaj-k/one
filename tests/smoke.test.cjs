@@ -137,7 +137,7 @@ for (const token of [
  'ocrQuality:Math.round(documentTextQuality(usableText)*100)',
 ]) assert.ok(source.includes(token),'Document extraction feature missing: '+token);
 assert.ok(documentFunction.includes('Hindi (Devanagari), or mixed Hindi-English/Hinglish'),'Structured extraction prompt must support Hindi and Hinglish');
-assert.ok(documentFunction.includes('parts.push({ inline_data: { mime_type: originalFile.mimeType, data: originalFile.dataBase64 } })'),'Document JSON must use original PDF/image bytes as visual evidence when provided.');
+assert.ok(documentFunction.includes('parts.push({ inline_data: { mime_type: file.mimeType, data: file.dataBase64 } })'),'Document JSON must attach original images or rendered scanned PDF pages as visual evidence.');
 assert.ok(documentFunction.includes('visualData.length > 4_194_304'),'Document JSON must reject oversized visual payloads without truncating them.');
 assert.ok(documentFunction.includes('image/webp'),'Structured extraction must accept WEBP images');
 assert.ok(documentExtractor.includes("type:'expiry'")&&documentExtractor.includes("type:'deadline'")&&documentExtractor.includes("type:'amount'"),'Structured extraction must classify expiry, deadline and amount fields');
