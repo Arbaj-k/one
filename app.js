@@ -1539,18 +1539,7 @@ async function convertDocumentToJSON(id){
  doc.jsonStatus='processing';doc.jsonError='';persist();render();
  try{
   const token=await getStudentBrainAIToken();
-  // Send the original file as visual evidence as well as OCR text. OCR alone can
-  // lose Hindi glyphs, handwriting, table columns, and diagram labels.
-  let originalFile,storagePath=doc.storagePath||'';
-  try{
-   const original=await getOriginalDocument(id),blob=original?.blob;
-   const mimeType=String(original?.type||doc.mimeType||(doc.type==='pdf'?'application/pdf':'')).toLowerCase();
-   if(blob&&blob.size>0&&blob.size<=3*1024*1024&&(['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mimeType))){
-    originalFile={name:doc.originalName||doc.name,mimeType,dataBase64:await fileToBase64(blob)};
-   }else if(blob&&blob.size>3*1024*1024&&!storagePath){
-    throw new Error('Original file is still syncing securely. Wait until Cloud sync is complete, then retry extraction.');
-   }
-  }catch(fileError){if(!storagePath)throw fileError;console.warn("Using the authenticated private Storage copy for visual extraction.");}
+  // Privacy mode: original PDF/image bytes stay in IndexedDB and are never read into a cloud request.
   if(!String(doc.extractedText||'').trim())throw new Error('No locally extracted text is available. Retry local OCR or upload a clearer scan.');
   // Send extracted text only. Never send original PDF/image bytes or a cloud storage path.
   const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText})});
