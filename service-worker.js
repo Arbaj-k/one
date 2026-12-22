@@ -1,6 +1,6 @@
 /* One PWA service worker. Bump version on each release. */
-const CACHE_VERSION="one-shell-v44",ASSET_CACHE="one-assets-v44";
-const PRECACHE=["./","./index.html","./404.html","./supabase-client.js","./pwa-init.js","./analytics.js","./workspace-intelligence.js","./styles.css","./quality-guardrails.css","./kuro-theme.css","./kuro-theme-init.js","./kuro-shell.js","./app.js","./commands.js","./one-commands.js","./voice.js","./auth.js","./voice-assistant.js","./document-extractor.js","./manifest.json","./ui-visibility.css","./ask-one-page-fix.css","./profile.css","./group-trip.js","./profile.js","./ask-one-command-ui.js","./ask-one-reply-actions.js","./icons/student-brain.svg"];
+const CACHE_VERSION="one-shell-v45",ASSET_CACHE="one-assets-v45";
+const PRECACHE=["./","./index.html","./404.html","./domain-redirect.js","./supabase-client.js","./pwa-init.js","./analytics.js","./workspace-intelligence.js","./styles.css","./integrations.css","./collaboration.css","./ask-one-ux.css","./clean-flat-ui.css","./stitch-mobile-home.css","./quality-guardrails.css","./kuro-theme.css","./kuro-theme-init.js","./kuro-shell.js","./app.js","./integrations.js","./google-integrations.js","./collaboration.js","./workspace-upgrades.js","./ask-one-command-ui.js","./ask-one-reply-actions.js","./ga4.js","./commands.js","./one-commands.js","./voice.js","./auth.js","./voice-assistant.js","./document-extractor.js","./manifest.json","./ui-visibility.css","./ask-one-page-fix.css","./profile.css","./group-trip.js","./profile.js","./ask-one-command-ui.js","./ask-one-reply-actions.js","./icons/student-brain.svg"];
 const OFFLINE_PAGE="./index.html";
 const SHELL_PRECACHE=["./","./index.html","./404.html"];
 const ASSET_PRECACHE=PRECACHE.filter(path=>!SHELL_PRECACHE.includes(path));
