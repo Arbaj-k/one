@@ -233,3 +233,12 @@ This validates the changes through that commit. Later commits should be rechecke
 ## Migration reconciliation report
 
 See `docs/SUPABASE-MIGRATION-RECONCILIATION.md` for the production ledger comparison. Three local files have normalized SQL matches in production (push delivery ledger, Group Trip settlement and Google OAuth foundation). The other six local files do not match production statements; production also contains eleven versions without same-version local files. Live evidence confirms the local Group Trip approval migration differs from production's current check constraint (`pending`, `approved` only), and the legacy `user_profiles` table is absent. No migrations were pushed, repaired, renamed or rewritten.
+
+
+## Latest follow-up validation
+
+At commit `f668a45af7b7a8724a38d059bab8268e6e1ab211`:
+- Student Brain quality checks: **passed**, including the new asset dependency/CSS duplicate audit, syntax checks across all root-level JavaScript files, and browser regression.
+- Student Brain regression smoke: **passed**.
+- Secret safety scan: **passed**.
+- The subsequent change only corrected a documentation sentence; no application code or tests changed after the validated commit.
