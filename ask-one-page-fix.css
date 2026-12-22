@@ -139,7 +139,7 @@ body.ask-page #page-content .chat-shell .chat-note{
 #modal-root .create-form-screen[data-form-type="fileMeta"] .file-upload-preview{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;overflow-wrap:anywhere!important}
 #modal-root .create-form-screen[data-form-type="fileMeta"] .file-upload-preview img{display:block!important;width:auto!important;max-width:min(100%,220px)!important;max-height:180px!important;object-fit:contain!important}
 #modal-root .create-form-screen[data-form-type="fileMeta"] .field{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important;min-width:0!important}
-#modal-root .create-form-screen[data-form-type="fileMeta"] .field label{font-size:15px!important;line-height:1.4!important;letter-spacing:0!important}
+
 #modal-root .create-form-screen[data-form-type="fileMeta"] input,#modal-root .create-form-screen[data-form-type="fileMeta"] textarea{width:100%!important;min-width:0!important;box-sizing:border-box!important;font-size:16px!important;line-height:1.5!important;padding:13px 15px!important}
 #modal-root .create-form-screen[data-form-type="fileMeta"] textarea{min-height:110px!important}
 #modal-root .create-form-screen[data-form-type="fileMeta"] .modal-actions{position:sticky!important;bottom:0!important;padding:12px 0 0!important;margin:0!important;background:inherit!important}
