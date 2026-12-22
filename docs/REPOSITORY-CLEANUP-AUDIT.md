@@ -119,7 +119,7 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 |---|---|---|
 | 1. Full repository inventory | Complete | Tree, entrypoint, CSS, backend and workflow inventories recorded |
 | 2. JavaScript cleanup | Dependency audit added | All 24 root-level runtime JS files are reachable from the homepage, an explicit lazy loader, or the service-worker registration; a CI guard now prevents orphan root JS files. Full internal symbol-level deduplication remains |
-| 3. CSS/HTML cleanup | Targeted duplicate removed | Removed one exact duplicate mobile topbar rule from ui-visibility.css; all 12 root stylesheets are referenced by index.html. CI now checks exact duplicate CSS rules within the same media/layer context. Broader cascade redesign still needs visual regression |
+| 3. CSS/HTML cleanup | Targeted duplicate removed | Removed one exact duplicate mobile topbar rule from ui-visibility.css; all 12 root stylesheets are referenced by index.html. CI now checks exact duplicate rules across separate stylesheets within the same media/layer context. Broader cascade redesign still needs visual regression |
 | 4. Backend cleanup | Production migration evidence mapped | Added a content-level migration reconciliation report; no production schema/history changes. Remaining local/production migration drift is documented and blocked from unsafe repair/push |
 | 5. Assets/dependencies | Partial | Homepage entrypoint and lazy modules checked against PWA precache; broader unused-asset and dependency audit remains |
 | 6. Complete testing | Green on latest observed SHA | Quality, regression-smoke and secret-scan workflows passed on `7544b41688c9515012d4cf3f0db9f3b5d96ad1c8`; browser regression included |
@@ -228,7 +228,7 @@ This validates the changes through that commit. Later commits should be rechecke
 - Kept the other overlapping CSS selectors because they are layered overrides, responsive rules or theme-specific rules with different contexts/declarations. Removing them without screenshot comparison could change the mobile and desktop layouts.
 - Verified all 12 root-level CSS files are referenced by `index.html`.
 - Verified all 24 root-level JavaScript files are accounted for by direct homepage script tags, explicit lazy loaders (Group Trip, Workspace Upgrades, Ask One command/reply and Workspace Upgrades core), or service-worker registration. The nested Cloudflare Worker entrypoint is a separate deployment target and was not treated as a browser script.
-- Added `tests/dependency-audit.cjs` and wired it into the quality workflow. It rejects orphan root JS/CSS assets and exact duplicate CSS rules in the same media/layer context.
+- Added `tests/dependency-audit.cjs` and wired it into the quality workflow. It rejects orphan root JS/CSS assets and exact duplicate CSS rules repeated across separate stylesheets in the same media/layer context. Repeated rules within one stylesheet are retained where cascade order may be intentional.
 
 ## Migration reconciliation report
 
