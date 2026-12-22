@@ -1,6 +1,44 @@
+import base64
+import io
+import os
 import unittest
 
+import fitz
+from PIL import Image
+
+from main import ExtractRequest, extract_pdf
 from retrieval import prepare_nodes
+
+
+class ScannedPageRenderingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_scanned_pages_are_rendered_for_vision(self):
+        image_buffer = io.BytesIO()
+        Image.new("RGB", (800, 1000), "white").save(image_buffer, format="PNG")
+        document = fitz.open()
+        page = document.new_page(width=595, height=842)
+        page.insert_image(page.rect, stream=image_buffer.getvalue())
+        raw_pdf = document.tobytes()
+        document.close()
+
+        previous = os.environ.get("ONE_PDF_EXTRACTOR_SECRET")
+        os.environ["ONE_PDF_EXTRACTOR_SECRET"] = "unit-test-secret"
+        try:
+            result = await extract_pdf(
+                ExtractRequest(mime_type="application/pdf", data_base64=base64.b64encode(raw_pdf).decode("ascii")),
+                None,
+                "unit-test-secret",
+            )
+        finally:
+            if previous is None:
+                os.environ.pop("ONE_PDF_EXTRACTOR_SECRET", None)
+            else:
+                os.environ["ONE_PDF_EXTRACTOR_SECRET"] = previous
+
+        self.assertEqual(result["scanned_pages"], [1])
+        self.assertEqual(len(result["vision_pages"]), 1)
+        self.assertEqual(result["vision_pages"][0]["page"], 1)
+        self.assertEqual(result["vision_pages"][0]["mime_type"], "image/jpeg")
+        self.assertTrue(result["needs_vision"])
 
 
 class RetrievalPreparationTests(unittest.TestCase):
