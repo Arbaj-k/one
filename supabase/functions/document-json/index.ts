@@ -243,6 +243,7 @@ ${raw}`;
       parsed = parseObject(raw);
     }
     if (!validateShape(parsed)) return json(req, { error: "The AI could not produce valid structured JSON. Try Convert to JSON again." }, 502, undefined, req);
+    const structuredData = parsed.structured_data as Record<string, unknown>;
     const result = {
       ...parsed,
       document_name: typeof parsed.document_name === "string" ? parsed.document_name : name,
@@ -251,10 +252,10 @@ ${raw}`;
       title: typeof parsed.title === "string" ? parsed.title.slice(0, 500) : name,
       extracted_text: typeof parsed.extracted_text === "string" ? parsed.extracted_text.slice(0, 180000) : sourceText,
       structured_data: {
-        ...parsed.structured_data,
-        exact_text_ocr: typeof parsed.structured_data?.exact_text_ocr === "string" ? parsed.structured_data.exact_text_ocr.slice(0,180000) : (typeof parsed.extracted_text === "string" ? parsed.extracted_text.slice(0,180000) : sourceText),
-        key_dates_events: Array.isArray(parsed.structured_data?.key_dates_events) ? parsed.structured_data.key_dates_events.slice(0,500) : (Array.isArray(parsed.key_dates_events) ? parsed.key_dates_events.slice(0,500) : []),
-        short_summary: typeof parsed.structured_data?.short_summary === "string" ? parsed.structured_data.short_summary.slice(0,2000) : (typeof parsed.short_summary === "string" ? parsed.short_summary.slice(0,2000) : ""),
+        ...structuredData,
+        exact_text_ocr: typeof structuredData.exact_text_ocr === "string" ? parsed.structured_data.exact_text_ocr.slice(0,180000) : (typeof parsed.extracted_text === "string" ? parsed.extracted_text.slice(0,180000) : sourceText),
+        key_dates_events: Array.isArray(structuredData.key_dates_events) ? parsed.structured_data.key_dates_events.slice(0,500) : (Array.isArray(parsed.key_dates_events) ? parsed.key_dates_events.slice(0,500) : []),
+        short_summary: typeof structuredData.short_summary === "string" ? parsed.structured_data.short_summary.slice(0,2000) : (typeof parsed.short_summary === "string" ? parsed.short_summary.slice(0,2000) : ""),
       },
       key_dates_events: Array.isArray(parsed.key_dates_events) ? parsed.key_dates_events.slice(0,500) : (Array.isArray(parsed.structured_data?.key_dates_events) ? parsed.structured_data.key_dates_events.slice(0,500) : []),
       short_summary: typeof parsed.short_summary === "string" ? parsed.short_summary.slice(0,2000) : (typeof parsed.structured_data?.short_summary === "string" ? parsed.structured_data.short_summary.slice(0,2000) : ""),
