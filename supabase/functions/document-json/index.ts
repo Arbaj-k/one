@@ -179,6 +179,7 @@ Deno.serve(async (req: Request) => {
         extractionWarnings.push("Native PDF extraction could not be reached; visual extraction fallback was used.");
       }
     }
+    sourceText = sourceText.slice(0, 180000);
     if (!sourceText && !originalFile) return json(req, { error: "No readable text or original file is available. Re-upload the file and retry." }, 400, undefined, req);
     if (sourceText.length < 20 && !originalFile) return json(req, { error: "Not enough readable text. Re-upload the original PDF/image for visual extraction." }, 422, undefined, req);
 
