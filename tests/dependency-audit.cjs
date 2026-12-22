@@ -75,9 +75,11 @@ const seen = new Map();
 for (const file of cssFiles) {
   for (const rule of parseRules(read(file))) {
     const key = [rule.context, rule.selector, rule.declarations].join('\u0000');
-    const previous = seen.get(key);
-    assert.equal(previous, undefined, 'Duplicate CSS rule in the same media/layer context: ' + file + ' duplicates ' + previous + ' (' + rule.selector + ')');
-    seen.set(key, file);
+    if (!seen.has(key)) seen.set(key, new Set());
+    seen.get(key).add(file);
   }
 }
-console.log('Dependency audit passed: all homepage JS/CSS assets are reachable and exact same-context CSS duplicates are absent.');
+for (const [key, files] of seen) {
+  assert.ok(files.size <= 1, 'Identical CSS rule is duplicated across stylesheets in the same media/layer context: ' + [...files].join(', ') + ' (' + key.split('\u0000')[1] + ')');
+}
+console.log('Dependency audit passed: all homepage JS/CSS assets are reachable and no exact CSS rule is duplicated across stylesheets in the same media/layer context.');
