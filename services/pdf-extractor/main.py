@@ -71,13 +71,21 @@ async def extract_pdf(
             text = page.get_text("text", sort=True).strip()
             page_number = index + 1
             page_texts.append(text)
-            image_count = len(page.get_images(full=True))
-            if len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS and image_count > 0:
+            images = page.get_images(full=True)
+            image_count = len(images)
+            page_area = max(float(page.rect.width * page.rect.height), 1.0)
+            image_coverage = 0.0
+            for image in images:
+                for rect in page.get_image_rects(image[0]):
+                    image_coverage = max(image_coverage, float(rect.width * rect.height) / page_area)
+            short_text = len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS
+            if (short_text and image_count > 0) or image_coverage >= 0.35:
                 scanned_pages.append(page_number)
             page_results.append({
                 "page": page_number,
                 "text": text,
                 "image_count": image_count,
+                "image_coverage": round(image_coverage, 3),
                 "width": round(float(page.rect.width), 2),
                 "height": round(float(page.rect.height), 2),
             })
