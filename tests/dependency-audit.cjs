@@ -31,6 +31,19 @@ assert.ok(app.includes("'ask-one-command-ui.js'") && app.includes("'ask-one-repl
 assert.ok(upgrades.includes('workspace-upgrades-core.js'), 'Workspace upgrades core must remain lazy-loaded');
 assert.ok(pwa.includes('navigator.serviceWorker.register("./service-worker.js"'), 'PWA bootstrap must register the service worker');
 
+// The custom domain is the canonical app origin and is the destination of
+// domain-redirect.js. Browser-facing Edge Functions must allow that exact
+// origin or authenticated AI/document requests fail at the CORS boundary.
+const canonicalOrigin = 'https://onebuddy.cv';
+assert.ok(read('domain-redirect.js').includes(canonicalOrigin), 'The canonical app domain must match the redirect target');
+for (const edgeFunction of [
+  'supabase/functions/student-brain-ai/index.ts',
+  'supabase/functions/one-document-upload/index.ts',
+  'supabase/functions/document-json/index.ts'
+]) {
+  assert.ok(read(edgeFunction).includes(canonicalOrigin), 'Canonical CORS origin is missing from ' + edgeFunction);
+}
+
 const excludedRuntimeFiles = new Set(['service-worker.js']);
 for (const file of jsFiles) {
   if (excludedRuntimeFiles.has(file)) continue;
