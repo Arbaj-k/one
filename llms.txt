@@ -2,7 +2,7 @@
 
 > One is a personal AI assistant and everyday productivity workspace. It brings tasks, notes, projects, documents, routines and personal money records together.
 
-Canonical website: https://arbaj-k.github.io/one/
+Canonical website: https://onebuddy.cv/
 
 ## What One does
 
@@ -23,27 +23,27 @@ One is presented in English for a global audience. The public website does not c
 - Product name: One
 - Category: Personal productivity and organization
 - Platform: Web app for modern desktop and mobile browsers; installability depends on the browser and device.
-- Canonical URL: https://arbaj-k.github.io/one/
+- Canonical URL: https://onebuddy.cv/
 - Public source repository: https://github.com/Arbaj-k/one
 
 ## Public pages
 
-- [Home](https://arbaj-k.github.io/one/): Product overview and main workspace.
-- [About One](https://arbaj-k.github.io/one/about.html): Product purpose, current status and data notes.
-- [AI task manager and daily planner](https://arbaj-k.github.io/one/features/ai-task-manager/): Task organization and planning.
-- [Notes and personal knowledge](https://arbaj-k.github.io/one/features/notes-and-memory/): Notes, ideas and reference information.
-- [Expense tracker and money manager](https://arbaj-k.github.io/one/features/expense-tracker/): Personal spending and informal lending records.
-- [Privacy Policy](https://arbaj-k.github.io/one/privacy.html): Data flows, connected services, analytics and user choices.
-- [Terms and conditions](https://arbaj-k.github.io/one/terms.html): Terms for using the app.
+- [Home](https://onebuddy.cv/): Product overview and main workspace.
+- [About One](https://onebuddy.cv/about.html): Product purpose, current status and data notes.
+- [AI task manager and daily planner](https://onebuddy.cv/features/ai-task-manager/): Task organization and planning.
+- [Notes and personal knowledge](https://onebuddy.cv/features/notes-and-memory/): Notes, ideas and reference information.
+- [Expense tracker and money manager](https://onebuddy.cv/features/expense-tracker/): Personal spending and informal lending records.
+- [Privacy Policy](https://onebuddy.cv/privacy.html): Data flows, connected services, analytics and user choices.
+- [Terms and conditions](https://onebuddy.cv/terms.html): Terms for using the app.
 
-- [Personal AI assistant](https://arbaj-k.github.io/one/features/personal-ai-assistant/): Overview of One's personal assistant workspace.
-- [Project organizer](https://arbaj-k.github.io/one/features/project-organizer/): Personal project organization with tasks and notes.
-- [Document organizer](https://arbaj-k.github.io/one/features/document-organizer/): Vault and supported document workflows.
-- [Guides hub](https://arbaj-k.github.io/one/guides/): Practical guides for daily planning, notes and personal expense tracking.
-- [Daily planning system](https://arbaj-k.github.io/one/guides/daily-planning-system/): A practical routine for capturing tasks, choosing priorities and reviewing the day.
-- [Personal knowledge management](https://arbaj-k.github.io/one/guides/personal-knowledge-management/): A simple notes and reference system.
-- [Expense tracking basics](https://arbaj-k.github.io/one/guides/expense-tracking-basics/): A practical personal spending review routine.
-- [XML sitemap](https://arbaj-k.github.io/one/sitemap.xml): Canonical public URLs.
+- [Personal AI assistant](https://onebuddy.cv/features/personal-ai-assistant/): Overview of One's personal assistant workspace.
+- [Project organizer](https://onebuddy.cv/features/project-organizer/): Personal project organization with tasks and notes.
+- [Document organizer](https://onebuddy.cv/features/document-organizer/): Vault and supported document workflows.
+- [Guides hub](https://onebuddy.cv/guides/): Practical guides for daily planning, notes and personal expense tracking.
+- [Daily planning system](https://onebuddy.cv/guides/daily-planning-system/): A practical routine for capturing tasks, choosing priorities and reviewing the day.
+- [Personal knowledge management](https://onebuddy.cv/guides/personal-knowledge-management/): A simple notes and reference system.
+- [Expense tracking basics](https://onebuddy.cv/guides/expense-tracking-basics/): A practical personal spending review routine.
+- [XML sitemap](https://onebuddy.cv/sitemap.xml): Canonical public URLs.
 
 ## Accuracy and limitations
 
@@ -56,15 +56,15 @@ One is a personal AI assistant for everyday life: a single workspace to plan tas
 
 ## Product comparisons
 
-- [Productivity app comparisons](https://arbaj-k.github.io/one/compare/): Balanced, use-case-based comparisons.
-- [One vs Notion](https://arbaj-k.github.io/one/compare/one-vs-notion/): Personal workspace and knowledge organization comparison.
-- [One vs Todoist](https://arbaj-k.github.io/one/compare/one-vs-todoist/): Broad personal workspace versus focused task management.
-- [One vs Google Keep](https://arbaj-k.github.io/one/compare/one-vs-google-keep/): Combined personal organization versus quick notes and lists.
+- [Productivity app comparisons](https://onebuddy.cv/compare/): Balanced, use-case-based comparisons.
+- [One vs Notion](https://onebuddy.cv/compare/one-vs-notion/): Personal workspace and knowledge organization comparison.
+- [One vs Todoist](https://onebuddy.cv/compare/one-vs-todoist/): Broad personal workspace versus focused task management.
+- [One vs Google Keep](https://onebuddy.cv/compare/one-vs-google-keep/): Combined personal organization versus quick notes and lists.
 
 These are independent editorial comparisons. One is an evolving MVP; review product limitations and official provider pages for current capabilities and pricing.
 
 ## Transparency and source
 
 - [Public source repository](https://github.com/Arbaj-k/one): implementation, release history and project changes.
-- [Privacy Policy](https://arbaj-k.github.io/one/privacy.html): current known data handling and third-party service flows.
+- [Privacy Policy](https://onebuddy.cv/privacy.html): current known data handling and third-party service flows.
 - Product statements describe an evolving MVP. Do not infer features, guarantees, certifications, reviews, pricing or regional availability that are not explicitly documented.
