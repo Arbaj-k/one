@@ -1795,7 +1795,7 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
  const intent=aiQueryIntent(question),maxDocs=limits.maxDocs??6,maxChunks=limits.maxChunks??24,maxChars=limits.maxChars??30000;
  const rawQuestion=String(question||'');
  const mealMenuQuestion=/\b(?:mess|menu|meal|breakfast|lunch|dinner|refreshment|snack|hostel|canteen|food)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:मेस|भोजन|नाश्ता|दोपहर का खाना|रात का खाना)/iu.test(rawQuestion);
- const documentQuestion=/\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:इस|उस|इसमें|उसमें|दस्तावेज़|दस्तावेज|तस्वीर|फोटो|पीडीएफ|सेव|अपलोड|मेस|भोजन|नाश्ता)/iu.test(rawQuestion);
+ const documentQuestion=/\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|hackathons?|events?|fests?|conferences?|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:इस|उस|इसमें|उसमें|दस्तावेज़|दस्तावेज|तस्वीर|फोटो|पीडीएफ|सेव|अपलोड|मेस|भोजन|नाश्ता)/iu.test(rawQuestion);
  const documentList=(documents||[]).filter(doc=>doc&&doc.id&&(!targetDocId||doc.id===targetDocId));
  const candidates=documentList.map(doc=>{
   const savedText=aiDocumentExtractedText(doc);
@@ -1809,7 +1809,8 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
   const ranked=aiRankDocumentChunks(sourceChunks,question),matching=ranked.filter(chunk=>chunk.score>0);
   // Meal menus and explicit document questions need the complete saved extract:
   // a Monday query must not lose Monday's row because OCR wording scored poorly.
-  if(targetDocId||(mealMenuQuestion&&matching.length)){
+  // A saved document may be the only context for a short follow-up such as “hackathon kab hai?”. If it is the sole candidate, retain its complete page-labelled extract even when the follow-up words do not occur verbatim in OCR text.
+  if(targetDocId||(documentQuestion&&documentList.length===1)||(mealMenuQuestion&&matching.length)){
    const complete=sourceChunks.map((item,index)=>({...item,index,score:Math.max(0.01,aiChunkIntentScore(item,intent))}))
     .filter(item=>String(item.text||'').trim()).slice(0,Math.min(maxChunks,32));
    if(complete.length)return {doc,matching:complete,docScore:targetDocId?100:10};
