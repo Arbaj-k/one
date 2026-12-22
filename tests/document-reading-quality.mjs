@@ -65,6 +65,10 @@ assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision sh
 assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
 assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
+// Browser-local originals are encrypted at rest with non-extractable AES-GCM keys.
+assert.ok(app.includes("crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])"),'local file encryption key must be non-extractable AES-GCM');
+assert.ok(app.includes("crypto.subtle.encrypt({name:'AES-GCM',iv},key"),'original files must be encrypted before IndexedDB storage');
+assert.ok(app.includes("crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(record.iv||[])},key"),'local originals must be decrypted only for local processing');
 // Privacy invariant: original PDF/image bytes must remain in browser IndexedDB only.
 const uploadStart=app.indexOf('async function syncOriginalDocumentToCloud');
 const uploadEnd=app.indexOf('async function syncCloudDocumentMetadata',uploadStart);
