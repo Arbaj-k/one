@@ -228,7 +228,7 @@ This validates the changes through that commit. Later commits should be rechecke
 - Kept the other overlapping CSS selectors because they are layered overrides, responsive rules or theme-specific rules with different contexts/declarations. Removing them without screenshot comparison could change the mobile and desktop layouts.
 - Verified all 12 root-level CSS files are referenced by `index.html`.
 - Verified all 24 root-level JavaScript files are accounted for by direct homepage script tags, explicit lazy loaders (Group Trip, Workspace Upgrades, Ask One command/reply and Workspace Upgrades core), or service-worker registration. The nested Cloudflare Worker entrypoint is a separate deployment target and was not treated as a browser script.
-- Added `tests/dependency-audit.cjs` and wired it into the quality workflow. It rejects orphan root JS/CSS assets, exact duplicate CSS rules repeated across separate stylesheets in the same media/layer context, and guards the file-metadata label and document-preview style rules against reintroduction. Other repeated rules within a stylesheet are retained where cascade order may be intentional.
+- Added `tests/dependency-audit.cjs` and wired it into the quality workflow; the workflow also runs `node --check` over every root-level browser JavaScript file. It rejects orphan root JS/CSS assets, exact duplicate CSS rules repeated across separate stylesheets in the same media/layer context, and guards the file-metadata label and document-preview style rules against reintroduction. Other repeated rules within a stylesheet are retained where cascade order may be intentional.
 
 ## Migration reconciliation report
 
