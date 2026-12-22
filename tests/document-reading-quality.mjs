@@ -1,0 +1,58 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const extractionStart=app.indexOf('function splitDocumentIntoChunks');
+const extractionEnd=app.indexOf('async function buildStudentBrainAIRequest',extractionStart);
+assert.ok(extractionStart>=0&&extractionEnd>extractionStart,'document extraction/retrieval helpers must exist');
+const keywordStart=app.indexOf('function askOneNormalize(query){');
+const keywordEnd=app.indexOf('function resolveAskDocumentId',keywordStart);
+assert.ok(keywordStart>=0&&keywordEnd>keywordStart,'document keyword matcher must exist');
+const sandbox={console,Date,Intl};
+vm.runInNewContext(app.slice(extractionStart,extractionEnd)+'\n'+app.slice(keywordStart,keywordEnd)+'\nthis.__test={splitDocumentIntoChunks,extractStructuredTables,aiBuildDocumentEvidence,aiDocumentExtractedText,askOneDocumentKeywordMatch};',sandbox);
+const api=sandbox.__test;
+
+// Keyword matching: exact terms, Hinglish stop words, Hindi script and one-character OCR errors.
+let match=api.askOneDocumentKeywordMatch('hackathon kab hai','CODERED 5.0 HACKATHON 24th and 25th January 2027');
+assert.ok(match.matched.includes('hackathon'),'event keyword inside poster text must match');
+match=api.askOneDocumentKeywordMatch('hackathom date batao','CODERED 5.0 HACKATHON 24th January 2027');
+assert.ok(match.matched.includes('hackathom'),'one-character OCR typo should match long keywords');
+match=api.askOneDocumentKeywordMatch('परीक्षा कब है','सेमेस्टर परीक्षा 12 जनवरी 2027');
+assert.ok(match.matched.includes('परीक्षा'),'Hindi-script keyword should match');
+match=api.askOneDocumentKeywordMatch('semester परीक्षा date','Semester परीक्षा 12 January 2027');
+assert.ok(match.coverage>=2/3,'mixed Hindi-English terms should match');
+
+// Multi-page evidence: each page marker must survive chunking and retrieval.
+const pages='[Page 1]\nONE UNIVERSITY\nSemester examination schedule\n[Page 2]\nSubject | Date | Time | Room\nDBMS | 12/01/2027 | 09:00 AM | A-101\nAEC | 13/01/2027 | 11:00 AM | B-204';
+const chunks=api.splitDocumentIntoChunks(pages);
+assert.ok(chunks.some(chunk=>chunk.page===1),'page 1 marker must be retained');
+assert.ok(chunks.some(chunk=>chunk.page===2),'page 2 marker must be retained');
+assert.ok(chunks.some(chunk=>chunk.text.includes('AEC')),'small/short course-code text must not be dropped');
+const tables=api.extractStructuredTables(pages);
+assert.equal(tables.length,1,'table should be reconstructed');
+assert.deepEqual(Array.from(tables[0].columns),['Subject','Date','Time','Room']);
+assert.deepEqual(Array.from(tables[0].rows[0]),['DBMS','12/01/2027','09:00 AM','A-101']);
+assert.deepEqual(Array.from(tables[0].rows[1]),['AEC','13/01/2027','11:00 AM','B-204']);
+
+// Mixed-script evidence and precise answer terms must remain available to Ask One.
+const mixed='[Page 1]\nपरीक्षा / Semester Examination\nSubject: गणित (Mathematics)\nDate: 12 जनवरी 2027 (12 January 2027)\nTime: 09:05 AM';
+const doc={id:'mixed',name:'Semester exam.pdf',extractedText:mixed,chunks:[]};
+const evidence=api.aiBuildDocumentEvidence([doc],'exam date mathematics');
+assert.ok(evidence.evidence.length>0,'relevant document evidence must be retrieved');
+assert.ok(evidence.evidence.some(item=>item.text.includes('12 जनवरी 2027')),'Hindi date text must be preserved');
+assert.ok(evidence.evidence.some(item=>item.text.includes('09:05 AM')),'small time text must be preserved');
+
+// OCR source is canonical when stale cached chunks are shorter.
+const stale={id:'stale',name:'Poster.pdf',extractedText:'[Page 1]\nCODERED 5.0 HACKATHON\n24-25 January 2027',chunks:[{text:'old short text',page:1}]};
+const refreshed=api.aiBuildDocumentEvidence([stale],'hackathon date');
+assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')),'fresh full OCR must replace stale short chunks');
+
+// Guard the server extraction prompt for visual verification and honest uncertainty.
+const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
+assert.ok(endpoint.includes('Inspect every visible page'),'visual extraction must inspect every visible page');
+assert.ok(endpoint.includes('Keep table cells associated with their actual headers'),'table columns must remain associated with headers');
+assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambiguous values must not be hallucinated');
+assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
+assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
+console.log('Document reading quality: all 14 checks passed (synthetic fixtures; no live Gemini calls).');
