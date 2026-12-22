@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const base = 'https://arbaj-k.github.io/one/';
+const base = 'https://onebuddy.cv/';
 const files = {
  home: fs.readFileSync('index.html','utf8'),
  about: fs.readFileSync('about.html','utf8'),
