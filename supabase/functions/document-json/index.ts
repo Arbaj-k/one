@@ -17,11 +17,14 @@ const textValue = (value: unknown, max = 52000) => typeof value === "string" ? v
 const MODEL_CANDIDATES = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const validOriginal=(data:string,mime:string)=>{try{const b=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(mime==="application/pdf")return new TextDecoder().decode(b.slice(0,8)).startsWith("%PDF-");if(mime==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;if(mime==="image/png")return [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);if(mime==="image/webp")return new TextDecoder().decode(b.slice(0,4))==="RIFF"&&new TextDecoder().decode(b.slice(8,12))==="WEBP";if(mime==="image/heic"||mime==="image/heif"){const brand=new TextDecoder().decode(b.slice(8,12));return new TextDecoder().decode(b.slice(4,8))==="ftyp"&&/hei[cfx]|hev[cx]|mif1|msf1/i.test(brand)}return false}catch{return false}};
 
-async function generate(geminiKey: string, prompt: string, originalFile?: { mimeType: string; dataBase64: string }) {
+async function generate(geminiKey: string, prompt: string, visualFiles: Array<{ mimeType: string; dataBase64: string; page?: number }> = []) {
   const parts: Array<Record<string, unknown>> = [{ text: prompt }];
-  if (originalFile) {
-    parts.push({ text: "The original uploaded document/image is attached. Inspect every visible page and use it to verify OCR, table structure, handwriting, labels, diagrams and column alignment. The visual source is primary evidence; the OCR text is only a helper." });
-    parts.push({ inline_data: { mime_type: originalFile.mimeType, data: originalFile.dataBase64 } });
+  if (visualFiles.length) {
+    parts.push({ text: "The attached visual sources are the original uploaded image or rendered scanned PDF pages. Inspect every attached page and use it to verify OCR, table structure, handwriting, labels, diagrams and column alignment. The visual source is primary evidence; the native extracted text is a helper." });
+    for (const file of visualFiles) {
+      if (Number.isInteger(file.page)) parts.push({ text: "Visual source: PDF page " + file.page + "." });
+      parts.push({ inline_data: { mime_type: file.mimeType, data: file.dataBase64 } });
+    }
   }
   let lastError = "";
   for (const model of MODEL_CANDIDATES) {
@@ -138,6 +141,7 @@ Deno.serve(async (req: Request) => {
     // The Python service is optional until a private HTTPS deployment is configured.
     const extractionWarnings: string[] = [];
     let pdfExtraction: Record<string, unknown> | null = null;
+    let visualFiles: Array<{ mimeType: string; dataBase64: string; page?: number }> = originalFile ? [originalFile] : [];
     const extractorUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\/$/, "");
     const extractorSecret = Deno.env.get("ONE_PDF_EXTRACTOR_SECRET") || "";
     if (mimeType === "application/pdf" && originalFile && extractorUrl && extractorSecret) {
@@ -161,16 +165,34 @@ Deno.serve(async (req: Request) => {
               ).join("\n");
               if (tableText) sourceText = (sourceText + "\n\n[Tables extracted from PDF]\n" + tableText).slice(0, 180000);
             }
+            const scannedPages = Array.isArray(result.scanned_pages) ? result.scanned_pages : [];
+            const renderedPages = Array.isArray(result.vision_pages) ? result.vision_pages
+              .filter((page: any) => page && Number.isInteger(page.page) && page.page > 0 &&
+                page.mime_type === "image/jpeg" && typeof page.data_base64 === "string" &&
+                page.data_base64.length >= 100 && page.data_base64.length <= 7_000_000 &&
+                /^[A-Za-z0-9+/]+={0,2}$/.test(page.data_base64))
+              .slice(0, 8) : [];
+            if (renderedPages.length) {
+              visualFiles = renderedPages.map((page: any) => ({
+                mimeType: "image/jpeg", dataBase64: page.data_base64, page: Number(page.page),
+              }));
+              originalFile = undefined;
+            } else if (result.needs_vision !== true) {
+              visualFiles = [];
+              originalFile = undefined;
+            }
             pdfExtraction = {
               extractor: "pymupdf",
               table_extractor: "pdfplumber",
               page_count: Number(result.page_count) || 0,
-              scanned_pages: Array.isArray(result.scanned_pages) ? result.scanned_pages : [],
+              scanned_pages: scannedPages,
+              vision_pages_count: renderedPages.length,
+              vision_pages_truncated: result.vision_pages_truncated === true,
             };
             for (const warning of Array.isArray(result.warnings) ? result.warnings : []) {
               extractionWarnings.push(String(warning).slice(0, 500));
             }
-            if (result.needs_vision !== true) originalFile = undefined;
+
           } else {
             extractionWarnings.push("Native PDF extraction returned no text; visual extraction fallback was used.");
           }
@@ -180,8 +202,8 @@ Deno.serve(async (req: Request) => {
       }
     }
     sourceText = sourceText.slice(0, 180000);
-    if (!sourceText && !originalFile) return json(req, { error: "No readable text or original file is available. Re-upload the file and retry." }, 400, undefined, req);
-    if (sourceText.length < 20 && !originalFile) return json(req, { error: "Not enough readable text. Re-upload the original PDF/image for visual extraction." }, 422, undefined, req);
+    if (!sourceText && !visualFiles.length) return json(req, { error: "No readable text or original file is available. Re-upload the file and retry." }, 400, undefined, req);
+    if (sourceText.length < 20 && !visualFiles.length) return json(req, { error: "Not enough readable text. Re-upload the original PDF/image for visual extraction." }, 422, undefined, req);
 
     const basePrompt = `You are a multilingual document extraction and structuring engine. The supplied text may contain English, Hindi (Devanagari), or mixed Hindi-English/Hinglish. Read and interpret all of these accurately. Preserve original-language names, labels, spellings, dates, amounts, units and wording; do not silently translate or normalize away important details. Use ONLY evidence in the supplied OCR text and the attached original PDF/image when provided. Preserve the original wording, page boundaries and relationships; do not invent unreadable values.
 Identify the document type and choose a meaningful type-specific schema (examples: timetable, university_notice, hostel_menu, academic_calendar, general_document). Do not force every document into one fixed schema.
@@ -193,7 +215,7 @@ Document name: ${name}
 Source text:
 ${sourceText}`;
 
-    let generated = await generate(key, basePrompt, originalFile);
+    let generated = await generate(key, basePrompt, visualFiles);
     let raw = generated.text;
     const usedModel = generated.model;
     let parsed = parseObject(raw);
@@ -205,7 +227,7 @@ Original document text:
 ${sourceText}
 Invalid output to repair:
 ${raw}`;
-      generated = await generate(key, repairPrompt, originalFile);
+      generated = await generate(key, repairPrompt, visualFiles);
       raw = generated.text;
       parsed = parseObject(raw);
     }
