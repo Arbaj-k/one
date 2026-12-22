@@ -48,6 +48,12 @@ const stale={id:'stale',name:'Poster.pdf',extractedText:'[Page 1]\nCODERED 5.0 H
 const refreshed=api.aiBuildDocumentEvidence([stale],'hackathon date');
 assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')),'fresh full OCR must replace stale short chunks');
 
+// A short follow-up must reuse the only saved event poster even when its wording differs from the OCR text.
+const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:'[Page 1]\\nCODERED 5.0 HACKATHON\\n24th-25th January 2027',chunks:[]};
+const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
+assert.ok(followUp.evidence.length>0,'event follow-up must retrieve the sole saved poster');
+assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 2027')),'event date must remain in follow-up evidence');
+
 // Guard the server extraction prompt for visual verification and honest uncertainty.
 const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
 assert.ok(endpoint.includes('Inspect every attached page'),'visual extraction must inspect every supplied image or scanned page');
