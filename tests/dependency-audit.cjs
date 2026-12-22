@@ -71,6 +71,12 @@ function parseRules(source, context = '') {
   return rules;
 }
 
+const fileMetaLabelRule = parseRules(read('ask-one-page-fix.css')).filter(rule =>
+  rule.selector === '#modal-root .create-form-screen[data-form-type="fileMeta"] .field label' &&
+  rule.declarations === 'font-size:15px!important;line-height:1.4!important;letter-spacing:0!important'
+);
+assert.equal(fileMetaLabelRule.length, 1, 'File metadata label styling must have one canonical rule');
+
 const seen = new Map();
 for (const file of cssFiles) {
   for (const rule of parseRules(read(file))) {
