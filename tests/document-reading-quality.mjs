@@ -99,4 +99,12 @@ assert.ok(retrieval.includes('VectorStoreIndex'),'semantic vector retrieval must
 assert.ok(retrieval.includes('BM25Retriever'),'keyword retrieval must be enabled');
 assert.ok(retrieval.includes('QueryFusionRetriever'),'semantic and keyword results must be fused');
 assert.ok(retrieval.includes('document_id'),'document ownership/provenance metadata must be retained');
-console.log('Document reading quality: all 25 checks passed (synthetic fixtures; no live Gemini calls).');
+// Ask One must cross-check retrieved documents and supplied recent chat context before fallback.
+assert.ok(aiEndpoint.includes('BOTH the retrieved document/image evidence'),'document and chat context must both be checked');
+assert.ok(aiEndpoint.includes('recent conversation/chat history actually supplied'),'recent chat context must only be used when supplied');
+assert.ok(aiEndpoint.includes('Never say "Saved documents mein iski jankari nahi hai"'),'fallback must happen only after evidence checks');
+assert.ok(aiEndpoint.includes('Sources: File: <exact filename> · Page <page number>'),'document answers must cite exact filename and page');
+assert.ok(aiEndpoint.includes('Page reference unavailable'),'missing page metadata must be stated honestly');
+assert.ok(aiEndpoint.includes('semantically related headings, aliases, partial phrases'),'semantic/partial matching must be required');
+assert.ok(aiEndpoint.includes('same language as the question'),'answer language must follow the user's language');
+console.log('Document reading quality: all 32 checks passed (synthetic fixtures; no live Gemini calls).');
