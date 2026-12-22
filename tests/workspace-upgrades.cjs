@@ -24,6 +24,7 @@ assert.match(core,/localStorage/);
 assert.match(core,/focusSessions/);
 assert.ok(css.length>1000);
 assert.match(app,/function ensureAskCommandUi\(\)/,'Ask One-only scripts must be lazy loaded');
-assert.match(app,/\['ask-one-command-ui\.js','ask-one-reply-actions\.js'\]/,'Ask One command chips and reply actions must load together on demand');
+assert.match(app,/loadAskScript\('ask-one-command-ui\.js','__oneAskCommandUiLoaded'\)/,'Ask One command chips must load on demand');
+assert.match(app,/loadAskScript\('ask-one-reply-actions\.js','__oneAskReplyActionsLoaded'\)/,'Ask One reply actions must load on demand');
 assert.doesNotMatch(html,/<script[^>]+ask-one-reply-actions\.js/,'Ask One reply actions must not block initial load');
 console.log('Workspace upgrades guardrails passed: timer, subtasks, habits, command palette, category budgets and receipt import.');
