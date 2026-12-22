@@ -54,13 +54,6 @@ const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
 assert.ok(followUp.evidence.length>0,'event follow-up must retrieve the sole saved poster');
 assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 2027')),'event date must remain in follow-up evidence');
 
-// Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
-assert.ok(endpoint.includes('exact_text_ocr'),'structured OCR must preserve complete verbatim text');
-assert.ok(endpoint.includes('key_dates_events'),'structured OCR must extract dates and events');
-assert.ok(endpoint.includes('short_summary'),'structured OCR must include a searchable 2–3 line summary');
-assert.ok(endpoint.includes('tiny footer/header text'),'small print and headers must not be skipped');
-assert.ok(endpoint.includes('key_dates_events: Array.isArray(parsed.key_dates_events)'),'top-level date/event array must be normalized');
-assert.ok(endpoint.includes('exact_text_ocr: typeof structuredData.exact_text_ocr'),'exact OCR text must be retained in structured data');
 // Guard the server extraction prompt for visual verification and honest uncertainty.
 const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
 assert.ok(endpoint.includes('Inspect every attached page'),'visual extraction must inspect every supplied image or scanned page');
@@ -90,6 +83,13 @@ const convertSource=app.slice(convertStart,convertEnd);
 assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document conversion may send extracted text');
 assert.ok(!convertSource.includes('dataBase64'),'original file bytes must not be base64-encoded for cloud conversion');
 assert.ok(!convertSource.includes('storagePath'),'document conversion must not read original files from cloud storage');
+// Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
+assert.ok(endpoint.includes('exact_text_ocr'),'structured OCR must preserve complete verbatim text');
+assert.ok(endpoint.includes('key_dates_events'),'structured OCR must extract dates and events');
+assert.ok(endpoint.includes('short_summary'),'structured OCR must include a searchable 2–3 line summary');
+assert.ok(endpoint.includes('tiny footer/header text'),'small print and headers must not be skipped');
+assert.ok(endpoint.includes('key_dates_events: Array.isArray(parsed.key_dates_events)'),'top-level date/event array must be normalized');
+assert.ok(endpoint.includes('exact_text_ocr: typeof structuredData.exact_text_ocr'),'exact OCR text must be retained in structured data');
 const aiEndpoint=readFileSync(new URL('../supabase/functions/student-brain-ai/index.ts',import.meta.url),'utf8');
 assert.ok(aiEndpoint.includes('/v1/retrieve'),'Ask One must call the private LlamaIndex retrieval endpoint');
 assert.ok(aiEndpoint.includes('llamaindex-hybrid'),'Ask One must identify hybrid retrieval evidence');
