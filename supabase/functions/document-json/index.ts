@@ -15,7 +15,7 @@ function corsFor(req: Request) {
 const textValue = (value: unknown, max = 52000) => typeof value === "string" ? value.slice(0, max) : "";
 // Multimodal Gemini models, ordered by preferred availability.
 const MODEL_CANDIDATES = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-const validOriginal=(data:string,mime:string)=>{try{const b=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(mime==="application/pdf")return new TextDecoder().decode(b.slice(0,8)).startsWith("%PDF-");if(mime==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;if(mime==="image/png")return [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);if(mime==="image/webp")return new TextDecoder().decode(b.slice(0,4))==="RIFF"&&new TextDecoder().decode(b.slice(8,12))==="WEBP";return false}catch{return false}};
+const validOriginal=(data:string,mime:string)=>{try{const b=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(mime==="application/pdf")return new TextDecoder().decode(b.slice(0,8)).startsWith("%PDF-");if(mime==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;if(mime==="image/png")return [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);if(mime==="image/webp")return new TextDecoder().decode(b.slice(0,4))==="RIFF"&&new TextDecoder().decode(b.slice(8,12))==="WEBP";if(mime==="image/heic"||mime==="image/heif"){const brand=new TextDecoder().decode(b.slice(8,12));return new TextDecoder().decode(b.slice(4,8))==="ftyp"&&/hei[cfx]|hev[cx]|mif1|msf1/i.test(brand)}return false}catch{return false}};
 
 async function generate(geminiKey: string, prompt: string, originalFile?: { mimeType: string; dataBase64: string }) {
   const parts: Array<Record<string, unknown>> = [{ text: prompt }];
@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const name = textValue(body?.name, 180) || "Untitled document";
     const mimeType = textValue(body?.mimeType, 80);
-    if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType)) return json(req, { error: "Only PDF, JPG/JPEG, PNG and WebP files are supported." }, 415, undefined, req);
+    if (!["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(mimeType)) return json(req, { error: "Only PDF, JPG/JPEG, PNG and WebP files are supported." }, 415, undefined, req);
     const rawSourceText = typeof body?.extractedText === "string" ? body.extractedText : "";
     if (rawSourceText.length > 180000) return json(req, { error: "OCR text is saved in One, but this document is too large for one JSON conversion request (limit: 180,000 characters). Ask One can still search the full extracted text." }, 413, undefined, req);
     const sourceText = rawSourceText.trim();
@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
     if (candidate) {
       const visualMime = textValue(candidate.mimeType, 80).toLowerCase();
       const visualData = typeof candidate.dataBase64 === "string" ? candidate.dataBase64 : "";
-      if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(visualMime) || visualMime !== mimeType) {
+      if (!["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(visualMime) || visualMime !== mimeType) {
         return json(req, { error: "The attached original file type does not match the uploaded document." }, 415, undefined, req);
       }
       if (visualData.length > 4_194_304) return json(req, { error: "The original file exceeds the 3 MB visual-analysis limit. OCR text remains available in One." }, 413, undefined, req);
