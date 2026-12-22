@@ -188,3 +188,10 @@ At commit `7544b41688c9515012d4cf3f0db9f3b5d96ad1c8`:
 - Secret safety scan: **success**.
 
 This validates the changes through that commit. Later commits should be rechecked before merge. The PR remains a draft because the broader JS/CSS and backend decommission work is not complete.
+
+
+### Verified unused legacy asset removal
+
+- Removed `voice-assistant.js` after checking repository references: it was not loaded by any HTML entrypoint, imported by another script, referenced by tests, or used by the active `voice.js` path. The active voice preference helper is defined in `voice.js`.
+- Removed the deleted file from the service-worker precache and bumped cache namespaces to v46.
+- No active voice UI, voice capture, speech reply or user data path was removed.
