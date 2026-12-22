@@ -77,6 +77,11 @@ const fileMetaLabelRule = parseRules(read('ask-one-page-fix.css')).filter(rule =
 );
 assert.equal(fileMetaLabelRule.length, 1, 'File metadata label styling must have one canonical rule');
 
+const baseStyles = parseRules(read('styles.css'));
+for (const selector of ['.json-preview', '.document-card .actions', '.document-card .actions .btn']) {
+  assert.equal(baseStyles.filter(rule => rule.selector === selector).length, 1, 'Base document preview rule must have one canonical declaration: ' + selector);
+}
+
 const seen = new Map();
 for (const file of cssFiles) {
   for (const rule of parseRules(read(file))) {
