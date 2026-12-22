@@ -15,8 +15,8 @@ const upgrades = read('workspace-upgrades.js');
 const pwa = read('pwa-init.js');
 
 const directScripts = new Set(
-  [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["']/gi)]
-    .map(match => match[1].split('?')[0].replace(/^\\.\\//, ''))
+  [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+    .map(match => match[1].split('?')[0].replace(/^\.\//, ''))
 );
 const dynamicScripts = new Set([
   'group-trip.js',
@@ -43,7 +43,7 @@ assert.ok(jsFiles.includes('service-worker.js'), 'Service worker source must exi
 assert.ok(cssFiles.includes('styles.css'), 'Base stylesheet must exist');
 
 function parseRules(source, context = '') {
-  source = source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '');
+  source = source.replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [];
   let cursor = 0;
   while (cursor < source.length) {
@@ -60,10 +60,10 @@ function parseRules(source, context = '') {
     if (depth) throw new Error('Unclosed CSS block near: ' + prelude.slice(0, 80));
     const body = source.slice(open + 1, end - 1).trim();
     if (prelude.startsWith('@')) {
-      rules.push(...parseRules(body, context + prelude.replace(/\\s+/g, ' ') + ' '));
+      rules.push(...parseRules(body, context + prelude.replace(/\s+/g, ' ') + ' '));
     } else if (prelude && body && !body.includes('{')) {
-      const selector = prelude.replace(/\\s+/g, ' ');
-      const declarations = body.replace(/\\s+/g, ' ').replace(/\\s*;\\s*/g, ';').replace(/\\s*:\\s*/g, ':');
+      const selector = prelude.replace(/\s+/g, ' ');
+      const declarations = body.replace(/\s+/g, ' ').replace(/\s*;\s*/g, ';').replace(/\s*:\s*/g, ':');
       rules.push({ context: context.trim(), selector, declarations });
     }
     cursor = end;
@@ -74,7 +74,7 @@ function parseRules(source, context = '') {
 const seen = new Map();
 for (const file of cssFiles) {
   for (const rule of parseRules(read(file))) {
-    const key = [rule.context, rule.selector, rule.declarations].join('\\u0000');
+    const key = [rule.context, rule.selector, rule.declarations].join('\u0000');
     const previous = seen.get(key);
     assert.equal(previous, undefined, 'Duplicate CSS rule in the same media/layer context: ' + file + ' duplicates ' + previous + ' (' + rule.selector + ')');
     seen.set(key, file);
