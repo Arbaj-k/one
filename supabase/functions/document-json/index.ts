@@ -177,7 +177,11 @@ Deno.serve(async (req: Request) => {
                 mimeType: "image/jpeg", dataBase64: page.data_base64, page: Number(page.page),
               }));
               originalFile = undefined;
-            } else if (result.needs_vision !== true) {
+            }
+            if (result.vision_pages_truncated === true) {
+              extractionWarnings.push("Visual verification was limited to the first 8 scanned pages; remaining scanned pages need a smaller or split upload.");
+            }
+            if (!renderedPages.length && result.needs_vision !== true) {
               visualFiles = [];
               originalFile = undefined;
             }
