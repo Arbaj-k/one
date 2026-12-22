@@ -1572,7 +1572,7 @@ async function convertDocumentToJSON(id){
   try{
    const original=await getOriginalDocument(id),blob=original?.blob;
    const mimeType=String(original?.type||doc.mimeType||(doc.type==='pdf'?'application/pdf':'')).toLowerCase();
-   if(blob&&blob.size>0&&blob.size<=3*1024*1024&&(['application/pdf','image/jpeg','image/png','image/webp'].includes(mimeType))){
+   if(blob&&blob.size>0&&blob.size<=3*1024*1024&&(['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mimeType))){
     originalFile={name:doc.originalName||doc.name,mimeType,dataBase64:await fileToBase64(blob)};
    }else if(blob&&blob.size>3*1024*1024&&!storagePath){
     throw new Error('Original file is still syncing securely. Wait until Cloud sync is complete, then retry extraction.');
