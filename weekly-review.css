@@ -35,3 +35,26 @@
 .habit-schedule-fields select,.habit-schedule-fields input{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:10px;background:var(--today-card,var(--k-card,#fff));color:inherit;font:inherit;font-size:12px}
 .habit-reminder-toggle{display:flex!important;align-items:center;gap:8px;font-size:11px!important;color:var(--today-muted,var(--k-muted,#737a72))}
 .habit-reminder-toggle input{accent-color:var(--today-accent,var(--k-accent,#527b68))}
+
+/* Monthly habit calendar and explicit streak recovery. */
+.habit-calendar-panel{display:grid;gap:13px;padding:16px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:16px;background:var(--today-card,var(--k-card,#fff))}
+.habit-calendar-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.habit-calendar-panel h2{margin:3px 0;font-size:17px;letter-spacing:-.02em}
+.habit-calendar-panel header small{font-size:11px;color:var(--today-muted,var(--k-muted,#737a72))}
+.habit-calendar-panel nav{display:flex;align-items:center;gap:9px}
+.habit-calendar-panel nav b{font-size:12px;min-width:105px;text-align:center}
+.habit-calendar-panel nav button{width:29px;height:29px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:9px;background:transparent;color:inherit;font-size:18px;cursor:pointer}
+.habit-calendar-legend{display:flex;flex-wrap:wrap;gap:7px}
+.habit-calendar-legend span{padding:5px 8px;border-radius:99px;background:var(--today-surface,var(--k-bg,#f5f6f2));font-size:10px;color:var(--today-muted,var(--k-muted,#737a72))}
+.habit-calendar-legend .is-complete{background:#e1efe5;color:#24633d}.habit-calendar-legend .is-missed{background:#f8e6e2;color:#9a4034}.habit-calendar-legend .is-frozen{background:#eee8fb;color:#6546a2}.habit-calendar-legend .is-upcoming{background:#e8edf5;color:#465d7e}
+.habit-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.habit-calendar-weekday{text-align:center;padding:4px 0;font-size:10px;color:var(--today-muted,var(--k-muted,#737a72))}
+.habit-calendar-cell{position:relative;display:flex;min-height:58px;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 2px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:9px;background:var(--today-card,var(--k-card,#fff));overflow:hidden}
+.habit-calendar-cell.is-blank{border:0;background:transparent}.habit-calendar-day{font-size:12px;font-weight:750}.habit-calendar-cell small{font-size:9px;color:var(--today-muted,var(--k-muted,#737a72))}
+.habit-calendar-cell.is-complete{background:#e1efe5;border-color:#c9e2d0;color:#24633d}.habit-calendar-cell.is-missed{background:#f8e6e2;border-color:#f0d0c9;color:#9a4034}.habit-calendar-cell.is-frozen{background:#eee8fb;border-color:#ddd2f3;color:#6546a2}.habit-calendar-cell.is-upcoming{background:#e8edf5;border-color:#d8e1ef;color:#465d7e}.habit-calendar-cell.is-unscheduled{opacity:.6}
+.habit-freeze-day{max-width:100%;padding:3px 4px;border:0;border-radius:5px;background:#6546a2;color:white;font-size:8px;font-weight:750;cursor:pointer}
+.habit-freeze-history{display:grid;gap:5px;padding-top:10px;border-top:1px solid var(--today-line,var(--k-line,#deded8))}.habit-freeze-history>b{font-size:11px}.habit-freeze-history ul{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding-left:17px}.habit-freeze-history li,.habit-freeze-history p,.habit-calendar-note{font-size:10px;color:var(--today-muted,var(--k-muted,#737a72))}.habit-freeze-history p{margin:0}.habit-calendar-note{margin:0;line-height:1.5}
+.habit-calendar-open{padding:6px 9px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:8px;background:transparent;color:var(--today-accent,var(--k-accent,#527b68));font:inherit;font-size:10px;font-weight:750;cursor:pointer}
+.habit-calendar-open[aria-pressed=true]{background:var(--today-surface,var(--k-bg,#f5f6f2))}
+.habit-week-dots span.is-frozen{background:#eee8fb;color:#6546a2}
+@media(max-width:600px){.habit-calendar-panel{padding:12px}.habit-calendar-panel>header{align-items:flex-start;flex-direction:column}.habit-calendar-panel nav{width:100%;justify-content:space-between}.habit-calendar-cell{min-height:52px}.habit-calendar-day{font-size:11px}.habit-calendar-cell small{font-size:8px}.habit-calendar-open{margin-right:auto}}
