@@ -9,8 +9,7 @@ assert.ok(start >= 0 && end > start, 'Task recurrence helpers must exist');
 
 let todayValue = '2026-12-23';
 const data = { tasks: [] };
-const norm = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
-const context = { data, today: () => todayValue, Date, Math, String, Number, norm };
+const context = { data, today: () => todayValue, Date, Math, String, Number };
 vm.runInNewContext(
   app.slice(start, end) +
   '\nthis.nextReminderDate=nextReminderDate;' +
@@ -71,4 +70,17 @@ assert.ok(upgrades.includes("startTimer(25,'focus',task.id,task.title)"), 'Tasks
 const widgetTest = fs.readFileSync('tests/android-widget-guardrails.cjs', 'utf8');
 assert.match(widgetTest, /offline/i, 'Android widget regression must continue covering offline task support');
 
-console.log('Task management regression checks passed.');
+
+const projectSource = fs.readFileSync('app.js', 'utf8');
+for (const required of [
+  'milestones=Array.isArray(p.milestones)?p.milestones:[]',
+  "data-action=\"add-project-milestone\"",
+  "data-action=\"toggle-project-milestone\"",
+  "data-action=\"delete-project-milestone\"",
+  'project.milestones.push({id:uid(),title:title.slice(0,120),done:false,created:Date.now()})',
+  'milestonesDone/milestones.length*100',
+  "if(project.milestones.length>=30)",
+  "projectId===p.id"
+]) assert.ok(projectSource.includes(required), 'Missing project milestone capability: ' + required);
+
+console.log('Task management and project milestone regression checks passed.');
