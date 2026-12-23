@@ -2480,3 +2480,19 @@ html body .chat-shell form#chat-form.chat-form button.chat-send[type="submit"]:d
  .planner-summary span{font-size:10px}
  .task-entry .task-row-actions{margin-left:0}
 }
+
+
+/* Mobile task cards: prevent the title column from collapsing beside actions. */
+.task-entry{display:block;min-width:0;margin:0 0 14px;padding:14px;border:1px solid var(--line,#d9e0e8);border-radius:16px;background:var(--card,#fff);box-shadow:0 3px 12px rgba(20,35,55,.05)}
+.task-entry .planner-task{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:start;gap:10px;width:100%;min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.task-entry .planner-task-open{display:block;min-width:0;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left}
+.task-entry .planner-task-open .list-copy{display:flex;min-width:0;flex-direction:column;gap:6px}
+.task-entry .planner-task-open .list-copy>b{display:block;min-width:0;overflow-wrap:anywhere;word-break:normal;font-size:16px;line-height:1.35;font-weight:800}
+.task-entry .task-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;line-height:1.45}
+.task-entry .task-meta-separator{display:none}
+.task-entry .task-notes{display:block;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.task-entry .task-complete-action{grid-column:3;grid-row:1;min-height:42px;padding:8px 12px;border-radius:11px;white-space:nowrap;font-size:13px}
+.task-entry .task-row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0;padding:0}
+.task-entry .task-row-actions .btn{min-width:0;min-height:44px;padding:9px 10px;border-radius:11px;font-size:13px;font-weight:700}
+.task-entry .task-row-actions .task-reminder-action{grid-column:1/-1;background:var(--blue,#315eea);border-color:var(--blue,#315eea);color:#fff}
+@media(max-width:560px){.task-entry{padding:12px;border-radius:14px}.task-entry .planner-task{grid-template-columns:28px minmax(0,1fr);gap:9px}.task-entry .task-complete-action{grid-column:2;grid-row:2;justify-self:stretch;width:100%;min-height:44px}.task-entry .planner-task-open .list-copy>b{font-size:15px;line-height:1.4}.task-entry .task-meta{font-size:11px}.task-entry .task-notes{font-size:12px}.task-entry .task-row-actions{gap:7px}.task-entry .task-row-actions .btn{min-height:44px;font-size:12px}}
