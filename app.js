@@ -1099,7 +1099,7 @@ function phase5SearchResults(query){
 function universalSearchResults(query){
  const q=String(query||'').trim();if(!q)return [];const results=phase5SearchResults(q);
  (data.messages||[]).forEach((message,index)=>{const body=String(message.content||''),title=universalSearchSnippet(body,q)||'Ask One conversation',score=universalSearchScore(q,title,body);if(score>0)results.push({id:'conversation-'+index,title,type:'Conversation',detail:message.role==='user'?'You asked':'Ask One replied',score});});
- results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));results.totalMatches=results.length;results.typeCounts=results.reduce((out,item)=>(out[item.type]=(out[item.type]||0)+1,out),{});return results.slice(0,40);
+ results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));const visible=results.slice(0,40);visible.totalMatches=results.length;visible.typeCounts=results.reduce((out,item)=>(out[item.type]=(out[item.type]||0)+1,out),{});return visible;
 }
 function universalSearchPage(){
  const query=String(window.oneUniversalSearchQuery||'');
