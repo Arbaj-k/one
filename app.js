@@ -53,9 +53,14 @@ function loadAskScript(src,flag){
  if(window[flag])return Promise.resolve(true);
  return new Promise(resolve=>{const script=document.createElement('script');script.src=src;script.onload=()=>{window[flag]=true;resolve(true)};script.onerror=()=>resolve(false);document.head.appendChild(script)});
 }
+let oneCommandEngineLoad=null;
+function ensureOneCommandEngine(){
+ if(window.OneCommands&&window.OneCommands.create)return Promise.resolve(true);
+ if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
+ return oneCommandEngineLoad;
+}
 function ensureAskCommandUi(){
- if(window.__oneAskCommandUiLoaded&&window.__oneAskReplyActionsLoaded)return Promise.resolve(true);
- if(!askCommandUiLoad)askCommandUiLoad=Promise.all([loadAskScript('ask-one-command-ui.js','__oneAskCommandUiLoaded'),loadAskScript('ask-one-reply-actions.js','__oneAskReplyActionsLoaded')]).then(results=>{const ok=results.every(Boolean);if(!ok)askCommandUiLoad=null;return ok});
+ if(!askCommandUiLoad)askCommandUiLoad=ensureOneCommandEngine().then(engineReady=>engineReady?Promise.all([loadAskScript('ask-one-command-ui.js','__oneAskCommandUiLoaded'),loadAskScript('ask-one-reply-actions.js','__oneAskReplyActionsLoaded')]):[false,false]).then(results=>{const ok=results.every(Boolean);if(!ok)askCommandUiLoad=null;return ok});
  return askCommandUiLoad;
 }
 const KEY='student-brain-data-v1';
@@ -3141,6 +3146,7 @@ window.ensureOneCommandCenter=window.ensureOneCommandCenter||function(){
  return window.OneCommandCenter;
 };
 async function sendChat(question,targetDocId=null){
+ await ensureOneCommandEngine();
  const originalQuery=String(question||'').trim();
  let query=originalQuery;
  // Normalize slash commands into deterministic intents before routing. Keep the
