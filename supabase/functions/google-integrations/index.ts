@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
     const anon = Deno.env.get("SUPABASE_ANON_KEY");
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anon || !service) throw new Error("Supabase configuration is incomplete.");
-    const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+    const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1] || "";
     if (!bearer) return reply(req, { error: "Sign in to One first." }, 401);
     const auth = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await auth.auth.getUser(bearer);
