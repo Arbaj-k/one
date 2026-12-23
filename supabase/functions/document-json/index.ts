@@ -268,7 +268,8 @@ Document name: ${name}
 Source text:
 ${sourceText}`;
 
-    const extractionDeadline = Date.now() + 55_000;\n    let generated = await generate(key, basePrompt, visualFiles, extractionDeadline);
+    const extractionDeadline = Date.now() + 55_000;
+    let generated = await generate(key, basePrompt, visualFiles, extractionDeadline);
     let raw = generated.text;
     const usedModel = generated.model;
     let parsed = parseObject(raw);
