@@ -36,6 +36,7 @@ Deno.serve(async (req: Request) => {
       console.warn("Operation failed; diagnostic details redacted.");
       return json(req, { error: "AI server configuration is incomplete. Check the Supabase function secret GEMINI_API_KEY." }, 500);
     }
+    const configuredGeminiKey = geminiKey;
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -308,7 +309,7 @@ Rules:
     async function callGemini(model: string): Promise<Response> {
       return await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": configuredGeminiKey },
         body: requestBody,
         // Keep the total fallback sequence within Supabase's request wall-clock
         // budget, even when an individual model stalls.
@@ -322,7 +323,7 @@ Rules:
       const preferred = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
       try {
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
-          headers: { "x-goog-api-key": geminiKey },
+          headers: { "x-goog-api-key": configuredGeminiKey },
           signal: AbortSignal.timeout(8000),
         });
         if (!response.ok) return preferred;
