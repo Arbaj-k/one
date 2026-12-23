@@ -82,11 +82,15 @@ private object WidgetData {
             val data = if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
             val hadPendingActions = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")).length() > 0 }.getOrDefault(false)
             replay(c, token, uid)
-            // Use the server snapshot on ordinary refreshes; replay writes its merged result to the cache.
-            val latest = if (hadPendingActions) {
-                p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
-            } else data
-            p.edit().putString("widget_last_snapshot", latest.toString()).apply()
+            // Serialize the final cache decision with offline taps so a refresh cannot erase a new queued action.
+            val latest = synchronized(pendingQueueLock) {
+                val pendingNow = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")).length() > 0 }.getOrDefault(false)
+                val snapshot = if (hadPendingActions || pendingNow) {
+                    p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
+                } else data
+                p.edit().putString("widget_last_snapshot", snapshot.toString()).commit()
+                snapshot
+            }
             latest to false
         } catch (e: Exception) {
             val cached = p.getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
