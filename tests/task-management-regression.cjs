@@ -9,7 +9,8 @@ assert.ok(start >= 0 && end > start, 'Task recurrence helpers must exist');
 
 let todayValue = '2026-12-23';
 const data = { tasks: [] };
-const context = { data, today: () => todayValue, Date, Math, String, Number };
+const norm = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+const context = { data, today: () => todayValue, Date, Math, String, Number, norm };
 vm.runInNewContext(
   app.slice(start, end) +
   '\nthis.nextReminderDate=nextReminderDate;' +
