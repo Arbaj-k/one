@@ -63,13 +63,14 @@
     }
     for (const project of workspaceData.projects || []) {
       if (!project?.id || String(project.status || '').toLowerCase() === 'completed' || !project.targetDate) continue;
-      allDay('project:'+project.id,'project','One · Project deadline: '+String(project.name || 'Project').slice(0,420),project.targetDate,String(project.description || 'Project target date from One.').slice(0,4000),project.updated || project.created);
+      allDay('project:'+project.id,'project','One · Project deadline: '+String(project.name || 'Project').slice(0,420),project.targetDate,String(project.description || 'Project target date from One.').slice(0,600),project.updated || project.created);
     }
     for (const doc of workspaceData.documents || []) {
       if (!doc?.id || !doc.expiresOn) continue;
       allDay('document:'+doc.id,'document','One · Document expiry: '+String(doc.name || 'Document').slice(0,420),doc.expiresOn,'Document expiry / renewal reminder from One.',doc.updated || doc.created);
     }
-    return events.slice(0,500);
+    if (events.length > 500) throw new Error('One can sync up to 500 calendar items at a time. Complete or remove older items, then sync again.');
+    return events;
   }
   async function syncCalendar() {
     if (loading) return;
@@ -79,8 +80,12 @@
     if (button) { button.disabled = true; button.textContent = 'Syncing…'; }
     try {
       const events = calendarEvents();
-      const result = await invoke('google-integrations', { action:'calendar-sync', events });
-      toast('Google Calendar synced · '+result.created+' created · '+result.updated+' updated.');
+      let created = 0, updated = 0, synced = 0;
+      for (let index = 0; index < events.length; index += 50) {
+        const result = await invoke('google-integrations', { action:'calendar-sync', events:events.slice(index,index+50) });
+        created += Number(result.created || 0); updated += Number(result.updated || 0); synced += Number(result.synced || 0);
+      }
+      toast('Google Calendar synced · '+synced+' items · '+created+' created · '+updated+' updated.');
       if (button) button.dataset.lastSynced = new Date().toISOString();
     } catch (error) {
       toast(error?.message || 'Google Calendar sync failed.');
