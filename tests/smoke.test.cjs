@@ -313,3 +313,9 @@ assert.ok(aiTimezoneSource.includes('new Intl.DateTimeFormat("en-US", { timeZone
 assert.ok(aiTimezoneSource.includes('workspace.today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`'),'AI Edge Function must calculate today in the validated workspace timezone');
 assert.ok(aiTimezoneSource.includes('TODAY: ${workspace.today}'),'AI prompt must use workspace-local today, not UTC date');
 assert.ok(!aiTimezoneSource.includes('The workspace timezone is Asia/Kolkata'),'AI prompt must not force a single timezone');
+
+
+// Task cards expose a direct reminder action; task editor includes date/time, repeat and advance-notice controls.
+assert.ok(source.includes('⏰ Set reminder'), 'Task cards must expose a direct Set reminder action');
+assert.ok(source.includes("field('Reminder time','reminderTime'"), 'Task editor must expose reminder time');
+assert.ok(source.includes("field('Notify before','notifyBeforeMinutes'"), 'Task editor must expose advance notification options');
