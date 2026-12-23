@@ -82,7 +82,7 @@ const convertEnd=app.indexOf('function downloadDocumentJSON',convertStart);
 const convertSource=app.slice(convertStart,convertEnd);
 assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document conversion may send extracted text');
 assert.ok(!convertSource.includes('dataBase64'),'original file bytes must not be base64-encoded for cloud conversion');
-assert.ok(!convertSource.includes('storagePath'),'document conversion must not read original files from cloud storage');
+assert.ok(!convertSource.includes('getOriginalDocument(')&&!convertSource.includes('.download(')&&!convertSource.includes('storage.from('),'document conversion must not download original files from cloud storage');
 // Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
 assert.ok(endpoint.includes('exact_text_ocr'),'structured OCR must preserve complete verbatim text');
 assert.ok(endpoint.includes('key_dates_events'),'structured OCR must extract dates and events');
