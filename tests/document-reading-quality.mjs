@@ -130,4 +130,10 @@ assert.ok(app.includes('recentChatContext=(Array.isArray(data.messages)?data.mes
 assert.ok(app.includes('.slice(-12)'),'recent chat context must be bounded to the latest 12 messages');
 assert.ok(app.includes("String(message.content).slice(0,1400)"),'each recent chat message must be size-limited');
 assert.ok(app.includes('workspace:{...selectedWorkspace,recentChatContext,'),'recent chat context must reach the AI endpoint');
-console.log('Document reading quality: all 38 checks passed (synthetic fixtures; no live Gemini calls).');
+// Vault documents can be explicitly connected to a project and surface in that project's related items.
+assert.ok(app.includes('data-document-project-select='),'document cards must expose a project selector');
+assert.ok(app.includes("data-action=\"connect-document-project\""),'document cards must offer an explicit project-connect action');
+assert.ok(app.includes('doc.projectId=projectId'),'project links must be saved on the document record');
+assert.ok(app.includes('item.projectId===project.id'),'project views must include explicitly linked documents');
+assert.ok(app.includes('Connected to '+"'"+'+esc(data.projects.find(p=>p.id===d.projectId).name)'),'document cards must show their linked project');
+console.log('Document reading quality: extraction, retrieval and project-link checks passed (synthetic fixtures; no live Gemini calls).');
