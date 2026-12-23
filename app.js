@@ -694,7 +694,7 @@ function reminderOccurrenceOn(task,date){
  const start=Date.UTC(y,m-1,d),current=Date.UTC(cy,cm-1,cd),days=Math.round((current-start)/86400000);
  if(rule==='daily')return days>=0;
  if(rule==='weekly')return days>=0&&days%7===0;
- if(rule==='monthly'){const lastDay=new Date(Date.UTC(cy,cm,0)).getUTCDate();return cd===Math.min(d,lastDay)}
+ if(rule==='monthly'){const anchorDay=Number(String(task.repeatAnchorDate||task.due).split('-')[2]||d),lastDay=new Date(Date.UTC(cy,cm,0)).getUTCDate();return cd===Math.min(anchorDay,lastDay)}
  return date===task.due;
 }
 function notificationCentre(){
