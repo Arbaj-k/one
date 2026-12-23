@@ -108,7 +108,7 @@ body.kuro #page-content :is(input,textarea,select,[contenteditable="true"]),
 body.kuro .modal :is(input,textarea,select),body.kuro .up-modal :is(input,textarea,select){
   color:var(--ui-text)!important;background:var(--ui-surface)!important;
   border:1px solid var(--ui-border-strong)!important;border-radius:var(--ui-radius-sm)!important;
-  caret-color:var(--ui-accent);font:500 16px/1.5 inherit!important;
+  caret-color:var(--ui-accent);font-family:inherit!important;font-size:16px!important;line-height:1.5!important;font-weight:500!important;
   box-shadow:none!important;opacity:1!important;
 }
 body.kuro #page-content :is(input,textarea,select)::placeholder,
