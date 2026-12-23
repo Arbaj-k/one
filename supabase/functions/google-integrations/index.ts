@@ -111,7 +111,6 @@ Deno.serve(async (req: Request) => {
           start: item.start,
           end: item.end,
           visibility: "private",
-          source: { title: "One", url: "https://arbaj-k.github.io/one/" },
           extendedProperties: { private: { oneSourceId: item.sourceId, oneSourceType: item.sourceType } },
         };
         let googleEvent: any;
