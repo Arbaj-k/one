@@ -411,7 +411,7 @@ assert.ok(source.includes('data-page="weekly"'), 'Today dashboard should link to
 const weeklyCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(weeklyCss.includes('.weekly-review-metrics'), 'Weekly Review should have summary metrics');
 assert.ok(weeklyCss.includes('@media(max-width:680px)'), 'Weekly Review should adapt to mobile');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits3'), 'Weekly Review stylesheet should load');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits4'), 'Weekly Review stylesheet should load');
 const weeklyWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(weeklyWorker.includes('"./weekly-review.css"'), 'Weekly Review styles should be cached offline');
 
@@ -423,7 +423,7 @@ assert.ok(source.includes('toggle-habit-today'), 'Habit check-ins should be togg
 assert.ok(source.includes('habitConsistency'), 'Weekly review should include habit consistency');
 assert.ok(source.includes('habits:habitPage'), 'Daily Habits page should be routable');
 assert.ok(source.includes("e.target.id==='habit-add-form'"), 'Habit creation form should submit');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits3'), 'Habit styles should load');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits4'), 'Habit styles should load');
 const habitCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(habitCss.includes('.habit-week-dots'), 'Habit weekly check-in dots should be styled');
 assert.ok(habitCss.includes('@media(max-width:600px)'), 'Habit tracker should be responsive');
