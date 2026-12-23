@@ -62,7 +62,7 @@ assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambig
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
 assert.ok(endpoint.includes('result.vision_pages'),'only rendered scan candidates should be sent to Gemini Vision');
 assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision should receive rendered scanned pages, not the whole native PDF');
-assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
+assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');\nassert.ok(endpoint.includes('AbortSignal.timeout(Math.min(25_000, remainingMs))'),'Gemini document requests must have a bounded timeout');\nassert.ok(endpoint.includes('const extractionDeadline = Date.now() + 55_000'),'initial extraction and JSON repair must share one total deadline');\nassert.ok(test.includes('request timed out') === false,'');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
 assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
 // Browser-local originals are encrypted at rest with non-extractable AES-GCM keys.
