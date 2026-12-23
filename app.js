@@ -927,7 +927,7 @@ function openVaultResult(id){
  const task=(data.tasks||[]).find(x=>x.id===id);
  if(task){page='planner';render();requestAnimationFrame(()=>openForm('task',id));return}
  const project=(data.projects||[]).find(x=>x.id===id);
- if(project){page='projects';render();return}
+ if(project){page='projects';render();requestAnimationFrame(()=>document.querySelector('[data-action="edit-project"][data-id="'+CSS.escape(id)+'"]')?.closest('.project-card')?.scrollIntoView({behavior:'smooth',block:'center'}));return}
  const memory=(data.memories||[]).find(x=>x.id===id);
  if(memory){page='memory';render();return}
  const expense=(data.expenses||[]).find(x=>x.id===id);
@@ -3709,6 +3709,7 @@ render();
   requestAnimationFrame(()=>document.querySelector('#home-quick-note-form [name=content]')?.focus());
  }
  const requestedPage=params.get('open');
+ if(requestedPage==='project'||requestedPage==='document'){const recordId=params.get('id');history.replaceState({sbPage:requestedPage==='project'?'projects':'vault'},'',location.pathname);openVaultResult(recordId);return}
  if(requestedPage==='task'){const taskId=params.get('id');history.replaceState({sbPage:'planner'},'',location.pathname);page='planner';window.plannerView='All';render();requestAnimationFrame(()=>{const task=data.tasks.find(item=>item.id===taskId);if(task){const button=document.querySelector('[data-action="edit-task"][data-id="'+CSS.escape(taskId)+'"]');button?.scrollIntoView({behavior:'smooth',block:'center'});if(button)button.click();}});return}
  if(requestedPage==='notifications'){history.replaceState({sbPage:'overview'},'',location.pathname);page='overview';render();requestAnimationFrame(()=>action('open-notifications'));return}
  if(requestedPage==='loans'){
