@@ -71,6 +71,8 @@ assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 202
 // Guard the server extraction prompt for visual verification and honest uncertainty.
 const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
 assert.ok(endpoint.includes('Inspect every attached page'),'visual extraction must inspect every supplied image or scanned page');
+assert.ok(endpoint.includes('const MODEL_CANDIDATES = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]'),'document vision must use current Gemini multimodal model IDs');
+assert.ok(!endpoint.includes('gemini-2.5-flash')&&!endpoint.includes('gemini-2.0-flash'),'retired Gemini model IDs must not remain in document vision fallback');
 assert.ok(endpoint.includes('Keep table cells associated with their actual headers'),'table columns must remain associated with headers');
 assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambiguous values must not be hallucinated');
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
