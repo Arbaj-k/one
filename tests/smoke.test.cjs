@@ -438,7 +438,7 @@ assert.ok(source.includes('habitMissed'), 'Weekly review should count missed sch
 assert.ok(source.includes('function habitCalendarMarkup('), 'Habits should include a monthly calendar');
 assert.ok(source.includes('function habitFreezeDates('), 'Habit streak freezes should have validated date records');
 assert.ok(source.includes('use-habit-freeze'), 'Streak freeze use should require an explicit action');
-assert.ok(source.includes('This month’s streak freeze'), 'Streak freeze should require confirmation');
+assert.ok(source.includes('Use this month’s streak freeze for'), 'Streak freeze should require confirmation');
 assert.ok(source.includes('habitRecovered'), 'Weekly review should report recovered days separately from completed check-ins');
 assert.ok(habitCss.includes('.habit-calendar-grid'), 'Monthly habit calendar should be styled');
 assert.ok(habitCss.includes('.habit-freeze-day'), 'Streak freeze action should be styled');
