@@ -10,7 +10,9 @@ const keywordStart=app.indexOf('function askOneNormalize(query){');
 const keywordEnd=app.indexOf('function resolveAskDocumentId',keywordStart);
 assert.ok(keywordStart>=0&&keywordEnd>keywordStart,'document keyword matcher must exist');
 const sandbox={console,Date,Intl};
-vm.runInNewContext(app.slice(extractionStart,extractionEnd)+'\n'+app.slice(keywordStart,keywordEnd)+'\nthis.__test={splitDocumentIntoChunks,extractStructuredTables,aiBuildDocumentEvidence,aiDocumentExtractedText,askOneDocumentKeywordMatch};',sandbox);
+vm.runInNewContext(app.slice(extractionStart,extractionEnd)+'
+'+app.slice(keywordStart,keywordEnd)+'
+this.__test={splitDocumentIntoChunks,extractStructuredTables,aiBuildDocumentEvidence,aiDocumentExtractedText,askOneDocumentKeywordMatch};',sandbox);
 const api=sandbox.__test;
 
 // Keyword matching: exact terms, Hinglish stop words, Hindi script and one-character OCR errors.
@@ -24,7 +26,13 @@ match=api.askOneDocumentKeywordMatch('semester परीक्षा date','Seme
 assert.ok(match.coverage>=2/3,'mixed Hindi-English terms should match');
 
 // Multi-page evidence: each page marker must survive chunking and retrieval.
-const pages='[Page 1]\nONE UNIVERSITY\nSemester examination schedule\n[Page 2]\nSubject | Date | Time | Room\nDBMS | 12/01/2027 | 09:00 AM | A-101\nAEC | 13/01/2027 | 11:00 AM | B-204';
+const pages='[Page 1]
+ONE UNIVERSITY
+Semester examination schedule
+[Page 2]
+Subject | Date | Time | Room
+DBMS | 12/01/2027 | 09:00 AM | A-101
+AEC | 13/01/2027 | 11:00 AM | B-204';
 const chunks=api.splitDocumentIntoChunks(pages);
 assert.ok(chunks.some(chunk=>chunk.page===1),'page 1 marker must be retained');
 assert.ok(chunks.some(chunk=>chunk.page===2),'page 2 marker must be retained');
@@ -36,7 +44,11 @@ assert.deepEqual(Array.from(tables[0].rows[0]),['DBMS','12/01/2027','09:00 AM','
 assert.deepEqual(Array.from(tables[0].rows[1]),['AEC','13/01/2027','11:00 AM','B-204']);
 
 // Mixed-script evidence and precise answer terms must remain available to Ask One.
-const mixed='[Page 1]\nपरीक्षा / Semester Examination\nSubject: गणित (Mathematics)\nDate: 12 जनवरी 2027 (12 January 2027)\nTime: 09:05 AM';
+const mixed='[Page 1]
+परीक्षा / Semester Examination
+Subject: गणित (Mathematics)
+Date: 12 जनवरी 2027 (12 January 2027)
+Time: 09:05 AM';
 const doc={id:'mixed',name:'Semester exam.pdf',extractedText:mixed,chunks:[]};
 const evidence=api.aiBuildDocumentEvidence([doc],'exam date mathematics');
 assert.ok(evidence.evidence.length>0,'relevant document evidence must be retrieved');
@@ -44,12 +56,16 @@ assert.ok(evidence.evidence.some(item=>item.text.includes('12 जनवरी 20
 assert.ok(evidence.evidence.some(item=>item.text.includes('09:05 AM')),'small time text must be preserved');
 
 // OCR source is canonical when stale cached chunks are shorter.
-const stale={id:'stale',name:'Poster.pdf',extractedText:'[Page 1]\nCODERED 5.0 HACKATHON\n24-25 January 2027',chunks:[{text:'old short text',page:1}]};
+const stale={id:'stale',name:'Poster.pdf',extractedText:'[Page 1]
+CODERED 5.0 HACKATHON
+24-25 January 2027',chunks:[{text:'old short text',page:1}]};
 const refreshed=api.aiBuildDocumentEvidence([stale],'hackathon date');
 assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')),'fresh full OCR must replace stale short chunks');
 
 // A short follow-up must reuse the only saved event poster even when its wording differs from the OCR text.
-const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:'[Page 1]\\nCODERED 5.0 HACKATHON\\n24th-25th January 2027',chunks:[]};
+const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:'[Page 1]\
+CODERED 5.0 HACKATHON\
+24th-25th January 2027',chunks:[]};
 const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
 assert.ok(followUp.evidence.length>0,'event follow-up must retrieve the sole saved poster');
 assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 2027')),'event date must remain in follow-up evidence');
@@ -62,7 +78,9 @@ assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambig
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
 assert.ok(endpoint.includes('result.vision_pages'),'only rendered scan candidates should be sent to Gemini Vision');
 assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision should receive rendered scanned pages, not the whole native PDF');
-assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');\nassert.ok(endpoint.includes('AbortSignal.timeout(Math.min(25_000, remainingMs))'),'Gemini document requests must have a bounded timeout');\nassert.ok(endpoint.includes('const extractionDeadline = Date.now() + 55_000'),'initial extraction and JSON repair must share one total deadline');\nassert.ok(test.includes('request timed out') === false,'');
+assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
+assert.ok(endpoint.includes('AbortSignal.timeout(Math.min(25_000, remainingMs))'),'Gemini document requests must have a bounded timeout');
+assert.ok(endpoint.includes('const extractionDeadline = Date.now() + 55_000'),'initial extraction and JSON repair must share one total deadline');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
 assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
 // Browser-local originals are encrypted at rest with non-extractable AES-GCM keys.
