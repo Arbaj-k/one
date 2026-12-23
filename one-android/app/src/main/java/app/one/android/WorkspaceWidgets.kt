@@ -140,7 +140,10 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
                          actionLabel: String, action: PendingIntent, secondaryLabel: String = "", secondary: PendingIntent? = null) {
     ids.forEach { id ->
         val views = RemoteViews(c.packageName, R.layout.widget_workspace)
-        views.setTextViewText(R.id.widget_title, title)
+        val icon = when { title.contains("TASKS") -> "+"; title.contains("MONEY") -> "Rs"; title.contains("NOTES") -> "N"; else -> "F" }
+        val label = title.substringAfter("·").trim().lowercase().replaceFirstChar { it.uppercase() }
+        views.setTextViewText(R.id.widget_icon, icon)
+        views.setTextViewText(R.id.widget_title, label)
         views.setTextViewText(R.id.widget_body, body)
         views.setTextViewText(R.id.widget_action, actionLabel)
         views.setOnClickPendingIntent(R.id.widget_action, action)
