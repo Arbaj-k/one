@@ -1248,20 +1248,20 @@ function phase5SearchResults(query){
  return results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
 }
 function universalSearchConversationIsNoise(text){
- const value=String(text||'').toLowerCase().replace(/[^a-z0-9\\s]/g,' ').replace(/\\s+/g,' ').trim();
+ const value=String(text||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
  if(!value||value.length<28)return true;
  const generic=[
-  /^(?:hello|hi|hey|namaste)\\b/,
-  /^(?:main|mein) one hoon\\b/,
-  /^(?:i am|i m) one\\b/,
-  /^(?:aapki|your) (?:personal )?(?:workspace )?(?:assistant|personal assistant)\\b/,
-  /^(?:main|mein) aapki (?:personal )?(?:workspace )?(?:assistant|madadgar)\\b/,
-  /^(?:notes|tasks|reminders|documents|spending|workspace)(?: aur|,| ya| ko| manage)\\b/,
-  /^(?:how can i help|aaj main aapki kya madad|aapki kya madad kar sakta|aapki kya madad kar sakti)\\b/,
-  /^(?:kripya apne workspace|please ask a question|i couldn t find a strong match|the saved material does not contain|mujhe iske baare mein kuch nahi mila)\\b/
+  /^(?:hello|hi|hey|namaste)\b/,
+  /^(?:main|mein) one hoon\b/,
+  /^(?:i am|i m) one\b/,
+  /^(?:aapki|your) (?:personal )?(?:workspace )?(?:assistant|personal assistant)\b/,
+  /^(?:main|mein) aapki (?:personal )?(?:workspace )?(?:assistant|madadgar)\b/,
+  /^(?:notes|tasks|reminders|documents|spending|workspace)(?: aur|,| ya| ko| manage)\b/,
+  /^(?:how can i help|aaj main aapki kya madad|aapki kya madad kar sakta|aapki kya madad kar sakti)\b/,
+  /^(?:kripya apne workspace|please ask a question|i couldn t find a strong match|the saved material does not contain|mujhe iske baare mein kuch nahi mila)\b/
  ];
  return generic.some(pattern=>pattern.test(value)) ||
-  /^(?:hello|hi|hey|namaste)[!. ]+(?:main|mein|i am|i m) one\\b/.test(value) ||
+  /^(?:hello|hi|hey|namaste)[!. ]+(?:main|mein|i am|i m) one\b/.test(value) ||
   /(?:main|mein) aapke (?:notes|tasks|reminders|documents) manage karne mein madad kar(?:ta|ti) hoon/.test(value);
 }
 function universalSearchResults(query){
