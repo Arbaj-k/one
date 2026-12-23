@@ -163,7 +163,8 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         views.setViewPadding(R.id.widget_body, 0, if (compact) 6 else 14, 0, if (compact) 4 else 8)
         views.setTextViewText(R.id.widget_icon, icon)
         views.setTextViewText(R.id.widget_title, label)
-        views.setTextViewText(R.id.widget_body, body)
+        val actionError = c.getSharedPreferences("one_widget_status", 0).getString("last_error", null)
+        views.setTextViewText(R.id.widget_body, if (actionError.isNullOrBlank()) body else "$body\\n⚠ $actionError")
         views.setTextViewText(R.id.widget_action, actionLabel)
         views.setOnClickPendingIntent(R.id.widget_action, action)
         views.setTextViewText(R.id.widget_secondary, secondaryLabel)
@@ -284,14 +285,20 @@ class WidgetActionReceiver : android.content.BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                when (i.action) {
-                    "complete_task" -> WidgetData.toggleTask(c, i.getStringExtra("taskId").orEmpty())
-                    "toggle_focus" -> {
-                        val p = c.getSharedPreferences("one_focus_widget", 0)
-                        val end = p.getLong("end", 0L)
-                        p.edit().putLong("end", if (end > System.currentTimeMillis()) 0L else System.currentTimeMillis() + 1500000L).apply()
+                try {
+                    when (i.action) {
+                        "complete_task" -> WidgetData.toggleTask(c, i.getStringExtra("taskId").orEmpty())
+                        "toggle_focus" -> {
+                            val p = c.getSharedPreferences("one_focus_widget", 0)
+                            val end = p.getLong("end", 0L)
+                            p.edit().putLong("end", if (end > System.currentTimeMillis()) 0L else System.currentTimeMillis() + 1500000L).apply()
+                        }
+                        "reset_focus" -> c.getSharedPreferences("one_focus_widget", 0).edit().putLong("end", 0L).apply()
                     }
-                    "reset_focus" -> c.getSharedPreferences("one_focus_widget", 0).edit().putLong("end", 0L).apply()
+                    c.getSharedPreferences("one_widget_status", 0).edit().remove("last_error").apply()
+                } catch (e: Exception) {
+                    c.getSharedPreferences("one_widget_status", 0).edit()
+                        .putString("last_error", e.message?.take(90) ?: "Action failed. Tap refresh to retry.").apply()
                 }
                 val manager = AppWidgetManager.getInstance(c)
                 listOf(TasksWidget::class.java, MoneyWidget::class.java, NotesWidget::class.java, FocusWidget::class.java).forEach { cls ->
