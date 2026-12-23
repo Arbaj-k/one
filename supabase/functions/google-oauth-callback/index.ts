@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const APP_URL = "https://arbaj-k.github.io/one/";
+const APP_URL = "https://onebuddy.cv/";
 const CALLBACK = "https://tcthrfpkydcmenxwajfg.supabase.co/functions/v1/google-oauth-callback";
 const redirect = (status: string, provider = "") =>
   Response.redirect(APP_URL + "?integration=google&status=" + encodeURIComponent(status) + (provider ? "&provider=" + encodeURIComponent(provider) : ""), 303);
