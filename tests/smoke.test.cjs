@@ -9,6 +9,15 @@ const css = fs.readFileSync('styles.css', 'utf8');
 const qualityCss = fs.readFileSync('quality-guardrails.css', 'utf8');
 const documentFunction = fs.readFileSync('supabase/functions/document-json/index.ts', 'utf8');
 const documentExtractor = fs.readFileSync('document-extractor.js', 'utf8');
+const analyticsSource = fs.readFileSync('analytics.js', 'utf8');
+
+// Personal analytics metrics are counts, not arrays; keep the dashboard from rendering "undefined".
+assert.ok(source.includes('notes:notes.length,documents:docs.length'), 'Workspace metrics must expose numeric note and document counts');
+assert.ok(analyticsSource.includes("metric('Notes',notes,'Saved notes')"), 'Personal analytics must render the numeric notes count');
+assert.ok(analyticsSource.includes("metric('Uploaded documents',docs,'Files in your workspace')"), 'Personal analytics must render the numeric document count');
+assert.ok(!/metric\('Notes',\s*notes\.length/.test(analyticsSource), 'Personal analytics must not read .length from the numeric notes count');
+assert.ok(!/metric\('Uploaded documents',\s*docs\.length/.test(analyticsSource), 'Personal analytics must not read .length from the numeric document count');
+
 
 // Document JSON must accept a normal HTTP Bearer token (not a literal \\s sequence).
 assert.match(documentFunction, /\.match\(\/\^Bearer\\s\+\(\.\+\)\$\/i\)/);
