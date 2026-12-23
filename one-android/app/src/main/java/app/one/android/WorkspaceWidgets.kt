@@ -190,7 +190,6 @@ private object WidgetData {
                 .putString("widget_pending_ops", queue.toString()).commit()
             if (!committed) throw IllegalStateException("Could not save this task offline. Please try again.")
         }
-        runCatching { snapshot(c) }
     }
     suspend fun toggleTask(c: Context, taskId: String) {
         val cached = prefs(c).getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -294,6 +293,32 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         views.setContentDescription(R.id.widget_secondary, secondaryLabel)
         manager.updateAppWidget(id, views)
     }
+}
+private fun redrawTasksFromEncryptedCache(c: Context) {
+    val encrypted = EncryptedSharedPreferences.create(c, "one_android_session",
+        MasterKey.Builder(c).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
+    val data = encrypted.getString("widget_last_snapshot", null)?.let {
+        runCatching { JSONObject(it) }.getOrNull()
+    } ?: return
+    val tasks = data.optJSONArray("tasks") ?: JSONArray()
+    val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
+        .filter { !it.optBoolean("done") }.sortedBy { it.optString("due", "9999") }.take(3)
+    val pending = JSONArray(encrypted.getString("widget_pending_ops", "[]"))
+    val pendingDone = (0 until pending.length()).count { index ->
+        val op = pending.optJSONObject(index)
+        op?.optString("type") == "task_toggle" && op.optBoolean("done")
+    }
+    val body = (if (pendingDone > 0) "✓ $pendingDone completion(s) pending sync\n" else "") +
+        if (open.isEmpty()) "All clear. No open tasks."
+        else open.joinToString("\n") { "• " + it.optString("title", "Untitled task") }
+    val first = open.firstOrNull()?.optString("id").orEmpty()
+    val manager = AppWidgetManager.getInstance(c)
+    val ids = manager.getAppWidgetIds(ComponentName(c, TasksWidget::class.java))
+    if (ids.isNotEmpty()) renderWidget(c, manager, ids, "ONE · TASKS", body, "Refresh",
+        widgetIntent(c, "refresh_tasks"), if (first.isBlank()) "" else "Complete first task",
+        if (first.isBlank()) null else widgetIntent(c, "complete_task", first))
 }
 class TasksWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) {
@@ -418,10 +443,18 @@ class WidgetActionReceiver : android.content.BroadcastReceiver() {
                     c.getSharedPreferences("one_widget_status", 0).edit()
                         .putString("last_error", e.message?.take(90) ?: "Action failed. Tap refresh to retry.").apply()
                 }
-                val manager = AppWidgetManager.getInstance(c)
-                listOf(TasksWidget::class.java, MoneyWidget::class.java, NotesWidget::class.java, FocusWidget::class.java).forEach { cls ->
-                    val ids = manager.getAppWidgetIds(ComponentName(c, cls))
-                    if (ids.isNotEmpty()) cls.getDeclaredConstructor().newInstance().onUpdate(c, manager, ids)
+                if (i.action == "complete_task") {
+                    // Draw from encrypted local state immediately; do not wait for network I/O.
+                    runCatching { redrawTasksFromEncryptedCache(c) }
+                    // Replay pending changes only after the optimistic widget state is visible.
+                    runCatching { WidgetData.snapshot(c) }
+                    runCatching { redrawTasksFromEncryptedCache(c) }
+                } else {
+                    val manager = AppWidgetManager.getInstance(c)
+                    listOf(TasksWidget::class.java, MoneyWidget::class.java, NotesWidget::class.java, FocusWidget::class.java).forEach { cls ->
+                        val ids = manager.getAppWidgetIds(ComponentName(c, cls))
+                        if (ids.isNotEmpty()) cls.getDeclaredConstructor().newInstance().onUpdate(c, manager, ids)
+                    }
                 }
             } finally { pending.finish() }
         }
