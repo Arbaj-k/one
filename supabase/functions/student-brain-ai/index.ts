@@ -65,6 +65,10 @@ Deno.serve(async (req: Request) => {
     const dateValues = Object.fromEntries(dateParts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
     workspace.timezone = workspaceTimezone;
     workspace.today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+    const allowedSources = Array.isArray(body?.allowedSources)
+      ? [...new Set(body.allowedSources.filter((s: unknown): s is string => typeof s === "string").map((s: string) => s.slice(0, 220)))].slice(0, 60)
+      : [];
+
     // LlamaIndex hybrid retrieval: semantic vectors + BM25 keyword matching.
     // Documents are supplied only from this authenticated user's workspace context.
     const pdfServiceUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\\/$/, "");
@@ -134,10 +138,6 @@ Deno.serve(async (req: Request) => {
 
     const workspaceText = JSON.stringify(workspace);
     if (workspaceText.length > 55000) return json(req, { error: "Your combined workspace context is too large. Try a more specific question or reduce the number of very large uploads." }, 413);
-
-    const allowedSources = Array.isArray(body?.allowedSources)
-      ? [...new Set(body.allowedSources.filter((s: unknown): s is string => typeof s === "string").map((s: string) => s.slice(0, 220)))].slice(0, 60)
-      : [];
 
     const inlineFile = body?.inlineFile;
     let validatedInline: { label: string; name: string; mimeType: string; data: string } | null = null;
