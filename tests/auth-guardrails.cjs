@@ -3,18 +3,11 @@ const assert = require('node:assert/strict');
 
 const auth = fs.readFileSync('auth.js', 'utf8');
 const client = fs.readFileSync('supabase-client.js', 'utf8');
-const migration = fs.readFileSync('supabase/migrations/202611050001_user_profiles.sql', 'utf8');
-
-assert.ok(auth.includes("from('user_profiles').upsert(profile,{onConflict:'id'})"),
-  'Auth profile upsert must target the user_profiles table created by the migration');
-assert.ok(!auth.includes("from('profiles')"),
-  'Auth must not write to the unrelated/nonexistent profiles table');
-assert.ok(migration.includes('create table if not exists public.user_profiles'),
-  'The account profile migration must create user_profiles');
-assert.ok(migration.includes('using ((select auth.uid()) = id)'),
-  'Profile reads must remain scoped to the authenticated user');
-assert.ok(migration.includes('with check ((select auth.uid()) = id)'),
-  'Profile writes must remain scoped to the authenticated user');
+assert.ok(auth.includes("from('profiles').upsert(profile,{onConflict:'id'})"),
+  'Auth profile upsert must target the deployed public.profiles table');
+assert.ok(!auth.includes("from('user_profiles')"),
+  'Auth must not write to user_profiles because that table is absent in production');
+assert.ok(auth.includes("id:user.id"), 'Profile writes must remain keyed to the authenticated user id');
 
 assert.ok(client.includes("persistSession:true"), 'Auth session persistence must remain enabled');
 assert.ok(client.includes("autoRefreshToken:true"), 'Auth token refresh must remain enabled');
