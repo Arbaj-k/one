@@ -1,0 +1,36 @@
+.today-weekly-review{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:16px;background:var(--today-card,var(--k-card,#fff))}
+.today-weekly-review>div{display:grid;gap:4px;min-width:0}
+.today-weekly-review b{font-size:13px}
+.today-weekly-review small{font-size:11px;color:var(--today-muted,var(--k-muted,#737a72))}
+.today-weekly-review button{border:0;background:transparent;color:var(--today-accent,var(--k-accent,#527b68));font:inherit;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+.weekly-review-page{display:grid;gap:16px;max-width:1080px;margin:0 auto;padding:4px 0 28px}
+.weekly-review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.weekly-review-heading h1{margin:5px 0;font-size:clamp(24px,4vw,34px);letter-spacing:-.04em}
+.weekly-review-heading p:not(.eyebrow){margin:0;color:var(--today-muted,var(--k-muted,#737a72));font-size:13px}
+.weekly-review-heading>span{padding:7px 10px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:999px;font-size:11px;white-space:nowrap}
+.weekly-review-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.weekly-review-metric{display:grid;gap:6px;padding:15px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:14px;background:var(--today-card,var(--k-card,#fff));min-width:0}
+.weekly-review-metric small,.weekly-review-metric span{font-size:11px;color:var(--today-muted,var(--k-muted,#737a72))}
+.weekly-review-metric b{font-size:clamp(19px,3vw,25px);overflow-wrap:anywhere}
+.weekly-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.weekly-review-card{display:grid;align-content:start;gap:12px;padding:16px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:16px;background:var(--today-card,var(--k-card,#fff));min-width:0}
+.weekly-review-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.weekly-review-card h2{margin:0;font-size:14px}
+.weekly-review-card>header>span{font-size:11px;color:var(--today-muted,var(--k-muted,#737a72))}
+.weekly-review-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--today-line,var(--k-line,#deded8))}
+.weekly-review-row:last-child{border-bottom:0}
+.weekly-review-check{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:var(--today-surface,var(--k-bg,#f5f6f2));font-size:12px}
+.weekly-review-row>span:last-child{display:grid;gap:3px;min-width:0}
+.weekly-review-row b,.weekly-review-project b{font-size:12px;overflow-wrap:anywhere}
+.weekly-review-row small,.weekly-review-project small{font-size:10px;color:var(--today-muted,var(--k-muted,#737a72))}
+.weekly-review-empty{margin:0;font-size:12px;color:var(--today-muted,var(--k-muted,#737a72))}
+.weekly-review-spend{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--today-line,var(--k-line,#deded8));font-size:12px}
+.weekly-review-spend:last-child{border-bottom:0}
+.weekly-review-project{display:grid;gap:7px}
+.weekly-review-project>div:first-child{display:flex;justify-content:space-between;gap:10px}
+.weekly-review-progress{height:7px;overflow:hidden;border-radius:99px;background:var(--today-surface,var(--k-bg,#f5f6f2))}
+.weekly-review-progress span{display:block;height:100%;border-radius:inherit;background:var(--today-accent,var(--k-accent,#527b68))}
+.weekly-review-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.weekly-review-footer span{font-size:10px;color:var(--today-muted,var(--k-muted,#737a72))}
+.weekly-review-footer button{border:0;background:transparent;color:var(--today-accent,var(--k-accent,#527b68));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+@media(max-width:680px){.weekly-review-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-review-grid{grid-template-columns:1fr}.weekly-review-heading{display:grid}.today-weekly-review{align-items:flex-start;flex-direction:column}.weekly-review-footer{align-items:flex-start;flex-direction:column}}
