@@ -488,7 +488,7 @@ class WidgetEntryActivity : android.app.Activity() {
         fun themeColor(attribute: Int, fallback: Int): Int {
             val value = TypedValue()
             return if (theme.resolveAttribute(attribute, value, true)) {
-                if (value.resourceId != 0) getColor(value.resourceId) else value.data
+                if (value.resourceId != 0) getColorStateList(value.resourceId)?.defaultColor ?: value.data else value.data
             } else fallback
         }
         val foreground = themeColor(android.R.attr.textColorPrimary, -1)
