@@ -411,7 +411,7 @@ assert.ok(source.includes('data-page="weekly"'), 'Today dashboard should link to
 const weeklyCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(weeklyCss.includes('.weekly-review-metrics'), 'Weekly Review should have summary metrics');
 assert.ok(weeklyCss.includes('@media(max-width:680px)'), 'Weekly Review should adapt to mobile');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits1'), 'Weekly Review stylesheet should load');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits2'), 'Weekly Review stylesheet should load');
 const weeklyWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(weeklyWorker.includes('"./weekly-review.css"'), 'Weekly Review styles should be cached offline');
 
@@ -427,3 +427,12 @@ assert.ok(html.includes('weekly-review.css?v=20261223-habits1'), 'Habit styles s
 const habitCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(habitCss.includes('.habit-week-dots'), 'Habit weekly check-in dots should be styled');
 assert.ok(habitCss.includes('@media(max-width:600px)'), 'Habit tracker should be responsive');
+
+// Habit schedules and reminders.
+assert.ok(source.includes('function habitScheduledOn('), 'Habit schedules should define active days');
+assert.ok(source.includes("schedule==='weekdays'"), 'Weekday schedule should be supported');
+assert.ok(source.includes("schedule==='weekends'"), 'Weekend schedule should be supported');
+assert.ok(source.includes('habit-reminder-toggle'), 'Habit reminders should be configurable');
+assert.ok(source.includes("One · Habit reminder"), 'Habit reminders should enter the notification scheduler');
+assert.ok(source.includes('habitMissed'), 'Weekly review should count missed scheduled check-ins');
+assert.ok(habitCss.includes('.habit-schedule-fields'), 'Habit schedule fields should be styled');
