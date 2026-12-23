@@ -199,7 +199,6 @@ body.kuro .modal :is(h1,h2,h3,b,strong){color:var(--ui-text)!important}
 body.kuro .modal :is(p,small,label){color:var(--ui-sub)!important}
 @media(max-width:800px){
  body.kuro .topbar{height:60px!important;padding:0 12px!important}
- body.kuro .topbar-right{gap:7px!important}
  body.kuro .topbar-right .mobile-theme-toggle{min-width:38px!important;padding:6px!important}
  body.kuro .topbar-right .mobile-theme-toggle span{font-size:11px!important}
  body.kuro .topbar-right .demo-pill{display:none!important}

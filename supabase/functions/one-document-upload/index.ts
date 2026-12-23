@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-const ORIGINS=new Set(["https://arbaj-k.github.io","https://one-7na.pages.dev"]);
+const ORIGINS=new Set(["https://onebuddy.cv","https://arbaj-k.github.io","https://one-7na.pages.dev"]);
 const cors=(r:Request)=>{const o=r.headers.get("Origin")||"";const h:Record<string,string>={"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};if(ORIGINS.has(o))h["Access-Control-Allow-Origin"]=o;return h};
 const reply=(r:Request,d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors(r),"Content-Type":"application/json","Cache-Control":"no-store"}});
 const text=(v:unknown,n=500)=>typeof v==="string"?v.slice(0,n):"";

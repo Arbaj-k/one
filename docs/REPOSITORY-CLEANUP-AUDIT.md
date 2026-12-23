@@ -118,9 +118,9 @@ The branch fix has not yet been validated by a new GitHub Actions run. Syntax an
 | Phase | Status | Notes |
 |---|---|---|
 | 1. Full repository inventory | Complete | Tree, entrypoint, CSS, backend and workflow inventories recorded |
-| 2. JavaScript cleanup | Partial | Deferred workspace upgrades and Ask One modules; full symbol graph and broader consolidation remain |
-| 3. CSS/HTML cleanup | Partial | Canonical URLs aligned; stylesheet cascade consolidation still requires visual comparison |
-| 4. Backend cleanup | Partial; production inspected read-only | Verified and removed un-deployed legacy OAuth source/migration from repo; production schema/RLS/advisors reviewed; broader RLS and index follow-up remains |
+| 2. JavaScript cleanup | Dependency audit added | All 24 root-level runtime JS files are reachable from the homepage, an explicit lazy loader, or the service-worker registration; a CI guard now prevents orphan root JS files. Full internal symbol-level deduplication remains |
+| 3. CSS/HTML cleanup | Targeted duplicate removed | Removed one exact duplicate mobile topbar rule from ui-visibility.css; all 12 root stylesheets are referenced by index.html. CI now checks exact duplicate rules across separate stylesheets within the same media/layer context. Broader cascade redesign still needs visual regression |
+| 4. Backend cleanup | Production migration evidence mapped | Added a content-level migration reconciliation report; no production schema/history changes. Remaining local/production migration drift is documented and blocked from unsafe repair/push |
 | 5. Assets/dependencies | Partial | Homepage entrypoint and lazy modules checked against PWA precache; broader unused-asset and dependency audit remains |
 | 6. Complete testing | Green on latest observed SHA | Quality, regression-smoke and secret-scan workflows passed on `7544b41688c9515012d4cf3f0db9f3b5d96ad1c8`; browser regression included |
 | 7. PR/deployment | Draft PR open | No production deploy; continue remaining audits before marking ready or merging |
@@ -220,3 +220,25 @@ This validates the changes through that commit. Later commits should be rechecke
 - The local migration filenames/versions do not line up one-to-one with the production migration history. For example, production records the active Google OAuth foundation as `20261203222721`, while the repository contains `202612050001_google_oauth_foundation.sql`; production also has separate push, group-trip and security migration versions not matching the repository's local filenames.
 - The live schema confirms the current OAuth tables exist, but this does not establish that every local migration file is an exact content match for the applied production migration.
 - **No migration push, repair, reset, schema change or migration-history rewrite was performed.** Do not run `supabase db push`, `migration repair`, or delete/rename other historical migrations until a content-level mapping is prepared and reviewed. This is an explicit remaining backend task.
+
+
+## Targeted CSS and JavaScript dependency cleanup
+
+- Removed the exact duplicate mobile topbar declaration from `ui-visibility.css` (the canonical rule remains in `kuro-theme.css` under the same `@media(max-width:800px)` context). Also removed a repeated file-metadata label rule from `ask-one-page-fix.css`, plus an adjacent duplicated document-preview style group from `styles.css`; canonical rules remain in place.
+- Kept the other overlapping CSS selectors because they are layered overrides, responsive rules or theme-specific rules with different contexts/declarations. Removing them without screenshot comparison could change the mobile and desktop layouts.
+- Verified all 12 root-level CSS files are referenced by `index.html`.
+- Verified all 24 root-level JavaScript files are accounted for by direct homepage script tags, explicit lazy loaders (Group Trip, Workspace Upgrades, Ask One command/reply and Workspace Upgrades core), or service-worker registration. The nested Cloudflare Worker entrypoint is a separate deployment target and was not treated as a browser script.
+- Added `tests/dependency-audit.cjs` and wired it into the quality workflow; the workflow also runs `node --check` over every root-level browser JavaScript file. It rejects orphan root JS/CSS assets, exact duplicate CSS rules repeated across separate stylesheets in the same media/layer context, and guards the file-metadata label and document-preview style rules against reintroduction. Other repeated rules within a stylesheet are retained where cascade order may be intentional.
+
+## Migration reconciliation report
+
+See `docs/SUPABASE-MIGRATION-RECONCILIATION.md` for the production ledger comparison. Three local files have normalized SQL matches in production (push delivery ledger, Group Trip settlement and Google OAuth foundation). The other six local files do not match production statements; production also contains eleven versions without same-version local files. Live evidence confirms the local Group Trip approval migration differs from production's current check constraint (`pending`, `approved` only), and the legacy `user_profiles` table is absent. No migrations were pushed, repaired, renamed or rewritten.
+
+
+## Latest follow-up validation
+
+At commit `f668a45af7b7a8724a38d059bab8268e6e1ab211`:
+- Student Brain quality checks: **passed**, including the new asset dependency/CSS duplicate audit, syntax checks across all root-level JavaScript files, and browser regression.
+- Student Brain regression smoke: **passed**.
+- Secret safety scan: **passed**.
+- The subsequent change only corrected a documentation sentence; no application code or tests changed after the validated commit.

@@ -1,0 +1,114 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const rootFiles = fs.readdirSync(root);
+const jsFiles = rootFiles.filter(file => file.endsWith('.js'));
+const cssFiles = rootFiles.filter(file => file.endsWith('.css'));
+const html = read('index.html');
+const app = read('app.js');
+const upgrades = read('workspace-upgrades.js');
+const pwa = read('pwa-init.js');
+
+const directScripts = new Set(
+  [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+    .map(match => match[1].split('?')[0].replace(/^\.\//, ''))
+);
+const dynamicScripts = new Set([
+  'group-trip.js',
+  'workspace-upgrades.js',
+  'ask-one-command-ui.js',
+  'ask-one-reply-actions.js',
+  'workspace-upgrades-core.js'
+]);
+assert.ok(app.includes("script.src='group-trip.js'"), 'Group Trip must remain lazy-loaded by the app');
+assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgrades must remain lazy-loaded');
+assert.ok(app.includes("'ask-one-command-ui.js'") && app.includes("'ask-one-reply-actions.js'"), 'Ask One command/reply modules must remain lazy-loaded');
+assert.ok(upgrades.includes('workspace-upgrades-core.js'), 'Workspace upgrades core must remain lazy-loaded');
+assert.ok(pwa.includes('navigator.serviceWorker.register("./service-worker.js"'), 'PWA bootstrap must register the service worker');
+
+// The custom domain is the canonical app origin and is the destination of
+// domain-redirect.js. Browser-facing Edge Functions must allow that exact
+// origin or authenticated AI/document requests fail at the CORS boundary.
+const canonicalOrigin = 'https://onebuddy.cv';
+assert.ok(read('domain-redirect.js').includes(canonicalOrigin), 'The canonical app domain must match the redirect target');
+for (const edgeFunction of [
+  'supabase/functions/student-brain-ai/index.ts',
+  'supabase/functions/one-document-upload/index.ts',
+  'supabase/functions/document-json/index.ts'
+]) {
+  assert.ok(read(edgeFunction).includes(canonicalOrigin), 'Canonical CORS origin is missing from ' + edgeFunction);
+}
+
+const excludedRuntimeFiles = new Set(['service-worker.js']);
+for (const file of jsFiles) {
+  if (excludedRuntimeFiles.has(file)) continue;
+  assert.ok(directScripts.has(file) || dynamicScripts.has(file), 'Root JavaScript file is not reachable from the homepage: ' + file);
+}
+for (const file of cssFiles) {
+  assert.ok(html.includes(file), 'Root stylesheet is not referenced by the homepage: ' + file);
+}
+assert.ok(jsFiles.includes('service-worker.js'), 'Service worker source must exist');
+assert.ok(cssFiles.includes('styles.css'), 'Base stylesheet must exist');
+
+function parseRules(source, context = '') {
+  source = source.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [];
+  let cursor = 0;
+  while (cursor < source.length) {
+    const open = source.indexOf('{', cursor);
+    if (open < 0) break;
+    const prelude = source.slice(cursor, open).trim();
+    let depth = 1;
+    let end = open + 1;
+    while (end < source.length && depth) {
+      if (source[end] === '{') depth++;
+      else if (source[end] === '}') depth--;
+      end++;
+    }
+    if (depth) throw new Error('Unclosed CSS block near: ' + prelude.slice(0, 80));
+    const body = source.slice(open + 1, end - 1).trim();
+    if (prelude.startsWith('@')) {
+      rules.push(...parseRules(body, context + prelude.replace(/\s+/g, ' ') + ' '));
+    } else if (prelude && body && !body.includes('{')) {
+      const selector = prelude.replace(/\s+/g, ' ');
+      const declarations = body.replace(/\s+/g, ' ').replace(/\s*;\s*/g, ';').replace(/\s*:\s*/g, ':');
+      rules.push({ context: context.trim(), selector, declarations });
+    }
+    cursor = end;
+  }
+  return rules;
+}
+
+const fileMetaLabelRule = parseRules(read('ask-one-page-fix.css')).filter(rule =>
+  rule.selector === '#modal-root .create-form-screen[data-form-type="fileMeta"] .field label' &&
+  rule.declarations === 'font-size:15px!important;line-height:1.4!important;letter-spacing:0!important'
+);
+assert.equal(fileMetaLabelRule.length, 1, 'File metadata label styling must have one canonical rule');
+
+const baseStyles = parseRules(read('styles.css'));
+const canonicalDocumentRules = [
+  ['.json-preview', 'max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:12px;font:11px/1.6 ui-monospace,monospace;color:var(--ink)'],
+  ['.document-card .actions', 'margin-top:10px'],
+  ['.document-card .actions .btn', 'flex:1']
+];
+for (const [selector, declarations] of canonicalDocumentRules) {
+  assert.equal(baseStyles.filter(rule => rule.selector === selector && rule.declarations === declarations).length, 1, 'Base document preview rule must have one canonical declaration: ' + selector);
+}
+
+const seen = new Map();
+for (const file of cssFiles) {
+  for (const rule of parseRules(read(file))) {
+    const key = [rule.context, rule.selector, rule.declarations].join('\u0000');
+    if (!seen.has(key)) seen.set(key, new Set());
+    seen.get(key).add(file);
+  }
+}
+for (const [key, files] of seen) {
+  assert.ok(files.size <= 1, 'Identical CSS rule is duplicated across stylesheets in the same media/layer context: ' + [...files].join(', ') + ' (' + key.split('\u0000')[1] + ')');
+}
+console.log('Dependency audit passed: all homepage JS/CSS assets are reachable and no exact CSS rule is duplicated across stylesheets in the same media/layer context.');
