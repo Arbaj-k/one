@@ -2,9 +2,10 @@ package app.one.android
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
-import android.text.InputType
 import android.view.Gravity
 import android.widget.*
 import kotlinx.coroutines.MainScope
@@ -15,8 +16,6 @@ class MainActivity : Activity() {
     companion object { const val EXTRA_QUICK_NOTE = "app.one.android.QUICK_NOTE" }
     private val scope = MainScope()
     private lateinit var status: TextView
-    private lateinit var email: EditText
-    private lateinit var password: EditText
     private lateinit var login: Button
     private lateinit var disconnect: Button
 
@@ -30,6 +29,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         render()
+        if (intent?.data != null) handleAuthCallback(intent.data!!)
+        else restoreExistingSession()
         if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
     }
 
@@ -44,28 +45,22 @@ class MainActivity : Activity() {
             TextView(this).apply { text = value; textSize = size; setTextColor(color) }
         root.addView(text("✦  One", 32f))
         root.addView(text("Your workspace, one tap away.", 16f).apply { setPadding(0, pad / 3, 0, pad) })
-        email = EditText(this).apply { hint = "Email"; setSingleLine(); setTextColor(themeColor(android.R.attr.textColorPrimary, -1)); setHintTextColor(themeColor(android.R.attr.textColorHint, 0xFF9EABC2.toInt())) }
-        password = EditText(this).apply { hint = "Password"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine(); setTextColor(themeColor(android.R.attr.textColorPrimary, -1)); setHintTextColor(themeColor(android.R.attr.textColorHint, 0xFF9EABC2.toInt())) }
-        login = Button(this).apply { text = "Sign in to One" }
-        status = text("Sign in with your existing One account to use home-screen widgets.", 14f, themeColor(android.R.attr.textColorSecondary, 0xFFB8C5DA.toInt()))
+        login = Button(this).apply { text = "Continue with Google" }
+        status = text("Sign in securely with the Google account you use for One.", 14f, themeColor(android.R.attr.textColorSecondary, 0xFFB8C5DA.toInt()))
         disconnect = Button(this).apply { text = "Disconnect account" }
-        root.addView(email); root.addView(password); root.addView(login)
+        root.addView(login)
         root.addView(status.apply { setPadding(0, pad / 2, 0, pad / 2) })
         root.addView(disconnect)
         setContentView(ScrollView(this).apply { addView(root) })
         updateSignedInState()
         login.setOnClickListener {
-            val mail = email.text.toString().trim()
-            val pass = password.text.toString()
-            if (mail.isBlank() || pass.isBlank()) { status.text = "Enter your One email and password."; return@setOnClickListener }
             login.isEnabled = false
-            scope.launch {
-                try {
-                    OneApi.login(this@MainActivity, mail, pass)
-                    status.text = "Connected securely to your One account."
-                    updateSignedInState()
-                } catch (e: Exception) { status.text = e.message ?: "Sign in failed. Try again." }
-                finally { login.isEnabled = true }
+            try {
+                OneApi.startGoogleSignIn(this)
+                status.text = "Opening Google sign-in…"
+            } catch (e: Exception) {
+                status.text = e.message ?: "Could not start Google sign-in."
+                login.isEnabled = true
             }
         }
         disconnect.setOnClickListener {
@@ -75,18 +70,49 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun restoreExistingSession() {
+        if (!OneApi.hasSession(this)) return
+        login.isEnabled = false
+        status.text = "Restoring your secure One session…"
+        scope.launch {
+            val valid = try { OneApi.restoreSession(this@MainActivity) } catch (_: Exception) { false }
+            if (valid) {
+                status.text = "Connected to One. Your account is ready."
+                updateSignedInState()
+            } else {
+                OneApi.clearSession(this@MainActivity)
+                status.text = "Your session expired. Continue with Google to sign in again."
+                updateSignedInState()
+            }
+            login.isEnabled = !valid
+        }
+    }
+
+    private fun handleAuthCallback(uri: Uri) {
+        login.isEnabled = false
+        scope.launch {
+            try {
+                OneApi.completeGoogleSignIn(this@MainActivity, uri)
+                status.text = "Connected securely to your One account."
+                updateSignedInState()
+            } catch (e: Exception) {
+                status.text = e.message ?: "Google sign-in could not be completed."
+                OneApi.clearPendingOAuth(this@MainActivity)
+                updateSignedInState()
+            } finally { login.isEnabled = !OneApi.hasSession(this@MainActivity) }
+        }
+    }
+
     private fun updateSignedInState() {
         val connected = OneApi.hasSession(this)
-        email.visibility = if (connected) android.view.View.GONE else android.view.View.VISIBLE
-        password.visibility = if (connected) android.view.View.GONE else android.view.View.VISIBLE
         login.visibility = if (connected) android.view.View.GONE else android.view.View.VISIBLE
         disconnect.visibility = if (connected) android.view.View.VISIBLE else android.view.View.GONE
-        if (connected) status.text = "Connected to One. Add the One Quick Note widget from your Android home-screen widget picker."
+        if (connected) status.text = "Connected to One. Add One widgets from your Android home-screen widget picker."
     }
 
     private fun openQuickNote() {
         if (!OneApi.hasSession(this)) {
-            status.text = "Sign in to One first, then add your quick note."
+            status.text = "Sign in with Google first, then add your quick note."
             return
         }
         val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(36, 12, 36, 0) }
@@ -95,7 +121,7 @@ class MainActivity : Activity() {
             hint = "Write a thought or idea…"
             minLines = 4
             gravity = Gravity.TOP
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
         }
         form.addView(title); form.addView(body)
         val dialog = AlertDialog.Builder(this).setTitle("New quick note").setView(form)
@@ -120,10 +146,12 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    override fun onNewIntent(intent: android.content.Intent?) {
+    override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        if (intent == null) return
         setIntent(intent)
-        if (intent?.getBooleanExtra(EXTRA_QUICK_NOTE, false) == true) openQuickNote()
+        intent.data?.let { handleAuthCallback(it) }
+        if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
     }
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
