@@ -414,3 +414,16 @@ assert.ok(weeklyCss.includes('@media(max-width:680px)'), 'Weekly Review should a
 assert.ok(html.includes('weekly-review.css?v=20261223-weekly1'), 'Weekly Review stylesheet should load');
 const weeklyWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(weeklyWorker.includes('"./weekly-review.css"'), 'Weekly Review styles should be cached offline');
+
+// Daily Habits: saved check-ins, streaks, weekly consistency and mobile layout.
+assert.ok(source.includes('function habitPage()'), 'Daily Habits page should exist');
+assert.ok(source.includes('function habitStreak('), 'Habit streak calculation should exist');
+assert.ok(source.includes('completedDates'), 'Habit check-ins should be stored by date');
+assert.ok(source.includes('toggle-habit-today'), 'Habit check-ins should be toggleable');
+assert.ok(source.includes('habitConsistency'), 'Weekly review should include habit consistency');
+assert.ok(source.includes('habits:habitPage'), 'Daily Habits page should be routable');
+assert.ok(source.includes("e.target.id==='habit-add-form'"), 'Habit creation form should submit');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits1'), 'Habit styles should load');
+const habitCss=fs.readFileSync('weekly-review.css','utf8');
+assert.ok(habitCss.includes('.habit-week-dots'), 'Habit weekly check-in dots should be styled');
+assert.ok(habitCss.includes('@media(max-width:600px)'), 'Habit tracker should be responsive');
