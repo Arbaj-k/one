@@ -306,13 +306,25 @@ private fun redrawTasksFromEncryptedCache(c: Context) {
     val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
         .filter { !it.optBoolean("done") }.sortedBy { it.optString("due", "9999") }.take(3)
     val pending = JSONArray(encrypted.getString("widget_pending_ops", "[]"))
-    val pendingDone = (0 until pending.length()).count { index ->
-        val op = pending.optJSONObject(index)
-        op?.optString("type") == "task_toggle" && op.optBoolean("done")
+    // The most recent queued state per task wins, including repeated offline taps.
+    val latestPendingState = linkedMapOf<String, JSONObject>()
+    for (index in 0 until pending.length()) {
+        val op = pending.optJSONObject(index) ?: continue
+        if (op.optString("type") == "task_toggle") latestPendingState[op.optString("id")] = op
     }
-    val body = (if (pendingDone > 0) "✓ $pendingDone completion(s) pending sync\n" else "") +
-        if (open.isEmpty()) "All clear. No open tasks."
-        else open.joinToString("\n") { "• " + it.optString("title", "Untitled task") }
+    val pendingCompleted = latestPendingState.values
+        .filter { it.optBoolean("done") }
+        .mapNotNull { op ->
+            (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == op.optString("id") }
+        }
+        .take(2)
+    val pendingLine = pendingCompleted.joinToString("\\n") {
+        "✓ " + it.optString("title", "Untitled task") + " · pending sync"
+    }
+    val openLine = if (open.isEmpty()) "All clear. No open tasks."
+        else open.joinToString("\\n") { "• " + it.optString("title", "Untitled task") }
+    val body = listOf(pendingLine, openLine).filter { it.isNotBlank() }.joinToString("\\n")
     val first = open.firstOrNull()?.optString("id").orEmpty()
     val manager = AppWidgetManager.getInstance(c)
     val ids = manager.getAppWidgetIds(ComponentName(c, TasksWidget::class.java))
