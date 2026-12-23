@@ -94,3 +94,60 @@
   body.home-page .today-greeting { border: 0 !important; background: transparent !important; box-shadow: none !important; }
   body.home-page .today-card { border: 0 !important; border-top: 1px solid var(--today-line) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 }
+
+
+/* Correct desktop scope: the application shell uses body.kuro, not body.home-page. */
+@media (min-width: 901px) {
+  body.kuro #page-content.content {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 30px clamp(28px, 3.2vw, 58px) 52px !important;
+  }
+  body.kuro #page-content .today-mobile-dashboard {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 auto !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) !important;
+    grid-template-areas:
+      "greeting greeting"
+      "stats stats"
+      "ask ask"
+      "quick quick"
+      "priorities reminders"
+      "money upnext"
+      "follow follow"
+      "legacy legacy" !important;
+    gap: 22px 34px !important;
+  }
+  body.kuro #page-content .today-greeting {
+    padding: 8px 0 12px !important;
+    border: 0 !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important;
+  }
+  body.kuro #page-content .today-hero-stats .stat-card {
+    min-height: 112px !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    background: var(--today-bg, #f4f4f1) !important;
+  }
+  body.kuro #page-content .today-card {
+    border: 0 !important;
+    border-top: 1px solid var(--today-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 20px 0 12px !important;
+  }
+  body.kuro #page-content .today-quick-grid button {
+    border-radius: 11px !important;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  body.kuro #page-content.content {
+    max-width: none !important; width: 100% !important; margin: 0 !important;
+  }
+  body.kuro #page-content .today-mobile-dashboard {
+    max-width: none !important; width: 100% !important;
+  }
+}
