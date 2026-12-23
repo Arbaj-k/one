@@ -70,7 +70,7 @@ Deno.serve(async(req:Request)=>{
      for(const value of days){const lead=Math.max(0,Math.min(365,Math.floor(Number(value))));if(Number.isFinite(lead))reminders.push({id:String(doc.id),type:"document",title:String(doc.name||"Document"),date:String(doc.expiresOn),leadDays:lead,url:"./?open=document&id="+encodeURIComponent(doc.id)});}
     }
     for(const item of reminders){
-     if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)||date!==addLocalDays(item.date,-item.leadDays)||hhmm<"09:00")continue;
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||date!==addLocalDays(item.date,-item.leadDays)||hhmm<"09:00")continue;
      const key=item.type+":"+item.id+":"+item.date+":"+item.leadDays;
      const {data:claim,error:claimError}=await admin.from("one_push_deliveries").insert({user_id:workspace.user_id,delivery_key:key,notification_type:item.type==="project"?"project_deadline":"document_expiry"}).select("id").maybeSingle();
      if(claimError?.code==="23505")continue;if(claimError)throw claimError;if(!claim)continue;
