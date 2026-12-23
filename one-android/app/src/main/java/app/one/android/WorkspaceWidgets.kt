@@ -80,8 +80,12 @@ private object WidgetData {
             val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
             val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data&user_id=eq." + uid, "GET", token))
             val data = if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
+            val hadPendingActions = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")).length() > 0 }.getOrDefault(false)
             replay(c, token, uid)
-            val latest = p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
+            // Use the server snapshot on ordinary refreshes; replay writes its merged result to the cache.
+            val latest = if (hadPendingActions) {
+                p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
+            } else data
             p.edit().putString("widget_last_snapshot", latest.toString()).apply()
             latest to false
         } catch (e: Exception) {
