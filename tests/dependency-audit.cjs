@@ -23,7 +23,9 @@ const dynamicScripts = new Set([
   'workspace-upgrades.js',
   'ask-one-command-ui.js',
   'ask-one-reply-actions.js',
-  'workspace-upgrades-core.js'
+  'workspace-upgrades-core.js',
+  'commands.js',
+  'one-commands.js'
 ]);
 assert.ok(app.includes("script.src='group-trip.js'"), 'Group Trip must remain lazy-loaded by the app');
 assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgrades must remain lazy-loaded');
