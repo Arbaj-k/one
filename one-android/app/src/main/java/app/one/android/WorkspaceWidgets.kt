@@ -172,7 +172,9 @@ class TasksWidget : AppWidgetProvider() {
         onUpdate(c, m, intArrayOf(id))
     }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
+            try {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
             val tasks = data?.optJSONArray("tasks") ?: JSONArray()
             val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
@@ -182,6 +184,7 @@ class TasksWidget : AppWidgetProvider() {
             val first = open.firstOrNull()?.optString("id").orEmpty()
             renderWidget(c, m, ids, "ONE · TASKS", body, "Refresh", widgetIntent(c, "refresh_tasks"),
                 if (first.isBlank()) "" else "Complete first task", if (first.isBlank()) null else widgetIntent(c, "complete_task", first))
+            } finally { pending.finish() }
         }
     }
 }
@@ -190,7 +193,9 @@ class MoneyWidget : AppWidgetProvider() {
         onUpdate(c, m, intArrayOf(id))
     }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
+            try {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
             val rows = data?.optJSONArray("expenses") ?: JSONArray()
             val month = LocalDate.now().toString().take(7)
@@ -204,6 +209,7 @@ class MoneyWidget : AppWidgetProvider() {
             val body = if (data == null) "Sign in to sync your money." else "Spent  ₹" + spent.toLong() + "\nIncome  ₹" + income.toLong()
             renderWidget(c, m, ids, "ONE · MONEY", body, "Refresh", widgetIntent(c, "refresh_money"),
                 "+ Add expense", PendingIntent.getActivity(c, 201, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "expense"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            } finally { pending.finish() }
         }
     }
 }
@@ -212,13 +218,16 @@ class NotesWidget : AppWidgetProvider() {
         onUpdate(c, m, intArrayOf(id))
     }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
+            try {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
             val rows = data?.optJSONArray("notes") ?: JSONArray()
             val latest = if (rows.length() > 0) rows.optJSONObject(rows.length() - 1) else null
             val body = if (data == null) "Sign in to sync your notes." else latest?.optString("content")?.take(130) ?: "Your latest note appears here."
             renderWidget(c, m, ids, "ONE · NOTES", body, "Refresh", widgetIntent(c, "refresh_notes"),
                 "+ New note", PendingIntent.getActivity(c, 202, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "note"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            } finally { pending.finish() }
         }
     }
 }
