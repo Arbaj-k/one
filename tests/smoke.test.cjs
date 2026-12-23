@@ -423,7 +423,7 @@ assert.ok(source.includes('toggle-habit-today'), 'Habit check-ins should be togg
 assert.ok(source.includes('habitConsistency'), 'Weekly review should include habit consistency');
 assert.ok(source.includes('habits:habitPage'), 'Daily Habits page should be routable');
 assert.ok(source.includes("e.target.id==='habit-add-form'"), 'Habit creation form should submit');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits1'), 'Habit styles should load');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits2'), 'Habit styles should load');
 const habitCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(habitCss.includes('.habit-week-dots'), 'Habit weekly check-in dots should be styled');
 assert.ok(habitCss.includes('@media(max-width:600px)'), 'Habit tracker should be responsive');
