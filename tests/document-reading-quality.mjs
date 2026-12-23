@@ -114,4 +114,4 @@ assert.ok(app.includes('recentChatContext=(Array.isArray(data.messages)?data.mes
 assert.ok(app.includes('.slice(-12)'),'recent chat context must be bounded to the latest 12 messages');
 assert.ok(app.includes("String(message.content).slice(0,1400)"),'each recent chat message must be size-limited');
 assert.ok(app.includes('workspace:{...selectedWorkspace,recentChatContext,'),'recent chat context must reach the AI endpoint');
-console.log('Document reading quality: all 36 checks passed (synthetic fixtures; no live Gemini calls).');
+console.log('Document reading quality: all 38 checks passed (synthetic fixtures; no live Gemini calls).');
