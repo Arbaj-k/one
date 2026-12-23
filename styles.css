@@ -2428,3 +2428,11 @@ html body .chat-shell form#chat-form.chat-form button.chat-send[type="submit"]:d
 .project-milestone-add{display:flex;gap:8px;margin-top:12px}
 .project-milestone-add input{min-width:0;flex:1;padding:9px 11px;border:1px solid var(--border-color,var(--border,rgba(128,128,128,.25)));border-radius:10px;background:var(--surface,var(--card-bg,transparent));color:var(--text-primary,inherit)}
 .project-milestone-add .btn{flex:0 0 auto}
+
+/* Unified planner event markers */
+.project-marker,.document-marker{display:inline-block;width:6px;height:6px;border-radius:50%;vertical-align:middle;margin:0 2px}
+.project-marker{background:var(--purple,#8b5cf6)}
+.document-marker{background:var(--orange,#d97706)}
+.project-record-icon{color:var(--purple,#8b5cf6)}
+.document-record-icon{color:var(--orange,#d97706)}
+.planner-calendar-legend{flex-wrap:wrap;row-gap:8px}
