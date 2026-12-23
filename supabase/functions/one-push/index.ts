@@ -55,6 +55,33 @@ Deno.serve(async(req:Request)=>{
     const note=(workspace.workspace_data?.notes||[]).find((n:any)=>n.id===task.relatedNoteId),doc=(workspace.workspace_data?.documents||[]).find((d:any)=>d.id===task.relatedDocumentId),linked=note?" · Note: "+(note.title||"Saved note"):doc?" · Document: "+(doc.name||"Saved document"):"";
     const result=await sendToUser(workspace.user_id,{title:"One · Task reminder",body:task.title+" · Due "+occurrence+" at "+dueTime+linked,tag:key,url:"./?open=task&id="+encodeURIComponent(task.id)});sent+=result.sent;if(result.sent){await admin.from("one_push_deliveries").update({sent_at:new Date().toISOString(),last_error:null}).eq("id",claim.id);}else{await admin.from("one_push_deliveries").delete().eq("id",claim.id);}
    }}
+   // Project deadlines and document expiries use per-record lead-day settings and an idempotency ledger.
+   for(const workspace of workspaces||[]){
+    const wd=workspace.workspace_data||{},projects=Array.isArray(wd.projects)?wd.projects:[],documents=Array.isArray(wd.documents)?wd.documents:[];
+    const reminders:{id:string;type:"project"|"document";title:string;date:string;leadDays:number;url:string}[]=[];
+    for(const project of projects){
+     if(!project?.id||!project.targetDate||String(project.status||"").toLowerCase()==="completed")continue;
+     const days=Array.isArray(project.deadlineReminderDays)?project.deadlineReminderDays:[7,1,0];
+     for(const value of days){const lead=Math.max(0,Math.min(365,Math.floor(Number(value))));if(Number.isFinite(lead))reminders.push({id:String(project.id),type:"project",title:String(project.name||"Project"),date:String(project.targetDate),leadDays:lead,url:"./?open=project&id="+encodeURIComponent(project.id)});}
+    }
+    for(const doc of documents){
+     if(!doc?.id||!doc.expiresOn)continue;
+     const days=Array.isArray(doc.expiryReminderDays)?doc.expiryReminderDays:[30,7,1,0];
+     for(const value of days){const lead=Math.max(0,Math.min(365,Math.floor(Number(value))));if(Number.isFinite(lead))reminders.push({id:String(doc.id),type:"document",title:String(doc.name||"Document"),date:String(doc.expiresOn),leadDays:lead,url:"./?open=document&id="+encodeURIComponent(doc.id)});}
+    }
+    for(const item of reminders){
+     if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)||date!==addLocalDays(item.date,-item.leadDays)||hhmm<"09:00")continue;
+     const key=item.type+":"+item.id+":"+item.date+":"+item.leadDays;
+     const {data:claim,error:claimError}=await admin.from("one_push_deliveries").insert({user_id:workspace.user_id,delivery_key:key,notification_type:item.type==="project"?"project_deadline":"document_expiry"}).select("id").maybeSingle();
+     if(claimError?.code==="23505")continue;if(claimError)throw claimError;if(!claim)continue;
+     const title=item.type==="project"?"One · Project deadline":"One · Document expiry";
+     const body=item.title+" · "+(item.type==="project"?"Target date: ":"Expires: ")+item.date+(item.leadDays?" · "+item.leadDays+" day(s) notice":" · Due today");
+     const result=await sendToUser(workspace.user_id,{title,body,tag:key,url:item.url});
+     sent+=result.sent;
+     if(result.sent)await admin.from("one_push_deliveries").update({sent_at:new Date().toISOString(),last_error:null}).eq("id",claim.id);
+     else await admin.from("one_push_deliveries").delete().eq("id",claim.id);
+    }
+   }
    // One daily 09:00 Asia/Kolkata summary across every pending reminder type.
    if(hhmm>="09:00"){
     for(const workspace of workspaces||[]){
@@ -62,6 +89,7 @@ Deno.serve(async(req:Request)=>{
      const summaryItems:string[]=[];
      for(const task of tasks){if(task.done||!task.id||!task.title)continue;const category=String(task.category||"").toLowerCase();if(task.due||["assignment","reminder","briefing"].includes(category))summaryItems.push(String(task.title).trim()+(task.due?" ("+task.due+")":""));}
      for(const doc of documents){if(!doc.expiresOn||!doc.name)continue;if(doc.expiresOn<=addLocalDays(date,7))summaryItems.push("Document expiry: "+String(doc.name).trim()+" ("+doc.expiresOn+")");}
+     for(const project of (Array.isArray(wd.projects)?wd.projects:[])){if(!project.targetDate||!project.name||String(project.status||"").toLowerCase()==="completed")continue;if(project.targetDate<=addLocalDays(date,7))summaryItems.push("Project deadline: "+String(project.name).trim()+" ("+project.targetDate+")");}
      const loans=expenses.filter((entry:any)=>["lent","borrowed"].includes(entry.kind)&&entry.dueDate&&entry.dueDate<=addLocalDays(date,7));
      for(const loan of loans){const same=expenses.filter((entry:any)=>entry.person===loan.person&&((loan.kind==="lent"&&["lent","lent_repayment"].includes(entry.kind))||(loan.kind==="borrowed"&&["borrowed","borrowed_repayment"].includes(entry.kind))));const original=same.filter((entry:any)=>entry.kind===loan.kind).reduce((sum:number,entry:any)=>sum+Number(entry.amount||0),0);const repaid=same.filter((entry:any)=>entry.kind===(loan.kind==="lent"?"lent_repayment":"borrowed_repayment")).reduce((sum:number,entry:any)=>sum+Number(entry.amount||0),0);if(original-repaid>0)summaryItems.push((loan.kind==="lent"?"Collect from ":"Repay ")+String(loan.person||"contact")+" · ₹"+(original-repaid).toLocaleString("en-IN")+" ("+loan.dueDate+")");}
      if(!summaryItems.length)continue;
