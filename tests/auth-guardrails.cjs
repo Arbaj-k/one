@@ -19,7 +19,7 @@ assert.ok(auth.includes("signInWithOAuth({provider:'google',options:{redirectTo:
 assert.ok(!auth.includes('signInWithPassword'), 'Email/password login must not be exposed in Google-only mode');
 assert.ok(!auth.includes('signUp('), 'Email/password signup must not be exposed in Google-only mode');
 assert.ok(!auth.includes('one-auth-form'), 'Google-only auth UI must not render an email/password form');
-assert.ok(auth.includes("await getClient().auth.signOut()")), 'Logout must await Supabase sign-out');
+assert.ok(auth.includes("await getClient().auth.signOut()"), 'Logout must await Supabase sign-out');
 assert.ok(auth.includes("if(!synced){status('Cloud sync is not confirmed."), 
   'Logout must preserve local data when cloud sync is not confirmed');
 
