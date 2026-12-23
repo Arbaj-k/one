@@ -10,8 +10,7 @@ const keywordStart=app.indexOf('function askOneNormalize(query){');
 const keywordEnd=app.indexOf('function resolveAskDocumentId',keywordStart);
 assert.ok(keywordStart>=0&&keywordEnd>keywordStart,'document keyword matcher must exist');
 const sandbox={console,Date,Intl};
-vm.runInNewContext(app.slice(extractionStart,extractionEnd)+'\n'+app.slice(keywordStart,keywordEnd)+'
-this.__test={splitDocumentIntoChunks,extractStructuredTables,aiBuildDocumentEvidence,aiDocumentExtractedText,askOneDocumentKeywordMatch};',sandbox);
+vm.runInNewContext(app.slice(extractionStart,extractionEnd)+'\n'+app.slice(keywordStart,keywordEnd)+'\nthis.__test={splitDocumentIntoChunks,extractStructuredTables,aiBuildDocumentEvidence,aiDocumentExtractedText,askOneDocumentKeywordMatch};',sandbox);
 const api=sandbox.__test;
 
 // Keyword matching: exact terms, Hinglish stop words, Hindi script and one-character OCR errors.
