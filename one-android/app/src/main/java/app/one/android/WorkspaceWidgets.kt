@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -484,15 +485,23 @@ class WidgetEntryActivity : android.app.Activity() {
     override fun onCreate(saved: android.os.Bundle?) {
         super.onCreate(saved)
         val kind = intent.getStringExtra("kind") ?: "note"
-        val root = android.widget.LinearLayout(this).apply { orientation = 1; setPadding(32, 24, 32, 24); setBackgroundColor(0xFF101B2D.toInt()) }
-        val heading = android.widget.TextView(this).apply { text = if (kind == "note") "New One note" else "Quick expense"; textSize = 22f; setTextColor(-1) }
-        val first = android.widget.EditText(this).apply { hint = if (kind == "note") "Title (optional)" else "Description"; setTextColor(-1) }
+        fun themeColor(attribute: Int, fallback: Int): Int {
+            val value = TypedValue()
+            return if (theme.resolveAttribute(attribute, value, true)) {
+                if (value.resourceId != 0) getColor(value.resourceId) else value.data
+            } else fallback
+        }
+        val foreground = themeColor(android.R.attr.textColorPrimary, -1)
+        val hintColor = themeColor(android.R.attr.textColorHint, 0xFF9EABC2.toInt())
+        val root = android.widget.LinearLayout(this).apply { orientation = 1; setPadding(32, 24, 32, 24); setBackgroundColor(themeColor(android.R.attr.colorBackground, 0xFF101B2D.toInt())) }
+        val heading = android.widget.TextView(this).apply { text = if (kind == "note") "New One note" else "Quick expense"; textSize = 22f; setTextColor(foreground) }
+        val first = android.widget.EditText(this).apply { hint = if (kind == "note") "Title (optional)" else "Description"; setTextColor(foreground); setHintTextColor(hintColor) }
         val second = android.widget.EditText(this).apply {
-            hint = if (kind == "note") "Write your note…" else "Amount in ₹"; setTextColor(-1)
+            hint = if (kind == "note") "Write your note…" else "Amount in ₹"; setTextColor(foreground); setHintTextColor(hintColor)
             if (kind == "note") { minLines = 4; gravity = android.view.Gravity.TOP }
             else inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
-        val status = android.widget.TextView(this).apply { setTextColor(0xFFFFB4AB.toInt()) }
+        val status = android.widget.TextView(this).apply { setTextColor(themeColor(android.R.attr.colorError, 0xFFFFB4AB.toInt())) }
         val save = android.widget.Button(this).apply { text = "Save to One" }
         root.addView(heading); root.addView(first); root.addView(second); root.addView(status); root.addView(save); setContentView(root)
         save.setOnClickListener {
