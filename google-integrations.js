@@ -39,6 +39,55 @@
       toast(error?.message || 'Could not disconnect Google.');
     }
   }
+  function plusDays(date, amount) {
+    const [y,m,d] = date.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + amount)).toISOString().slice(0,10);
+  }
+  function calendarEvents() {
+    const data = window.data;
+    if (!data) throw new Error('One workspace is not ready. Refresh and try again.');
+    const events = [];
+    const allDay = (sourceId, sourceType, summary, date, description, updatedAt) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return;
+      events.push({ sourceId, sourceType, summary, description, start:{date}, end:{date:plusDays(date,1)}, updatedAt:new Date(updatedAt || Date.now()).toISOString() });
+    };
+    for (const task of data.tasks || []) {
+      if (!task?.id || task.done || task.paused || !task.due) continue;
+      const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(task.reminderTime || '') ? task.reminderTime : '09:00';
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+      const start = task.due + 'T' + time + ':00';
+      const endDate = new Date(Date.parse(start + '+00:00') + 30*60*1000);
+      const end = endDate.toISOString().replace('Z','');
+      events.push({ sourceId:'task:'+task.id, sourceType:'task', summary:'One · '+String(task.title || 'Task').slice(0,450), description:'Task deadline from One. Priority: '+String(task.priority || 'Normal')+'.', start:{dateTime:start,timeZone:zone}, end:{dateTime:end,timeZone:'UTC'}, updatedAt:new Date(task.updated || task.created || Date.now()).toISOString() });
+    }
+    for (const project of data.projects || []) {
+      if (!project?.id || String(project.status || '').toLowerCase() === 'completed' || !project.targetDate) continue;
+      allDay('project:'+project.id,'project','One · Project deadline: '+String(project.name || 'Project').slice(0,420),project.targetDate,String(project.description || 'Project target date from One.').slice(0,4000),project.updated || project.created);
+    }
+    for (const doc of data.documents || []) {
+      if (!doc?.id || !doc.expiresOn) continue;
+      allDay('document:'+doc.id,'document','One · Document expiry: '+String(doc.name || 'Document').slice(0,420),doc.expiresOn,'Document expiry / renewal reminder from One.',doc.updated || doc.created);
+    }
+    return events.slice(0,500);
+  }
+  async function syncCalendar() {
+    if (loading) return;
+    loading = true;
+    const root = document.querySelector('#page-content');
+    const button = root?.querySelector('[data-integration-info="calendar"]');
+    if (button) { button.disabled = true; button.textContent = 'Syncing…'; }
+    try {
+      const events = calendarEvents();
+      const result = await invoke('google-integrations', { action:'calendar-sync', events });
+      toast('Google Calendar synced · '+result.created+' created · '+result.updated+' updated.');
+      if (button) button.dataset.lastSynced = new Date().toISOString();
+    } catch (error) {
+      toast(error?.message || 'Google Calendar sync failed.');
+    } finally {
+      loading = false;
+      await refreshStatus();
+    }
+  }
   async function refreshStatus() {
     const root = document.querySelector('#page-content');
     if (!root || !root.querySelector('.integrations-page')) return;
@@ -54,12 +103,12 @@
         if (status) status.textContent = connection ? 'Connected · ' + connection.account_email : 'Not connected';
         if (button) {
           button.disabled = false;
-          button.textContent = connection ? 'Disconnect' : 'Connect Google';
-          button.dataset.googleAction = connection ? 'disconnect' : 'connect';
+          button.textContent = connection ? (provider === 'calendar' ? 'Sync now' : 'Disconnect') : 'Connect Google';
+          button.dataset.googleAction = connection ? (provider === 'calendar' ? 'sync' : 'disconnect') : 'connect';
+          button.title = connection && provider === 'calendar' ? 'Sync tasks, project deadlines and document expiry dates to Google Calendar' : '';
         }
       }
     } catch (error) {
-      // Keep the UI honest: status is unknown when the signed-in status request fails.
       for (const provider of providers) {
         const card = root.querySelector('[data-integration-info="' + provider + '"]')?.closest('.integration-card');
         const status = card?.querySelector('.integration-status');
@@ -82,14 +131,13 @@
     event.preventDefault();
     event.stopImmediatePropagation();
     const provider = button.dataset.integrationInfo;
-    if (button.dataset.googleAction === 'disconnect') disconnect(provider);
+    const action = button.dataset.googleAction;
+    if (action === 'disconnect') disconnect(provider);
+    else if (action === 'sync' && provider === 'calendar') syncCalendar();
     else connect(provider);
   }, true);
   document.addEventListener('one:auth-changed', refreshStatus);
-  const observer = new MutationObserver(() => {
-    patchPage();
-    refreshStatus();
-  });
+  const observer = new MutationObserver(() => { patchPage(); refreshStatus(); });
   const startObserver = () => {
     const root = document.querySelector('#page-content');
     if (root) observer.observe(root, { childList: true });
@@ -106,5 +154,5 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver, { once: true });
   else startObserver();
-  window.OneGoogleIntegrations = { refreshStatus };
+  window.OneGoogleIntegrations = { refreshStatus, syncCalendar };
 })();
