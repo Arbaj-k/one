@@ -26,15 +26,28 @@ The encryption key protects Google refresh tokens at rest using AES-256-GCM. Bac
 
 ## Deploy order
 
-1. Review and apply `supabase/migrations/202612050001_google_oauth_foundation.sql`.
-2. Deploy `google-oauth-start` with JWT verification **ON**.
-3. Deploy `google-oauth-callback` with JWT verification **OFF** (Google's redirect is not a Supabase user JWT; the callback validates one-time, expiring state).
-4. Deploy `google-integrations` with JWT verification **ON**.
-5. Confirm all three function secrets are present before enabling the UI.
-6. Test with a non-production/test Google account: connect each provider, confirm the status belongs only to the signed-in One account, disconnect, and confirm status clears.
+1. Review and apply `supabase/migrations/202612050001_google_oauth_foundation.sql` (already present in production migration history for this project).
+2. Apply `supabase/migrations/202612230001_google_calendar_event_map.sql` to create the private One-to-Google event mapping table.
+3. Deploy `google-oauth-start` with JWT verification **ON**.
+4. Deploy `google-oauth-callback` with JWT verification **OFF** (Google's redirect is not a Supabase user JWT; the callback validates one-time, expiring state).
+5. Deploy `google-integrations` with JWT verification **ON**.
+6. Confirm all three function secrets are present before enabling the UI.
+7. Test with a non-production/test Google account: connect Google Calendar, sync a task/project/document date, edit the source record and sync again to confirm the same Calendar event is updated, then disconnect.
 
 The callback URL is fixed in the function source. Do not enable the UI before the migration and all three functions are deployed.
 
-## Current scope
+## Google Calendar sync
 
-This phase implements OAuth authorization, encrypted refresh-token storage, connection status and disconnect. It does **not** yet sync Calendar events, read Gmail messages, or import/export Drive files. Those API workflows should be added separately with explicit user-triggered actions and least-privilege handling.
+The Integrations page now offers **Sync now** after Google Calendar is connected. Sync is one-way from One to the connected account's primary Google Calendar:
+- Open tasks with due dates become timed events using the task reminder time and the device time zone.
+- Active project target dates become all-day events.
+- Document expiry dates become all-day events.
+- Repeated syncs update the previously created One event rather than creating a new copy. Events unrelated to One are not modified.
+
+The event map is stored in `google_calendar_event_map`, with RLS enabled and forced; only the service role can access it. Refresh tokens remain encrypted with AES-256-GCM and are decrypted only inside the Edge Function. Calendar sync requires the existing Calendar OAuth scope. If the account was connected without that scope, disconnect and reconnect Calendar.
+
+## Reminder delivery
+
+The existing `one-push` dispatcher runs every minute. It now sends individually deduplicated project deadline and document expiry notifications. Project reminders default to 7, 1 and 0 days before the target date; each project can select a lead time. Document reminders use the saved expiry reminder lead-time selection. The user must enable device notifications in One on each device; no active push subscriptions means no device can receive push notifications yet.
+
+Gmail and Drive still have OAuth connection/disconnect only; their message and file workflows are not implemented.
