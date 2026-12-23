@@ -48,7 +48,7 @@ const uiSystemCss = fs.readFileSync('ui-ux-system.css', 'utf8');
 const serviceWorkerSource = fs.readFileSync('service-worker.js', 'utf8');
 assert.ok(html.includes('ui-ux-system.css'), 'Unified day/night UI system must load in the app shell');
 assert.ok(serviceWorkerSource.includes('"./ui-ux-system.css"'), 'Unified day/night UI system must be available offline');
-assert.match(serviceWorkerSource, /one-shell-v\\d+/, 'PWA shell cache must be versioned for the new UI asset');
+assert.match(serviceWorkerSource, /one-shell-v\d+/, 'PWA shell cache must be versioned for the new UI asset');
 assert.match(uiSystemCss, /html\[data-kuro="dark"\] body\.kuro/, 'Dark theme tokens must be explicitly defined');
 assert.match(uiSystemCss, /--ui-text:#f1f4f8/, 'Dark theme must provide high-contrast primary text');
 assert.match(uiSystemCss, /--ui-text-secondary:#c4ceda/, 'Dark theme must provide readable secondary text');
