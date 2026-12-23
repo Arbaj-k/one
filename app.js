@@ -823,6 +823,44 @@ function habitStreak(habit,from=today()){
  }
  return count;
 }
+function habitBestStreak(habit,through=today()){
+ const dates=habitDateKeys(habit),freezes=habitFreezeDates(habit),all=dates.concat(freezes.map(item=>item.date)).sort();
+ const start=all[0]||through;let best=0,current=0;
+ for(let date=start;date<=through;date=addDaysToDate(date,1)){
+  if(!habitScheduledOn(habit,date))continue;
+  if(dates.includes(date)||habitIsFrozen(habit,date)){current++;best=Math.max(best,current)}
+  else current=0;
+ }
+ return best;
+}
+function habitAnalyticsMarkup(habits){
+ if(!habits.length)return '';
+ const now=today(),month=now.slice(0,7),monthStart=month+'-01';
+ const end=new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate();
+ let scheduled=0,completed=0,recovered=0,missed=0,best=0,active=0;
+ const weekdayMisses=[0,0,0,0,0,0,0],ranked=[];
+ habits.forEach(h=>{
+  const dates=new Set(habitDateKeys(h)),freezes=new Set(habitFreezeDates(h).map(item=>item.date));
+  let hScheduled=0,hDone=0,hRecovered=0,hMissed=0;
+  for(let day=1;day<=Math.min(end,Number(now.slice(8,10)));day++){
+   const date=month+'-'+String(day).padStart(2,'0');
+   if(!habitScheduledOn(h,date))continue;
+   hScheduled++;
+   if(dates.has(date))hDone++;
+   else if(freezes.has(date))hRecovered++;
+   else if(date<now){hMissed++;weekdayMisses[new Date(date+'T12:00:00').getDay()]++}
+  }
+  scheduled+=hScheduled;completed+=hDone;recovered+=hRecovered;missed+=hMissed;
+  const b=habitBestStreak(h,now),a=habitStreak(h,now);best=Math.max(best,b);active=Math.max(active,a);
+  ranked.push({name:h.title||h.name||'Habit',rate:hScheduled?Math.round(hDone/hScheduled*100):0,done:hDone,scheduled:hScheduled});
+ });
+ ranked.sort((a,b)=>b.rate-a.rate||b.done-a.done);
+ const consistency=scheduled?Math.round(completed/scheduled*100):0;
+ const peak=weekdayMisses.indexOf(Math.max(...weekdayMisses));
+ const weekdayLabels=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const top=ranked[0];
+ return '<section class="habit-analytics-panel"><header><div><p class="eyebrow">YOUR HABIT INSIGHTS</p><h2>Progress at a glance</h2><small>'+new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</small></div><span class="habit-analytics-period">This month</span></header><div class="habit-analytics-stats"><article><b>'+consistency+'%</b><small>Consistency</small></article><article><b>'+completed+'</b><small>Check-ins</small></article><article><b>'+best+'</b><small>Best streak</small></article><article><b>'+active+'</b><small>Active streak</small></article></div><div class="habit-analytics-progress"><div><b>Scheduled days</b><span>'+completed+' completed · '+recovered+' recovered · '+missed+' missed</span></div><div class="habit-analytics-track"><i style="width:'+(scheduled?completed/scheduled*100:0)+'%"></i><i class="recovered" style="width:'+(scheduled?recovered/scheduled*100:0)+'%"></i></div></div><div class="habit-analytics-insight"><b>'+(missed?weekdayLabels[peak]+' is your most-missed day':'Great consistency so far')+'</b><span>'+(missed?weekdayMisses[peak]+' missed check-in'+(weekdayMisses[peak]===1?'':'s')+' fell on '+weekdayLabels[peak]+'.':'No missed scheduled days this month yet.')+'</span></div>'+(top?'<div class="habit-analytics-top"><span>Most consistent habit</span><b>'+esc(top.name)+'</b><small>'+top.rate+'% · '+top.done+'/'+top.scheduled+' check-ins</small></div>':'')+'<p class="habit-analytics-note">Freeze days protect a streak but are not included as completed check-ins in the consistency percentage.</p></section>';
+}
 function habitCalendarMarkup(habit){
  if(!habit)return '';
  const month=window.habitCalendarMonth||today().slice(0,7),match=/^(\d{4})-(\d{2})$/.exec(month);
@@ -849,7 +887,7 @@ function habitPage(){
   const dates=habitDateKeys(h),streak=habitStreak(h,todayKey),weekCount=dates.filter(d=>d>=weekStart&&d<=todayKey).length,done=dates.includes(todayKey),freezeCount=habitFreezeDates(h).length;
   return '<article class="habit-card '+(done?'is-done':'')+'"><div class="habit-card-main"><button type="button" class="habit-check '+(done?'is-checked':'')+'" data-action="toggle-habit-today" data-id="'+esc(h.id)+'" aria-label="'+(done?'Mark habit incomplete':'Mark habit complete today')+'" aria-pressed="'+done+'">'+(done?'✓':'')+'</button><div class="habit-card-copy"><b>'+esc(h.title||h.name||'Untitled habit')+'</b><small>'+streak+' day streak · '+weekCount+'/7 this week · '+(h.schedule||'daily')+(h.remindersEnabled?' · reminder '+(h.reminderTime||'08:00'):' · reminders off')+' · '+freezeCount+' freezes used</small></div></div><div class="habit-card-side"><div class="habit-week-dots">'+Array.from({length:7},(_,i)=>{const d=addDaysToDate(weekStart,i);return '<span class="'+(dates.includes(d)?'is-complete':habitIsFrozen(h,d)?'is-frozen':'')+'" title="'+dateFmt(d)+'">'+['S','M','T','W','T','F','S'][new Date(d+'T12:00:00').getDay()]+'</span>'}).join('')+'</div><button type="button" class="habit-calendar-open" data-action="select-habit-calendar" data-id="'+esc(h.id)+'" aria-pressed="'+(h.id===window.habitCalendarHabitId)+'">Calendar</button><button type="button" class="habit-delete" data-action="delete-habit" data-id="'+esc(h.id)+'" aria-label="Delete habit" title="Delete habit">×</button></div></article>';
  }).join('');
- return '<section class="habit-page"><header class="habit-heading"><div><p class="eyebrow">SMALL STEPS, EVERY DAY</p><h1>Daily habits</h1><p>Build consistency with a simple daily check-in.</p></div><span>'+doneToday+' / '+total+' today</span></header><section class="habit-progress-card"><div><b>'+doneToday+' of '+total+' habits done</b><small>'+(total?Math.round(doneToday/total*100):0)+'% daily consistency</small></div><div class="habit-progress-track"><span style="width:'+(total?Math.round(doneToday/total*100):0)+'%"></span></div></section><form class="habit-add-form" id="habit-add-form"><label for="habit-new-title">Add a daily habit</label><div><input id="habit-new-title" name="title" maxlength="80" placeholder="e.g. Reading, workout, revision" required><button type="submit">＋ Add habit</button></div><div class="habit-schedule-fields"><label>Schedule<select name="schedule"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label><label>Reminder time<input name="reminderTime" type="time" value="08:00"></label></div><label class="habit-reminder-toggle"><input type="checkbox" name="remindersEnabled" checked> Remind me at this time</label></form><div class="habit-list">'+(rows||'<div class="habit-empty"><b>Start with one small habit</b><p>Add something you want to do regularly. Your streak starts when you check it off.</p></div>')+'</div>'+(selectedHabit?habitCalendarMarkup(selectedHabit):'')+'<footer class="habit-footer"><span>Check-ins are saved in this workspace and included in your backup.</span><button type="button" data-page="weekly">View weekly review →</button></footer></section>';
+ return '<section class="habit-page"><header class="habit-heading"><div><p class="eyebrow">SMALL STEPS, EVERY DAY</p><h1>Daily habits</h1><p>Build consistency with a simple daily check-in.</p></div><span>'+doneToday+' / '+total+' today</span></header><section class="habit-progress-card"><div><b>'+doneToday+' of '+total+' habits done</b><small>'+(total?Math.round(doneToday/total*100):0)+'% daily consistency</small></div><div class="habit-progress-track"><span style="width:'+(total?Math.round(doneToday/total*100):0)+'%"></span></div></section>'+habitAnalyticsMarkup(data.habits)+'<form class="habit-add-form" id="habit-add-form"><label for="habit-new-title">Add a daily habit</label><div><input id="habit-new-title" name="title" maxlength="80" placeholder="e.g. Reading, workout, revision" required><button type="submit">＋ Add habit</button></div><div class="habit-schedule-fields"><label>Schedule<select name="schedule"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label><label>Reminder time<input name="reminderTime" type="time" value="08:00"></label></div><label class="habit-reminder-toggle"><input type="checkbox" name="remindersEnabled" checked> Remind me at this time</label></form><div class="habit-list">'+(rows||'<div class="habit-empty"><b>Start with one small habit</b><p>Add something you want to do regularly. Your streak starts when you check it off.</p></div>')+'</div>'+(selectedHabit?habitCalendarMarkup(selectedHabit):'')+'<footer class="habit-footer"><span>Check-ins are saved in this workspace and included in your backup.</span><button type="button" data-page="weekly">View weekly review →</button></footer></section>';
 }
 function weeklyReviewPage(){
  const week=smartWeekSummary(),habitRows=(data.habits||[]).map(h=>({habit:h,dates:habitDateKeys(h),scheduled:Array.from({length:7},(_,i)=>addDaysToDate(week.start,i)).filter(d=>habitScheduledOn(h,d))})),habitCheckins=habitRows.reduce((sum,row)=>sum+row.dates.filter(d=>d>=week.start&&d<=week.end&&habitScheduledOn(row.habit,d)).length,0),habitOpportunities=habitRows.reduce((sum,row)=>sum+row.scheduled.length,0),habitRecovered=habitRows.reduce((sum,row)=>sum+habitFreezeDates(row.habit).filter(item=>item.date>=week.start&&item.date<=week.end&&habitScheduledOn(row.habit,item.date)).length,0),habitMissed=Math.max(0,habitOpportunities-habitCheckins-habitRecovered),habitConsistency=habitOpportunities?Math.round(habitCheckins/habitOpportunities*100):0,completed=(data.tasks||[]).filter(t=>t.done&&Number(t.completedAt||0)>=new Date(week.start+'T00:00:00').getTime()&&Number(t.completedAt||0)<new Date(addDaysToDate(week.end,1)+'T00:00:00').getTime()).sort((a,b)=>(b.completedAt||0)-(a.completedAt||0));
