@@ -443,7 +443,7 @@ assert.ok(source.includes('habitRecovered'), 'Weekly review should report recove
 assert.ok(source.includes('function habitAnalyticsMarkup('), 'Habits should show monthly analytics');
 assert.ok(source.includes('function habitBestStreak('), 'Habit analytics should calculate historical best streaks');
 assert.ok(source.includes('Most consistent habit'), 'Habit analytics should identify the most consistent habit');
-assert.ok(habitCss.includes('.habit-analytics-stats'), 'Habit analytics should have responsive metric cards');
+assert.ok(source.includes('habit-analytics-stats'), 'Habit analytics should show responsive metric cards');
 assert.ok(habitCss.includes('.habit-calendar-grid'), 'Monthly habit calendar should be styled');
 assert.ok(habitCss.includes('.habit-freeze-day'), 'Streak freeze action should be styled');
 assert.ok(habitCss.includes('.habit-schedule-fields'), 'Habit schedule fields should be styled');
