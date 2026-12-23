@@ -166,6 +166,9 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
     }
 }
 class TasksWidget : AppWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        onUpdate(c, m, intArrayOf(id))
+    }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
         CoroutineScope(Dispatchers.IO).launch {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
@@ -181,6 +184,9 @@ class TasksWidget : AppWidgetProvider() {
     }
 }
 class MoneyWidget : AppWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        onUpdate(c, m, intArrayOf(id))
+    }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
         CoroutineScope(Dispatchers.IO).launch {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
@@ -200,6 +206,9 @@ class MoneyWidget : AppWidgetProvider() {
     }
 }
 class NotesWidget : AppWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        onUpdate(c, m, intArrayOf(id))
+    }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
         CoroutineScope(Dispatchers.IO).launch {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
@@ -212,6 +221,9 @@ class NotesWidget : AppWidgetProvider() {
     }
 }
 class FocusWidget : AppWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        onUpdate(c, m, intArrayOf(id))
+    }
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
         val end = c.getSharedPreferences("one_focus_widget", 0).getLong("end", 0L)
         val left = ((end - System.currentTimeMillis()).coerceAtLeast(0) / 1000)
