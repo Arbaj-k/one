@@ -95,6 +95,8 @@ assert.ok(aiEndpoint.includes('/v1/retrieve'),'Ask One must call the private Lla
 assert.ok(aiEndpoint.includes('llamaindex-hybrid'),'Ask One must identify hybrid retrieval evidence');
 assert.ok(aiEndpoint.includes('allowedSources.includes(String(item.source || ""))'),'retrieved source labels must be allow-listed');
 assert.ok(aiEndpoint.indexOf('const allowedSources = Array.isArray(body?.allowedSources)') < aiEndpoint.indexOf('// LlamaIndex hybrid retrieval'),'source allow-list must be initialized before hybrid retrieval');
+const extractor=readFileSync(new URL('../services/pdf-extractor/main.py',import.meta.url),'utf8');
+assert.ok(extractor.indexOf('table_warnings: list[str] = []') < extractor.indexOf('for index, page in enumerate(document):'),'PDF render warnings must be initialized before page processing');
 const retrieval=readFileSync(new URL('../services/pdf-extractor/retrieval.py',import.meta.url),'utf8');
 assert.ok(retrieval.includes('VectorStoreIndex'),'semantic vector retrieval must be enabled');
 assert.ok(retrieval.includes('BM25Retriever'),'keyword retrieval must be enabled');
