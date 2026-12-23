@@ -85,7 +85,7 @@ for (const required of [
 
 for (const required of [
   "p.targetDate===date",
-  "doc.expiresOn===date",
+  "d.expiresOn===date",
   "data-action=\"open-vault-result\"",
   "Project deadlines",
   "Document expiries",
