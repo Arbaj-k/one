@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -198,9 +199,24 @@ class FocusWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
         val end = c.getSharedPreferences("one_focus_widget", 0).getLong("end", 0L)
         val left = ((end - System.currentTimeMillis()).coerceAtLeast(0) / 1000)
-        val body = if (left > 0) "Focus running · %02d:%02d".format(left / 60, left % 60) else "Ready for a 25-minute focus session."
+        val body = if (left > 0) "Focus session in progress." else "Ready for a 25-minute focus session."
         renderWidget(c, m, ids, "ONE · FOCUS", body, if (left > 0) "Stop" else "Start 25 min",
             widgetIntent(c, "toggle_focus"), "Reset", widgetIntent(c, "reset_focus"))
+        ids.forEach { id ->
+            val views = RemoteViews(c.packageName, R.layout.widget_workspace)
+            views.setTextViewText(R.id.widget_title, "ONE · FOCUS")
+            views.setViewVisibility(R.id.widget_body, if (left > 0) android.view.View.GONE else android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.widget_chronometer, if (left > 0) android.view.View.VISIBLE else android.view.View.GONE)
+            if (left > 0) {
+                views.setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime() + left * 1000, "%s", true)
+                views.setChronometerCountDown(R.id.widget_chronometer, true)
+            }
+            views.setTextViewText(R.id.widget_action, if (left > 0) "Stop" else "Start 25 min")
+            views.setOnClickPendingIntent(R.id.widget_action, widgetIntent(c, "toggle_focus"))
+            views.setTextViewText(R.id.widget_secondary, "Reset")
+            views.setOnClickPendingIntent(R.id.widget_secondary, widgetIntent(c, "reset_focus"))
+            m.updateAppWidget(id, views)
+        }
     }
 }
 class WidgetActionReceiver : android.content.BroadcastReceiver() {
