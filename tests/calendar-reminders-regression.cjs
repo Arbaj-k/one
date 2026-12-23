@@ -10,6 +10,8 @@ const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202612230
 
 assert.match(app, /field\('Deadline reminder','deadlineReminderDays'/);
 assert.match(app, /document-expiry-reminder-/);
+assert.match(app, /requestedPage==='project'\|\|requestedPage==='document'/);
+assert.match(app, /openVaultResult\(recordId\)/);
 assert.match(app, /expiryReminderDays=\[Math\.max\(0,Math\.min\(365,lead\)\)\]/);
 assert.match(push, /project_deadline/);
 assert.match(push, /document_expiry/);
