@@ -29,3 +29,9 @@
 .habit-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.habit-footer span{font-size:10px;color:var(--today-muted,var(--k-muted,#737a72))}
 .habit-footer button{border:0;background:transparent;color:var(--today-accent,var(--k-accent,#527b68));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 @media(max-width:600px){.habit-heading{display:grid}.habit-card{align-items:flex-start;flex-direction:column}.habit-card-side{width:100%;justify-content:space-between}.habit-add-form>div{flex-direction:column}.habit-add-form button{padding:11px}.habit-footer{align-items:flex-start;flex-direction:column}}
+
+.habit-schedule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.habit-schedule-fields label{display:grid;gap:6px;font-size:11px;color:var(--today-muted,var(--k-muted,#737a72))}
+.habit-schedule-fields select,.habit-schedule-fields input{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:10px;background:var(--today-card,var(--k-card,#fff));color:inherit;font:inherit;font-size:12px}
+.habit-reminder-toggle{display:flex!important;align-items:center;gap:8px;font-size:11px!important;color:var(--today-muted,var(--k-muted,#737a72))}
+.habit-reminder-toggle input{accent-color:var(--today-accent,var(--k-accent,#527b68))}
