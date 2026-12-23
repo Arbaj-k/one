@@ -77,3 +77,56 @@ body.kuro #page-content .today-stat-grid .stat-card .stat-number{margin-top:1px!
 html[data-kuro=dark] body.home-page .one-more-heading{color:#f3eee8}
 html[data-kuro=dark] body.home-page #one-more-nav .one-more-feature{background:#292521;border-color:#403831;color:#f3eee8}
 html[data-kuro=dark] body.home-page #one-more-nav .one-more-close{color:#b0a69d}
+
+
+/* One Today dashboard — responsive editorial layout */
+.today-mobile-dashboard{
+  --today-bg:var(--ui-bg,#f7f7f4);
+  --today-card:var(--ui-surface,#fff);
+  --today-ink:var(--ui-text,#20231f);
+  --today-muted:var(--ui-muted,#70766f);
+  --today-line:var(--ui-border,#e4e7e1);
+  --today-primary:var(--ui-accent,#356b58);
+  --today-green:var(--ui-success,#247451);
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);
+  grid-template-areas:"greeting greeting" "stats stats" "priorities reminders" "ask ask" "quick quick" "money upnext" "follow follow" "legacy legacy";
+  align-items:start;gap:18px;max-width:1160px;padding:4px 0 28px;color:var(--today-ink);
+}
+.today-mobile-dashboard>.today-greeting{grid-area:greeting;min-width:0}
+.today-mobile-dashboard>.today-hero-stats{grid-area:stats;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.today-mobile-dashboard>.today-hero-stats .stat-card{min-height:112px;padding:16px;background:var(--today-card);border-color:var(--today-line);border-radius:18px;box-shadow:0 4px 16px color-mix(in srgb,var(--today-ink) 5%,transparent)}
+.today-mobile-dashboard>.today-hero-stats .stat-card-top{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px}
+.today-mobile-dashboard>.today-hero-stats .stat-number{font-size:clamp(21px,2.3vw,29px);overflow-wrap:anywhere}
+.today-mobile-dashboard>.today-up-next[aria-label="Today's priorities"]{grid-area:priorities}
+.today-mobile-dashboard>.today-reminders{grid-area:reminders}
+.today-mobile-dashboard>.today-ask{grid-area:ask}
+.today-mobile-dashboard>.today-quick-grid{grid-area:quick;grid-template-columns:repeat(4,minmax(0,1fr))}
+.today-mobile-dashboard>.today-money-card{grid-area:money}
+.today-mobile-dashboard>.home-coming-up{grid-area:upnext}
+.today-mobile-dashboard>.today-followups{grid-area:follow}
+.today-mobile-dashboard>.today-stat-grid:not(.today-hero-stats){grid-area:legacy}
+.today-mobile-dashboard>.today-stat-grid:not(.today-hero-stats){display:none}
+.today-mobile-dashboard>.today-card{height:100%;min-width:0;background:var(--today-card);border-color:var(--today-line);box-shadow:0 4px 16px color-mix(in srgb,var(--today-ink) 5%,transparent)}
+.today-mobile-dashboard .today-ask-form{background:var(--today-card);border-color:var(--today-line);border-radius:16px;min-height:58px}
+.today-mobile-dashboard .today-quick-grid button{background:var(--today-card);border-color:var(--today-line);border-radius:14px;min-height:54px}
+.today-mobile-dashboard .today-stat-grid .stat-card{background:var(--today-card);border-color:var(--today-line)}
+.today-mobile-dashboard button:focus-visible{outline:3px solid var(--today-primary);outline-offset:3px}
+@media(min-width:701px){
+ body.home-page .content{padding:26px clamp(22px,3vw,44px) 40px}
+ .today-mobile-dashboard>.today-greeting h1{font-size:clamp(32px,3.2vw,44px)}
+ .today-mobile-dashboard>.today-ask .today-ask-form{max-width:100%}
+}
+@media(max-width:900px) and (min-width:701px){
+ .today-mobile-dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+ .today-mobile-dashboard>.today-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .today-mobile-dashboard>.today-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .today-mobile-dashboard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"greeting" "stats" "priorities" "reminders" "ask" "quick" "money" "upnext" "follow";gap:13px;padding-bottom:20px}
+ .today-mobile-dashboard>.today-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .today-mobile-dashboard>.today-hero-stats .stat-card{min-height:100px;padding:13px;border-radius:15px}
+ .today-mobile-dashboard>.today-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .today-mobile-dashboard>.today-card{padding:15px;border-radius:15px}
+ .today-mobile-dashboard .today-task-copy b{white-space:normal;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){.today-mobile-dashboard *{animation:none!important;transition:none!important}}
