@@ -101,4 +101,10 @@ assert.ok(taskCss.includes('@media(max-width:600px)'), 'Task list must define a 
 assert.ok(taskCss.includes('.task-entry .task-row-actions{grid-template-columns:repeat(2,minmax(0,1fr))'), 'Phone task actions must wrap into two readable columns');
 assert.ok(taskCss.includes('@media(max-width:360px)'), 'Very narrow phones must receive additional task layout adjustments');
 
-console.log('Task management, responsive mobile layout, project milestone and unified calendar regression checks passed.');
+
+const upgradeCss = fs.readFileSync('workspace-upgrades.css', 'utf8');
+assert.ok(upgradeCss.includes('@media(max-width:600px)'), 'Daily habits must have a phone-specific layout');
+assert.ok(upgradeCss.includes('grid-template-columns:repeat(7,minmax(0,1fr))'), 'Habit week tracker must fit seven days across a phone');
+assert.ok(upgradeCss.includes('.up-habit-form input{grid-column:1/-1}'), 'Habit input must receive a full-width mobile row');
+
+console.log('Task management, responsive mobile layout, daily habits, project milestone and unified calendar regression checks passed.');
