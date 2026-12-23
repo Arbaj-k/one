@@ -184,11 +184,12 @@ class TasksWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-            val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val snapshot = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val data = snapshot?.first
             val tasks = data?.optJSONArray("tasks") ?: JSONArray()
             val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
                 .filter { !it.optBoolean("done") }.sortedBy { it.optString("due", "9999") }.take(3)
-            val body = if (data == null) "Sign in to sync your tasks." else if (open.isEmpty()) "All clear. No open tasks."
+            val body = if (data == null) "Sign in to sync your tasks." else (if (snapshot?.second == true) "Offline · last synced\n" else "") + if (open.isEmpty()) "All clear. No open tasks."
                 else open.joinToString("\n") { "• " + it.optString("title", "Untitled task") }
             val first = open.firstOrNull()?.optString("id").orEmpty()
             renderWidget(c, m, ids, "ONE · TASKS", body, "Refresh", widgetIntent(c, "refresh_tasks"),
@@ -205,7 +206,8 @@ class MoneyWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-            val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val snapshot = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val data = snapshot?.first
             val rows = data?.optJSONArray("expenses") ?: JSONArray()
             val month = LocalDate.now().toString().take(7)
             var spent = 0.0; var income = 0.0
@@ -215,7 +217,7 @@ class MoneyWidget : AppWidgetProvider() {
                 if (item.optString("kind", "expense") == "income") income += item.optDouble("amount")
                 if (item.optString("kind", "expense") == "expense") spent += item.optDouble("amount")
             }
-            val body = if (data == null) "Sign in to sync your money." else "Spent  ₹" + spent.toLong() + "\nIncome  ₹" + income.toLong()
+            val body = if (data == null) "Sign in to sync your money." else (if (snapshot?.second == true) "Offline · last synced\n" else "") + "Spent  ₹" + spent.toLong() + "\nIncome  ₹" + income.toLong()
             renderWidget(c, m, ids, "ONE · MONEY", body, "Refresh", widgetIntent(c, "refresh_money"),
                 "+ Add expense", PendingIntent.getActivity(c, 201, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "expense"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             } finally { pending.finish() }
@@ -230,7 +232,8 @@ class NotesWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-            val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val snapshot = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val data = snapshot?.first
             val rows = data?.optJSONArray("notes") ?: JSONArray()
             val latest = if (rows.length() > 0) rows.optJSONObject(rows.length() - 1) else null
             val body = if (data == null) "Sign in to sync your notes." else (if (snapshot?.second == true) "Offline · last synced\\n" else "") + (latest?.optString("content")?.take(110) ?: "Your latest note appears here.")
