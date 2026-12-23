@@ -73,6 +73,8 @@ async def extract_pdf(
         document.close()
         raise HTTPException(status_code=413, detail="PDF must contain 1 to 300 pages")
 
+    tables: list[dict[str, Any]] = []
+    table_warnings: list[str] = []
     page_results: list[dict[str, Any]] = []
     page_texts: list[str] = []
     scanned_pages: list[int] = []
@@ -119,8 +121,6 @@ async def extract_pdf(
     finally:
         document.close()
 
-    tables: list[dict[str, Any]] = []
-    table_warnings: list[str] = []
     try:
         with pdfplumber.open(io.BytesIO(raw)) as pdf:
             for index, page in enumerate(pdf.pages):
