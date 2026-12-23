@@ -53,7 +53,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   assert.ok(await page.locator('#page-content').innerText().then(t=>t.includes('Good to see you again')));
-  const attentionText=(await Promise.all([page.locator('.today-up-next').innerText(),page.locator('.today-followups').innerText()])).join(' ');
+  const attentionText=(await Promise.all([page.locator('.today-up-next.home-coming-up').innerText(),page.locator('.today-followups').innerText()])).join(' ');
   for (const label of ['Up next','Overdue attention task','Udhaar & repayments','Meera','450']) {
     assert.ok(attentionText.includes(label),'Today dashboard should surface '+label);
   }
