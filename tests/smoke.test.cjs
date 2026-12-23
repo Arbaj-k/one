@@ -257,7 +257,6 @@ assert.ok(source.includes('const refersToCurrentFile='), 'Follow-up questions mu
 assert.ok(source.includes('const asksDocumentField='), 'Generic document field questions must route to uploaded files');
 assert.ok(source.includes('if(isSpendingAmountQuestion(query)&&!targetDocId&&!explicitMoneyWriteIntent)'), 'Money summary shortcut must not intercept explicit expense/income writes or selected document questions');
 // Authentication input normalization and request-scoped destructive endpoint responses.
-const authSource=fs.readFileSync('auth.js','utf8');
 const deleteSource=fs.readFileSync('supabase/functions/account-delete/index.ts','utf8');
 assert.ok(authSource.includes("const normalizeEmail = (value='') => String(value).trim().toLowerCase()"), 'Email input must be trimmed and case-normalized');
 assert.ok(authSource.includes("email=normalizeEmail(form.get('email')||'')"), 'Normalized email must be used by sign-up, login and password reset');
