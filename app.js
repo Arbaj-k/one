@@ -1227,15 +1227,42 @@ function phase5SearchResults(query){
  (data.notes||[]).forEach(x=>add(x.id,x.title||'Untitled note','Note',[x.subject,x.tags,x.content].join(' '),universalSearchSnippet(x.content||x.subject,query)));
  (data.memories||[]).forEach(x=>add(x.id,x.title||'Saved memory','Memory',[x.category,x.content].join(' '),universalSearchSnippet(x.content||x.category,query)));
  (data.projects||[]).forEach(x=>add(x.id,x.name||x.title||'Project','Project',[x.description,x.status].join(' '),x.status||universalSearchSnippet(x.description,query)));
- (data.documents||[]).forEach(x=>{const body=[x.extractedText,x.ocrText,x.summary,JSON.stringify(x.extractedJson||{}),x.tags].join(' ');add(x.id,x.name||'Uploaded document','Document',body,[x.type||'File',x.expiresOn?'Expires '+dateFmt(x.expiresOn):'',universalSearchSnippet(body,query)].filter(Boolean).join(' · '));});
+ (data.documents||[]).forEach(x=>{
+  const structuredValues=value=>{
+   const out=[],walk=(item,depth=0,key='')=>{
+    if(depth>5||out.length>500||/^(?:extraction_?notes?|ocr_?status|json_?status|processing_?status|error|warning|debug)$/i.test(key))return;
+    if(item==null)return;
+    if(typeof item==='string'||typeof item==='number'||typeof item==='boolean'){out.push(String(item));return}
+    if(Array.isArray(item)){item.forEach(child=>walk(child,depth+1,key));return}
+    if(typeof item==='object')Object.entries(item).forEach(([childKey,child])=>walk(child,depth+1,childKey));
+   };walk(value);return out;
+  };
+  const name=String(x.name||x.originalName||'Uploaded document');
+  const readable=[x.extractedText,x.ocrText,x.summary,x.tags,structuredValues(x.extractedJson).join(' ')].filter(Boolean).join(' ');
+  const body=[name,readable].join(' ');
+  const hasReadableContent=String(readable).trim().length>0;
+  if(!hasReadableContent&&!universalSearchScore(query,name,''))return;
+  add(x.id,name,'Document',body,[x.type||'File',x.expiresOn?'Expires '+dateFmt(x.expiresOn):'',hasReadableContent?universalSearchSnippet(readable,query):'Filename match only · no readable text extracted'].filter(Boolean).join(' · '));
+ });
  (data.expenses||[]).forEach(x=>add(x.id,x.description||x.person||'Money record','Money',[x.category,x.person,x.kind,x.amount,x.date,x.dueDate].join(' '),[x.kind||'expense','₹'+Number(x.amount||0).toLocaleString('en-IN'),universalSearchSnippet([x.description,x.person,x.category].join(' '),query)].filter(Boolean).join(' · ')));
  return results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
 }
 function universalSearchConversationIsNoise(text){
  const value=String(text||'').toLowerCase().replace(/[^a-z0-9\\s]/g,' ').replace(/\\s+/g,' ').trim();
  if(!value||value.length<28)return true;
- return /^(hello|hi|hey|namaste|hello there|main one hoon|main one hun|i am one|i m one|how can i help|aaj main aapki kya madad|aapki kya madad kar sakta|aapki kya madad kar sakti|workspace assistant|personal assistant)(\\b|$)/i.test(value)
-  || /^(kripya apne workspace|please ask a question|i couldn t find a strong match|the saved material does not contain|mujhe iske baare mein kuch nahi mila)/i.test(value);
+ const generic=[
+  /^(?:hello|hi|hey|namaste)\\b/,
+  /^(?:main|mein) one hoon\\b/,
+  /^(?:i am|i m) one\\b/,
+  /^(?:aapki|your) (?:personal )?(?:workspace )?(?:assistant|personal assistant)\\b/,
+  /^(?:main|mein) aapki (?:personal )?(?:workspace )?(?:assistant|madadgar)\\b/,
+  /^(?:notes|tasks|reminders|documents|spending|workspace)(?: aur|,| ya| ko| manage)\\b/,
+  /^(?:how can i help|aaj main aapki kya madad|aapki kya madad kar sakta|aapki kya madad kar sakti)\\b/,
+  /^(?:kripya apne workspace|please ask a question|i couldn t find a strong match|the saved material does not contain|mujhe iske baare mein kuch nahi mila)\\b/
+ ];
+ return generic.some(pattern=>pattern.test(value)) ||
+  /^(?:hello|hi|hey|namaste)[!. ]+(?:main|mein|i am|i m) one\\b/.test(value) ||
+  /(?:main|mein) aapke (?:notes|tasks|reminders|documents) manage karne mein madad kar(?:ta|ti) hoon/.test(value);
 }
 function universalSearchResults(query){
  const q=String(query||'').trim();if(!q)return [];
