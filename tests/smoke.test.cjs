@@ -411,7 +411,7 @@ assert.ok(source.includes('data-page="weekly"'), 'Today dashboard should link to
 const weeklyCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(weeklyCss.includes('.weekly-review-metrics'), 'Weekly Review should have summary metrics');
 assert.ok(weeklyCss.includes('@media(max-width:680px)'), 'Weekly Review should adapt to mobile');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits2'), 'Weekly Review stylesheet should load');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits3'), 'Weekly Review stylesheet should load');
 const weeklyWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(weeklyWorker.includes('"./weekly-review.css"'), 'Weekly Review styles should be cached offline');
 
@@ -423,7 +423,7 @@ assert.ok(source.includes('toggle-habit-today'), 'Habit check-ins should be togg
 assert.ok(source.includes('habitConsistency'), 'Weekly review should include habit consistency');
 assert.ok(source.includes('habits:habitPage'), 'Daily Habits page should be routable');
 assert.ok(source.includes("e.target.id==='habit-add-form'"), 'Habit creation form should submit');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits2'), 'Habit styles should load');
+assert.ok(html.includes('weekly-review.css?v=20261223-habits3'), 'Habit styles should load');
 const habitCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(habitCss.includes('.habit-week-dots'), 'Habit weekly check-in dots should be styled');
 assert.ok(habitCss.includes('@media(max-width:600px)'), 'Habit tracker should be responsive');
@@ -435,4 +435,11 @@ assert.ok(source.includes("schedule==='weekends'"), 'Weekend schedule should be 
 assert.ok(source.includes('habit-reminder-toggle'), 'Habit reminders should be configurable');
 assert.ok(source.includes("One · Habit reminder"), 'Habit reminders should enter the notification scheduler');
 assert.ok(source.includes('habitMissed'), 'Weekly review should count missed scheduled check-ins');
+assert.ok(source.includes('function habitCalendarMarkup('), 'Habits should include a monthly calendar');
+assert.ok(source.includes('function habitFreezeDates('), 'Habit streak freezes should have validated date records');
+assert.ok(source.includes('use-habit-freeze'), 'Streak freeze use should require an explicit action');
+assert.ok(source.includes('This month’s streak freeze'), 'Streak freeze should require confirmation');
+assert.ok(source.includes('habitRecovered'), 'Weekly review should report recovered days separately from completed check-ins');
+assert.ok(habitCss.includes('.habit-calendar-grid'), 'Monthly habit calendar should be styled');
+assert.ok(habitCss.includes('.habit-freeze-day'), 'Streak freeze action should be styled');
 assert.ok(habitCss.includes('.habit-schedule-fields'), 'Habit schedule fields should be styled');
