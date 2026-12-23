@@ -1,5 +1,5 @@
 /* One PWA service worker. Bump version on each release. */
-const CACHE_VERSION="one-shell-v51",ASSET_CACHE="one-assets-v51";
+const CACHE_VERSION="one-shell-v52",ASSET_CACHE="one-assets-v52";
 const PRECACHE=["./","./index.html","./404.html","./domain-redirect.js","./supabase-client.js","./pwa-init.js","./analytics.js","./workspace-intelligence.js","./styles.css","./integrations.css","./collaboration.css","./ask-one-ux.css","./universal-search.css","./daily-briefing.css","./weekly-review.css","./ui-ux-system.css","./clean-flat-ui.css","./stitch-mobile-home.css","./quality-guardrails.css","./workspace-upgrades.css","./kuro-theme.css","./kuro-theme-init.js","./kuro-shell.js","./app.js","./integrations.js","./google-integrations.js","./collaboration.js","./workspace-upgrades.js","./workspace-upgrades-core.js","./ask-one-command-ui.js","./ask-one-reply-actions.js","./ga4.js","./commands.js","./one-commands.js","./voice.js","./auth.js","./document-extractor.js","./manifest.json","./ui-visibility.css","./ask-one-page-fix.css","./profile.css","./group-trip.js","./profile.js","./icons/student-brain.svg"];
 const OFFLINE_PAGE="./index.html";
 const SHELL_PRECACHE=["./","./index.html","./404.html"];
