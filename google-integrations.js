@@ -44,7 +44,7 @@
     return new Date(Date.UTC(y, m - 1, d + amount)).toISOString().slice(0,10);
   }
   function calendarEvents() {
-    const data = window.data;
+    const data = typeof window.data !== 'undefined' ? window.data : (typeof data !== 'undefined' ? data : null);
     if (!data) throw new Error('One workspace is not ready. Refresh and try again.');
     const events = [];
     const allDay = (sourceId, sourceType, summary, date, description, updatedAt) => {
@@ -56,8 +56,9 @@
       const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(task.reminderTime || '') ? task.reminderTime : '09:00';
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
       const start = task.due + 'T' + time + ':00';
-      const endDate = new Date(Date.parse(start + '+00:00') + 30*60*1000);
-      const end = endDate.toISOString().replace('Z','');
+      const [year,month,day] = task.due.split('-').map(Number);
+      const [hour,minute] = time.split(':').map(Number);
+      const end = new Date(Date.UTC(year,month-1,day,hour,minute+30)).toISOString().slice(0,19);
       events.push({ sourceId:'task:'+task.id, sourceType:'task', summary:'One · '+String(task.title || 'Task').slice(0,450), description:'Task deadline from One. Priority: '+String(task.priority || 'Normal')+'.', start:{dateTime:start,timeZone:zone}, end:{dateTime:end,timeZone:'UTC'}, updatedAt:new Date(task.updated || task.created || Date.now()).toISOString() });
     }
     for (const project of data.projects || []) {
