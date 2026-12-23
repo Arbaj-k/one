@@ -142,13 +142,26 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         val views = RemoteViews(c.packageName, R.layout.widget_workspace)
         val icon = when { title.contains("TASKS") -> "+"; title.contains("MONEY") -> "Rs"; title.contains("NOTES") -> "N"; else -> "F" }
         val label = title.substringAfter("·").trim().lowercase().replaceFirstChar { it.uppercase() }
+        val options = manager.getAppWidgetOptions(id)
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        val compact = width < 180 || height < 120
+        val spacious = width >= 240 && height >= 180
+        views.setViewPadding(R.id.widget_icon, if (compact) 5 else 0, if (compact) 5 else 0, if (compact) 5 else 0, if (compact) 5 else 0)
+        views.setTextViewTextSize(R.id.widget_icon, 0, if (compact) 18f else 22f)
+        views.setTextViewTextSize(R.id.widget_title, 0, if (compact) 15f else 18f)
+        views.setTextViewTextSize(R.id.widget_body, 0, if (compact) 12f else 14f)
+        views.setTextViewTextSize(R.id.widget_action, 0, if (compact) 12f else 14f)
+        views.setViewPadding(R.id.widget_body, 0, if (compact) 6 else 14, 0, if (compact) 4 else 8)
         views.setTextViewText(R.id.widget_icon, icon)
         views.setTextViewText(R.id.widget_title, label)
         views.setTextViewText(R.id.widget_body, body)
         views.setTextViewText(R.id.widget_action, actionLabel)
         views.setOnClickPendingIntent(R.id.widget_action, action)
         views.setTextViewText(R.id.widget_secondary, secondaryLabel)
-        if (secondary != null) views.setOnClickPendingIntent(R.id.widget_secondary, secondary)
+        if (secondary != null && !compact) views.setOnClickPendingIntent(R.id.widget_secondary, secondary)
+        views.setViewVisibility(R.id.widget_secondary, if (compact || secondary == null) android.view.View.GONE else android.view.View.VISIBLE)
+        views.setViewVisibility(R.id.widget_body, if (spacious) android.view.View.VISIBLE else android.view.View.VISIBLE)
         manager.updateAppWidget(id, views)
     }
 }
