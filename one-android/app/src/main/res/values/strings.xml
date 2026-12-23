@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">One</string>
     <string name="widget_quick_note_description">Capture a quick note to your One workspace.</string>
+    <string name="tasks_widget_description">See and complete One tasks from your home screen.</string>
+    <string name="money_widget_description">See monthly One spending and add expenses.</string>
+    <string name="notes_widget_description">See your latest One note and capture a new one.</string>
+    <string name="focus_widget_description">Start and stop a focus session from your home screen.</string>
 </resources>
