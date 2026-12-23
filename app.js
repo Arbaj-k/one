@@ -1231,10 +1231,30 @@ function phase5SearchResults(query){
  (data.expenses||[]).forEach(x=>add(x.id,x.description||x.person||'Money record','Money',[x.category,x.person,x.kind,x.amount,x.date,x.dueDate].join(' '),[x.kind||'expense','₹'+Number(x.amount||0).toLocaleString('en-IN'),universalSearchSnippet([x.description,x.person,x.category].join(' '),query)].filter(Boolean).join(' · ')));
  return results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
 }
+function universalSearchConversationIsNoise(text){
+ const value=String(text||'').toLowerCase().replace(/[^a-z0-9\\s]/g,' ').replace(/\\s+/g,' ').trim();
+ if(!value||value.length<28)return true;
+ return /^(hello|hi|hey|namaste|hello there|main one hoon|main one hun|i am one|i m one|how can i help|aaj main aapki kya madad|aapki kya madad kar sakta|aapki kya madad kar sakti|workspace assistant|personal assistant)(\\b|$)/i.test(value)
+  || /^(kripya apne workspace|please ask a question|i couldn t find a strong match|the saved material does not contain|mujhe iske baare mein kuch nahi mila)/i.test(value);
+}
 function universalSearchResults(query){
- const q=String(query||'').trim();if(!q)return [];const results=phase5SearchResults(q);
- (data.messages||[]).forEach((message,index)=>{const body=String(message.content||''),title=universalSearchSnippet(body,q)||'Ask One conversation',score=universalSearchScore(q,title,body);if(score>0)results.push({id:'conversation-'+index,title,type:'Conversation',detail:message.role==='user'?'You asked':'Ask One replied',score});});
- results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));const visible=results.slice(0,40);visible.totalMatches=results.length;visible.typeCounts=results.reduce((out,item)=>(out[item.type]=(out[item.type]||0)+1,out),{});return visible;
+ const q=String(query||'').trim();if(!q)return [];
+ const results=phase5SearchResults(q),seenConversation=new Set();
+ (data.messages||[]).forEach((message,index)=>{
+  const body=String(message.content||'').trim();
+  if(universalSearchConversationIsNoise(body))return;
+  const normalized=body.toLowerCase().replace(/\\s+/g,' ').trim();
+  if(seenConversation.has(message.role+':'+normalized))return;
+  const score=universalSearchScore(q,body,body);
+  if(score<=0)return;
+  seenConversation.add(message.role+':'+normalized);
+  const snippet=universalSearchSnippet(body,q);
+  results.push({id:'conversation-'+index,title:(message.role==='user'?'You asked: ':'Ask One: ')+snippet,type:'Conversation',detail:message.role==='user'?'Your question':'Relevant assistant reply',score:score+(message.role==='user'?2:0)});
+ });
+ results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
+ const visible=results.slice(0,40);visible.totalMatches=results.length;
+ visible.typeCounts=results.reduce((out,item)=>(out[item.type]=(out[item.type]||0)+1,out),{});
+ return visible;
 }
 function universalSearchPage(){
  const query=String(window.oneUniversalSearchQuery||'');
