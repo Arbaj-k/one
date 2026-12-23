@@ -43,8 +43,34 @@ private object WidgetData {
             return result
         } finally { conn.disconnect() }
     }
-    private fun access(c: Context) = prefs(c).getString("access_token", null)
-        ?: throw IllegalStateException("Sign in to One first.")
+    private suspend fun access(c: Context): String {
+        val p = prefs(c)
+        val current = p.getString("access_token", null) ?: throw IllegalStateException("Sign in to One first.")
+        try {
+            call("/auth/v1/user", "GET", current)
+            return current
+        } catch (_: Exception) {
+            val refresh = p.getString("refresh_token", null)
+                ?: throw IllegalStateException("Session expired. Open One and sign in again.")
+            val conn = (URL(BASE + "/auth/v1/token?grant_type=refresh_token").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"; connectTimeout = 12000; readTimeout = 16000
+                setRequestProperty("apikey", KEY); setRequestProperty("Content-Type", "application/json"); doOutput = true
+            }
+            val result = try {
+                conn.outputStream.use { it.write(JSONObject().put("refresh_token", refresh).toString().toByteArray()) }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw IllegalStateException("Session expired. Open One and sign in again.")
+                JSONObject(text)
+            } finally { conn.disconnect() }
+            val next = result.optString("access_token")
+            if (next.isBlank()) throw IllegalStateException("Session expired. Open One and sign in again.")
+            p.edit().putString("access_token", next)
+                .putString("refresh_token", result.optString("refresh_token").ifBlank { refresh }).apply()
+            return next
+        }
+    }
     suspend fun snapshot(c: Context): JSONObject {
         val token = access(c)
         val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
