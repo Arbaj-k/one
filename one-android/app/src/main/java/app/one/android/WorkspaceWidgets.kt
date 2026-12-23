@@ -516,7 +516,7 @@ class WidgetEntryActivity : android.app.Activity() {
                         if (amount <= 0) throw IllegalArgumentException("Enter a valid amount.")
                         WidgetData.addExpense(this@WidgetEntryActivity, first.text.toString(), amount)
                     }
-                    c.sendBroadcast(Intent(c, WidgetActionReceiver::class.java)
+                    this@WidgetEntryActivity.sendBroadcast(Intent(this@WidgetEntryActivity, WidgetActionReceiver::class.java)
                         .setAction(if (kind == "note") "refresh_notes" else "refresh_money"))
                     withContext(Dispatchers.Main) { finish() }
                 } catch (e: Exception) { withContext(Dispatchers.Main) { status.text = e.message ?: "Could not save."; save.isEnabled = true } }
