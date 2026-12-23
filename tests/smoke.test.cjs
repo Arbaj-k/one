@@ -315,6 +315,11 @@ assert.ok(aiTimezoneSource.includes('TODAY: ${workspace.today}'),'AI prompt must
 assert.ok(!aiTimezoneSource.includes('The workspace timezone is Asia/Kolkata'),'AI prompt must not force a single timezone');
 
 
+// Original files can be exported as a portable ZIP without uploading them.
+assert.ok(source.includes('function makeStoredZip(entries)'), 'Original-file backup must create a portable ZIP');
+assert.ok(source.includes("name:'manifest.json'"), 'Original-file ZIP must include a metadata manifest');
+assert.ok(source.includes('data-action="export-original-files"'), 'Settings must expose an original-file export action');
+assert.ok(source.includes('await getOriginalDocument(record.id)'), 'Original-file export must decrypt files through the local storage reader');
 // Device-first original-file storage stays local and encrypted; cloud upload is not automatic.
 assert.ok(source.includes('File storage'), 'Settings must expose device-first file storage controls');
 assert.ok(source.includes('stored encrypted on this device'), 'Storage status must report encrypted local originals');
