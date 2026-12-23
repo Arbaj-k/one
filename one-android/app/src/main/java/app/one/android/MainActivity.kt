@@ -1,0 +1,122 @@
+package app.one.android
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.widget.*
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+class MainActivity : Activity() {
+    companion object { const val EXTRA_QUICK_NOTE = "app.one.android.QUICK_NOTE" }
+    private val scope = MainScope()
+    private lateinit var status: TextView
+    private lateinit var email: EditText
+    private lateinit var password: EditText
+    private lateinit var login: Button
+    private lateinit var disconnect: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        render()
+        if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
+    }
+
+    private fun render() {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad * 2, pad, pad)
+            setBackgroundColor(0xFF101B2D.toInt())
+        }
+        fun text(value: String, size: Float, color: Int = 0xFFEAF0FF.toInt()) =
+            TextView(this).apply { text = value; textSize = size; setTextColor(color) }
+        root.addView(text("✦  One", 32f))
+        root.addView(text("Your workspace, one tap away.", 16f).apply { setPadding(0, pad / 3, 0, pad) })
+        email = EditText(this).apply { hint = "Email"; setSingleLine(); setTextColor(-1); setHintTextColor(0xFF9EABC2.toInt()) }
+        password = EditText(this).apply { hint = "Password"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine(); setTextColor(-1); setHintTextColor(0xFF9EABC2.toInt()) }
+        login = Button(this).apply { text = "Sign in to One" }
+        status = text("Sign in with your existing One account to use home-screen widgets.", 14f, 0xFFB8C5DA.toInt())
+        disconnect = Button(this).apply { text = "Disconnect account" }
+        root.addView(email); root.addView(password); root.addView(login)
+        root.addView(status.apply { setPadding(0, pad / 2, 0, pad / 2) })
+        root.addView(disconnect)
+        setContentView(ScrollView(this).apply { addView(root) })
+        updateSignedInState()
+        login.setOnClickListener {
+            val mail = email.text.toString().trim()
+            val pass = password.text.toString()
+            if (mail.isBlank() || pass.isBlank()) { status.text = "Enter your One email and password."; return@setOnClickListener }
+            login.isEnabled = false
+            scope.launch {
+                try {
+                    OneApi.login(this@MainActivity, mail, pass)
+                    status.text = "Connected securely to your One account."
+                    updateSignedInState()
+                } catch (e: Exception) { status.text = e.message ?: "Sign in failed. Try again." }
+                finally { login.isEnabled = true }
+            }
+        }
+        disconnect.setOnClickListener {
+            OneApi.clearSession(this)
+            status.text = "Account disconnected. Your One workspace data is unchanged."
+            updateSignedInState()
+        }
+    }
+
+    private fun updateSignedInState() {
+        val connected = OneApi.hasSession(this)
+        email.visibility = if (connected) android.view.View.GONE else android.view.View.VISIBLE
+        password.visibility = if (connected) android.view.View.GONE else android.view.View.VISIBLE
+        login.visibility = if (connected) android.view.View.GONE else android.view.View.VISIBLE
+        disconnect.visibility = if (connected) android.view.View.VISIBLE else android.view.View.GONE
+        if (connected) status.text = "Connected to One. Add the One Quick Note widget from your Android home-screen widget picker."
+    }
+
+    private fun openQuickNote() {
+        if (!OneApi.hasSession(this)) {
+            status.text = "Sign in to One first, then add your quick note."
+            return
+        }
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(36, 12, 36, 0) }
+        val title = EditText(this).apply { hint = "Title (optional)" }
+        val body = EditText(this).apply {
+            hint = "Write a thought or idea…"
+            minLines = 4
+            gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+        form.addView(title); form.addView(body)
+        val dialog = AlertDialog.Builder(this).setTitle("New quick note").setView(form)
+            .setNegativeButton("Cancel", null).setPositiveButton("Save", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val content = body.text.toString().trim()
+                if (content.isBlank()) { body.error = "Write something first"; return@setOnClickListener }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                scope.launch {
+                    try {
+                        OneApi.addQuickNote(this@MainActivity, title.text.toString().trim(), content)
+                        status.text = "Quick note saved to your One workspace."
+                        dialog.dismiss()
+                    } catch (e: Exception) {
+                        status.text = e.message ?: "Could not save the note."
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent?.getBooleanExtra(EXTRA_QUICK_NOTE, false) == true) openQuickNote()
+    }
+
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+}
