@@ -339,3 +339,10 @@ assert.ok(source.includes('aria-label="Your day at a glance"'), 'Today dashboard
 assert.ok(source.includes('aria-label="Today\'s priorities"'), 'Today dashboard must show a dedicated priorities section');
 assert.ok(source.includes('aria-label="Upcoming reminders"'), 'Today dashboard must show a dedicated upcoming reminders section');
 assert.ok(source.includes('Your next 3 reminders'), 'Reminder panel must be limited to the next three reminders');
+
+// Today dashboard responsive layout: desktop columns, compact mobile stack and theme tokens.
+const todayCss=fs.readFileSync('stitch-mobile-home.css','utf8');
+assert.ok(todayCss.includes('grid-template-areas:"greeting greeting" "stats stats" "priorities reminders"'), 'Desktop Today dashboard must use a clear two-column editorial layout');
+assert.ok(todayCss.includes('@media(max-width:700px)'), 'Today dashboard must have a dedicated narrow-screen layout');
+assert.ok(todayCss.includes('--today-bg:var(--ui-bg'), 'Today dashboard colors must follow the shared light/dark theme tokens');
+assert.ok(todayCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))'), 'Desktop quick actions must fit in one row');
