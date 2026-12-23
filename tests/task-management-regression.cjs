@@ -69,6 +69,6 @@ assert.ok(upgrades.includes('data-upgrade="toggle-subtask"'), 'Task subtasks mus
 assert.ok(upgrades.includes("startTimer(25,'focus',task.id,task.title)"), 'Tasks must remain linkable to Focus sessions');
 
 const widgetTest = fs.readFileSync('tests/android-widget-guardrails.cjs', 'utf8');
-assert.ok(widgetTest.includes('offline task queue') || widgetTest.includes('offline'), 'Android widget regression must continue covering offline task support');
+assert.match(widgetTest, /offline/i, 'Android widget regression must continue covering offline task support');
 
 console.log('Task management regression checks passed.');
