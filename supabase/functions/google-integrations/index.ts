@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = new Set(["https://arbaj-k.github.io", "https://one-7na.pages.dev"]);
+const ALLOWED_ORIGINS = new Set(["https://onebuddy.cv", "https://arbaj-k.github.io", "https://one-7na.pages.dev"]);
 const cors = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   return {
