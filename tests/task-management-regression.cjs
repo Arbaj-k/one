@@ -65,7 +65,7 @@ for (const required of [
 
 const upgrades = fs.readFileSync('workspace-upgrades-core.js', 'utf8');
 assert.ok(upgrades.includes('function subtaskFieldHtml(items)'), 'Task subtasks editor must remain available');
-assert.ok(upgrades.includes("data-upgrade='toggle-subtask'"), 'Task subtasks must be independently checkable');
+assert.ok(upgrades.includes('data-upgrade="toggle-subtask"'), 'Task subtasks must be independently checkable');
 assert.ok(upgrades.includes("startTimer(25,'focus',task.id,task.title)"), 'Tasks must remain linkable to Focus sessions');
 
 const widgetTest = fs.readFileSync('tests/android-widget-guardrails.cjs', 'utf8');
