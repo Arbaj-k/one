@@ -31,6 +31,16 @@ jobs:
       - name: Verify clean permission manifest
         run: |
           ! grep -E 'RECEIVE_SMS|READ_SMS|SEND_SMS|SYSTEM_ALERT_WINDOW|READ_CALL_LOG|READ_CONTACTS' one-android/app/src/main/AndroidManifest.xml
+      - name: Verify Google-only OAuth and secure callback
+        run: |
+          grep -q 'Continue with Google' one-android/app/src/main/java/app/one/android/MainActivity.kt
+          grep -q 'auth/v1/authorize' one-android/app/src/main/java/app/one/android/OneApi.kt
+          grep -q 'grant_type=pkce' one-android/app/src/main/java/app/one/android/OneApi.kt
+          grep -q 'code_verifier' one-android/app/src/main/java/app/one/android/OneApi.kt
+          grep -q 'EncryptedSharedPreferences' one-android/app/src/main/java/app/one/android/OneApi.kt
+          grep -q 'one://auth/callback' one-android/app/src/main/java/app/one/android/OneApi.kt
+          grep -q 'android:scheme="one" android:host="auth" android:path="/callback"' one-android/app/src/main/AndroidManifest.xml
+          ! grep -E 'TYPE_TEXT_VARIATION_PASSWORD|grant_type=password|signInWithPassword|hint = "Email"|hint = "Password"' one-android/app/src/main/java/app/one/android/MainActivity.kt one-android/app/src/main/java/app/one/android/OneApi.kt
       - name: Build debug APK
         working-directory: one-android
         run: gradle --no-daemon :app:assembleDebug
