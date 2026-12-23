@@ -80,7 +80,7 @@ for (const required of [
   'project.milestones.push({id:uid(),title:title.slice(0,120),done:false,created:Date.now()})',
   'milestonesDone/milestones.length*100',
   "if(project.milestones.length>=30)",
-  "projectId===p.id"
+  "t.projectId===p.id"
 ]) assert.ok(projectSource.includes(required), 'Missing project milestone capability: ' + required);
 
 console.log('Task management and project milestone regression checks passed.');
