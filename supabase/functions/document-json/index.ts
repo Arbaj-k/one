@@ -17,7 +17,7 @@ const textValue = (value: unknown, max = 52000) => typeof value === "string" ? v
 const MODEL_CANDIDATES = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const validOriginal=(data:string,mime:string)=>{try{const b=Uint8Array.from(atob(data),c=>c.charCodeAt(0));if(mime==="application/pdf")return new TextDecoder().decode(b.slice(0,8)).startsWith("%PDF-");if(mime==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;if(mime==="image/png")return [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);if(mime==="image/webp")return new TextDecoder().decode(b.slice(0,4))==="RIFF"&&new TextDecoder().decode(b.slice(8,12))==="WEBP";if(mime==="image/heic"||mime==="image/heif"){const brand=new TextDecoder().decode(b.slice(8,12));return new TextDecoder().decode(b.slice(4,8))==="ftyp"&&/hei[cfx]|hev[cx]|mif1|msf1/i.test(brand)}return false}catch{return false}};
 
-async function generate(geminiKey: string, prompt: string, visualFiles: Array<{ mimeType: string; dataBase64: string; page?: number }> = []) {
+async function generate(geminiKey: string, prompt: string, visualFiles: Array<{ mimeType: string; dataBase64: string; page?: number }> = [], deadlineMs = Date.now() + 55_000) {
   const parts: Array<Record<string, unknown>> = [{ text: prompt }];
   if (visualFiles.length) {
     parts.push({ text: "The attached visual sources are the original uploaded image or rendered scanned PDF pages. Inspect every attached page and use it to verify OCR, table structure, handwriting, labels, diagrams and column alignment. The visual source is primary evidence; the native extracted text is a helper." });
@@ -28,14 +28,26 @@ async function generate(geminiKey: string, prompt: string, visualFiles: Array<{ 
   }
   let lastError = "";
   for (const model of MODEL_CANDIDATES) {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 16000 },
-      }),
-    });
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) throw new Error("Document extraction timed out. Try a smaller PDF or fewer scanned pages.");
+    let response: Response;
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 16000 },
+        }),
+        signal: AbortSignal.timeout(Math.min(25_000, remainingMs)),
+      });
+    } catch (error) {
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        lastError = model + ": request timed out";
+        continue;
+      }
+      throw error;
+    }
     const payload = await response.json().catch(() => ({}));
     if (response.ok) {
       const output = (payload?.candidates?.[0]?.content?.parts || []).map((part: { text?: string }) => part.text || "").join("").trim();
@@ -226,7 +238,7 @@ Document name: ${name}
 Source text:
 ${sourceText}`;
 
-    let generated = await generate(key, basePrompt, visualFiles);
+    const extractionDeadline = Date.now() + 55_000;\n    let generated = await generate(key, basePrompt, visualFiles, extractionDeadline);
     let raw = generated.text;
     const usedModel = generated.model;
     let parsed = parseObject(raw);
@@ -238,7 +250,7 @@ Original document text:
 ${sourceText}
 Invalid output to repair:
 ${raw}`;
-      generated = await generate(key, repairPrompt, visualFiles);
+      generated = await generate(key, repairPrompt, visualFiles, extractionDeadline);
       raw = generated.text;
       parsed = parseObject(raw);
     }
