@@ -20,6 +20,6 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 1. Install the APK and sign in using the same account as One web.
 2. Long-press an empty area of the Android home screen.
 3. Open **Widgets**, find **One**, then drag **One Quick Note** onto the home screen.
-4. Resize it if desired. Tap **New quick note** to save to your One workspace.
+4. Add **One Tasks**, **One Money**, **One Notes** and **One Focus** separately from the Widgets picker.\n5. Resize each widget. Task completion and Focus controls work directly on the home screen. Note and expense capture use a compact One entry screen, not the full workspace screen.
 
 This is a debug-signed testing build. A production release requires a separately managed signing key.
