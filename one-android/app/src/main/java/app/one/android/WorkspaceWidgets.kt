@@ -232,10 +232,18 @@ class FocusWidget : AppWidgetProvider() {
             widgetIntent(c, "toggle_focus"), "Reset", widgetIntent(c, "reset_focus"))
         ids.forEach { id ->
             val views = RemoteViews(c.packageName, R.layout.widget_workspace)
+            val options = m.getAppWidgetOptions(id)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            val compact = width < 180 || height < 120
             views.setTextViewText(R.id.widget_icon, "F")
             views.setTextViewText(R.id.widget_title, "Focus")
+            views.setTextViewTextSize(R.id.widget_title, 0, if (compact) 15f else 18f)
+            views.setTextViewTextSize(R.id.widget_chronometer, 0, if (compact) 22f else 28f)
+            views.setTextViewTextSize(R.id.widget_body, 0, if (compact) 12f else 14f)
             views.setViewVisibility(R.id.widget_body, if (left > 0) android.view.View.GONE else android.view.View.VISIBLE)
             views.setViewVisibility(R.id.widget_chronometer, if (left > 0) android.view.View.VISIBLE else android.view.View.GONE)
+            views.setViewVisibility(R.id.widget_secondary, if (compact) android.view.View.GONE else android.view.View.VISIBLE)
             if (left > 0) {
                 views.setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime() + left * 1000, "%s", true)
                 views.setChronometerCountDown(R.id.widget_chronometer, true)
