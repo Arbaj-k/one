@@ -2416,3 +2416,15 @@ html body .chat-shell form#chat-form.chat-form button.chat-send[type="submit"]:d
 .one-follow-details>summary::-webkit-details-marker{display:none}
 .one-follow-details[open]>summary{margin-bottom:8px}
 .one-follow-details .one-follow-form{margin:4px 0 8px}
+
+
+/* Project milestone workspace */
+.project-card .project-progress-meta{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.project-card .project-milestones{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-color,var(--border,rgba(128,128,128,.2)))}
+.project-milestone-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border-color,var(--border,rgba(128,128,128,.12)))}
+.project-milestone-row label{display:flex;align-items:center;gap:9px;min-width:0;font-size:13px;cursor:pointer}
+.project-milestone-row label span{overflow-wrap:anywhere}
+.project-milestone-row input{accent-color:var(--accent,#4169e1);flex:0 0 auto}
+.project-milestone-add{display:flex;gap:8px;margin-top:12px}
+.project-milestone-add input{min-width:0;flex:1;padding:9px 11px;border:1px solid var(--border-color,var(--border,rgba(128,128,128,.25)));border-radius:10px;background:var(--surface,var(--card-bg,transparent));color:var(--text-primary,inherit)}
+.project-milestone-add .btn{flex:0 0 auto}
