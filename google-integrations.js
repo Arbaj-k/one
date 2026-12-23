@@ -44,14 +44,14 @@
     return new Date(Date.UTC(y, m - 1, d + amount)).toISOString().slice(0,10);
   }
   function calendarEvents() {
-    const data = typeof window.data !== 'undefined' ? window.data : (typeof data !== 'undefined' ? data : null);
-    if (!data) throw new Error('One workspace is not ready. Refresh and try again.');
+    const workspaceData = typeof data !== 'undefined' ? data : null;
+    if (!workspaceData) throw new Error('One workspace is not ready. Refresh and try again.');
     const events = [];
     const allDay = (sourceId, sourceType, summary, date, description, updatedAt) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return;
       events.push({ sourceId, sourceType, summary, description, start:{date}, end:{date:plusDays(date,1)}, updatedAt:new Date(updatedAt || Date.now()).toISOString() });
     };
-    for (const task of data.tasks || []) {
+    for (const task of workspaceData.tasks || []) {
       if (!task?.id || task.done || task.paused || !task.due) continue;
       const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(task.reminderTime || '') ? task.reminderTime : '09:00';
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
@@ -61,11 +61,11 @@
       const end = new Date(Date.UTC(year,month-1,day,hour,minute+30)).toISOString().slice(0,19);
       events.push({ sourceId:'task:'+task.id, sourceType:'task', summary:'One · '+String(task.title || 'Task').slice(0,450), description:'Task deadline from One. Priority: '+String(task.priority || 'Normal')+'.', start:{dateTime:start,timeZone:zone}, end:{dateTime:end,timeZone:'UTC'}, updatedAt:new Date(task.updated || task.created || Date.now()).toISOString() });
     }
-    for (const project of data.projects || []) {
+    for (const project of workspaceData.projects || []) {
       if (!project?.id || String(project.status || '').toLowerCase() === 'completed' || !project.targetDate) continue;
       allDay('project:'+project.id,'project','One · Project deadline: '+String(project.name || 'Project').slice(0,420),project.targetDate,String(project.description || 'Project target date from One.').slice(0,4000),project.updated || project.created);
     }
-    for (const doc of data.documents || []) {
+    for (const doc of workspaceData.documents || []) {
       if (!doc?.id || !doc.expiresOn) continue;
       allDay('document:'+doc.id,'document','One · Document expiry: '+String(doc.name || 'Document').slice(0,420),doc.expiresOn,'Document expiry / renewal reminder from One.',doc.updated || doc.created);
     }
