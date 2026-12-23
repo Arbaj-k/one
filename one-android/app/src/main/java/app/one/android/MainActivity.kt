@@ -75,7 +75,12 @@ class MainActivity : Activity() {
         login.isEnabled = false
         status.text = "Restoring your secure One session…"
         scope.launch {
-            val valid = try { OneApi.restoreSession(this@MainActivity) } catch (_: Exception) { false }
+            val valid = try { OneApi.restoreSession(this@MainActivity) } catch (_: Exception) {
+                status.text = "Could not verify your session. Check your internet connection and retry."
+                updateSignedInState()
+                login.isEnabled = true
+                return@launch
+            }
             if (valid) {
                 status.text = "Connected to One. Your account is ready."
                 updateSignedInState()
