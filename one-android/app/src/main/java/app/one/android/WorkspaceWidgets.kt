@@ -24,6 +24,7 @@ import java.util.UUID
 private object WidgetData {
     private const val BASE = "https://tcthrfpkydcmenxwajfg.supabase.co"
     private const val KEY = "sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT"
+    private val pendingQueueLock = Any()
     private fun prefs(c: Context) = EncryptedSharedPreferences.create(c, "one_android_session",
         MasterKey.Builder(c).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
@@ -90,10 +91,12 @@ private object WidgetData {
         }
     }
     private fun queue(c: Context, op: JSONObject) {
-        val p = prefs(c)
-        val rows = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
-        rows.put(op)
-        p.edit().putString("widget_pending_ops", rows.toString()).apply()
+        synchronized(pendingQueueLock) {
+            val p = prefs(c)
+            val rows = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
+            rows.put(op)
+            p.edit().putString("widget_pending_ops", rows.toString()).commit()
+        }
     }
     private suspend fun replay(c: Context, token: String, uid: String) {
         val p = prefs(c)
@@ -133,7 +136,46 @@ private object WidgetData {
             .put("schema_version", row.optInt("schema_version", 4)).put("updated_at", java.time.Instant.now().toString())
         val saved = JSONArray(call("/rest/v1/user_workspaces?user_id=eq." + uid + "&revision=eq." + revision, "PATCH", token, payload))
         if (saved.length() == 0) throw IllegalStateException("Workspace changed on another device. Pending actions kept for retry.")
-        p.edit().remove("widget_pending_ops").putString("widget_last_snapshot", data.toString()).apply()
+        synchronized(pendingQueueLock) {
+            val processed = (0 until queued.length()).mapNotNull { index ->
+                queued.optJSONObject(index)?.let { op -> op.optString("opId").ifBlank { op.toString() } }
+            }.toSet()
+            val current = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
+            val remaining = JSONArray()
+            for (index in 0 until current.length()) {
+                val op = current.optJSONObject(index) ?: continue
+                val key = op.optString("opId").ifBlank { op.toString() }
+                if (key !in processed) remaining.put(op)
+            }
+            val editor = p.edit().putString("widget_last_snapshot", data.toString())
+            if (remaining.length() == 0) editor.remove("widget_pending_ops")
+            else editor.putString("widget_pending_ops", remaining.toString())
+            editor.commit()
+        }
+    }
+    suspend fun toggleTaskOfflineFirst(c: Context, taskId: String) {
+        require(taskId.isNotBlank()) { "Task is no longer available. Refresh and try again." }
+        synchronized(pendingQueueLock) {
+            val p = prefs(c)
+            val data = p.getString("widget_last_snapshot", null)?.let {
+                runCatching { JSONObject(it) }.getOrNull()
+            } ?: throw IllegalStateException("No saved task list yet. Connect once and refresh the widget.")
+            val tasks = data.optJSONArray("tasks") ?: JSONArray()
+            val task = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == taskId }
+                ?: throw IllegalStateException("Task not found. Refresh the widget.")
+            val desired = !task.optBoolean("done")
+            val now = System.currentTimeMillis()
+            task.put("done", desired).put("updated", now)
+            val queue = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
+            queue.put(JSONObject().put("opId", UUID.randomUUID().toString())
+                .put("type", "task_toggle").put("id", taskId)
+                .put("done", desired).put("updated", now))
+            val committed = p.edit().putString("widget_last_snapshot", data.toString())
+                .putString("widget_pending_ops", queue.toString()).commit()
+            if (!committed) throw IllegalStateException("Could not save this task offline. Please try again.")
+        }
+        runCatching { snapshot(c) }
     }
     suspend fun toggleTask(c: Context, taskId: String) {
         val cached = prefs(c).getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -348,7 +390,7 @@ class WidgetActionReceiver : android.content.BroadcastReceiver() {
             try {
                 try {
                     when (i.action) {
-                        "complete_task" -> WidgetData.toggleTask(c, i.getStringExtra("taskId").orEmpty())
+                        "complete_task" -> WidgetData.toggleTaskOfflineFirst(c, i.getStringExtra("taskId").orEmpty())
                         "toggle_focus" -> {
                             val p = c.getSharedPreferences("one_focus_widget", 0)
                             val end = p.getLong("end", 0L)
