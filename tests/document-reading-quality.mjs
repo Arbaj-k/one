@@ -54,14 +54,14 @@ assert.ok(evidence.evidence.some(item=>item.text.includes('12 जनवरी 20
 assert.ok(evidence.evidence.some(item=>item.text.includes('09:05 AM')),'small time text must be preserved');
 
 // OCR source is canonical when stale cached chunks are shorter.
-const stale={id:'stale',name:'Poster.pdf',extractedText:`'[Page 1]
+const stale={id:'stale',name:'Poster.pdf',extractedText:`[Page 1]
 CODERED 5.0 HACKATHON
 24-25 January 2027`,chunks:[{text:'old short text',page:1}]};
 const refreshed=api.aiBuildDocumentEvidence([stale],'hackathon date');
 assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')),'fresh full OCR must replace stale short chunks');
 
 // A short follow-up must reuse the only saved event poster even when its wording differs from the OCR text.
-const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:`'[Page 1]
+const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:`[Page 1]
 CODERED 5.0 HACKATHON
 24th-25th January 2027`,chunks:[]};
 const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
