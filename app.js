@@ -127,23 +127,57 @@ function openAIFileDB(){
   req.onerror=()=>reject(req.error||new Error('Could not open local file storage.'));
  });
 }
+async function getLocalDocumentEncryptionKey(){
+ if(!globalThis.crypto?.subtle)throw new Error('Secure local encryption is unavailable in this browser.');
+ const db=await openAIFileDB();
+ try{
+  const existing=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('workspace','readonly'),req=tx.objectStore('workspace').get('local-document-encryption-key-v1');
+   req.onsuccess=()=>resolve(req.result?.value||null);req.onerror=()=>reject(req.error);
+  });
+  if(existing)return existing;
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('workspace','readwrite');
+   tx.objectStore('workspace').put({key:'local-document-encryption-key-v1',value:key,updated:Date.now()});
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  return key;
+ }finally{db.close()}
+}
 async function saveOriginalDocument(id,file){
+ const key=await getLocalDocumentEncryptionKey();
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await file.arrayBuffer());
+ const encryptedBlob=new Blob([encrypted],{type:'application/octet-stream'});
  const db=await openAIFileDB();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('files','readwrite');
-  tx.objectStore('files').put({id,name:file.name,type:file.type||'',size:file.size,blob:file,updated:Date.now()});
+  tx.objectStore('files').put({id,name:file.name,type:file.type||'',size:file.size,blob:encryptedBlob,iv:Array.from(iv),encrypted:true,updated:Date.now()});
   tx.oncomplete=()=>{db.close();resolve(true)};
-  tx.onerror=()=>{const err=tx.error||new Error('Could not save original file.');db.close();reject(err)};
-  tx.onabort=()=>{const err=tx.error||new Error('Local file save was cancelled.');db.close();reject(err)};
+  tx.onerror=()=>{const err=tx.error||new Error('Could not save encrypted original file.');db.close();reject(err)};
+  tx.onabort=()=>{const err=tx.error||new Error('Encrypted local file save was cancelled.');db.close();reject(err)};
  });
 }
 async function getOriginalDocument(id){
  const db=await openAIFileDB();
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('files','readonly'),req=tx.objectStore('files').get(id);
-  req.onsuccess=()=>{db.close();resolve(req.result||null)};
-  req.onerror=()=>{const err=req.error||new Error('Could not read original file.');db.close();reject(err)};
- });
+ let record;
+ try{
+  record=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('files','readonly'),req=tx.objectStore('files').get(id);
+   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Could not read original file.'));
+  });
+ }finally{db.close()}
+ if(!record?.blob)return record||null;
+ if(record.encrypted){
+  const key=await getLocalDocumentEncryptionKey();
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(record.iv||[])},key,await record.blob.arrayBuffer());
+  return {...record,blob:new Blob([plain],{type:record.type||''})};
+ }
+ // One-time migration for existing plaintext IndexedDB records.
+ const legacyBlob=record.blob;
+ await saveOriginalDocument(id,new File([legacyBlob],record.name||'document',{type:record.type||''}));
+ return {...record,encrypted:true,blob:legacyBlob};
 }
 async function removeOriginalDocument(id){
  try{const db=await openAIFileDB();await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}catch(err){console.warn("Operation failed; diagnostic details redacted.")}
@@ -174,30 +208,11 @@ async function documentFileForOcr(file){
  }finally{bitmap.close?.()}
 }
 async function syncOriginalDocumentToCloud(record,file){
- if(!record||!file)throw new Error('Original document is unavailable.');
- if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine){record.cloudUploadStatus='pending';return false}
- const ownerId=cloudUser.id,mimeType=normalizedDocumentMime(file);
- if(!['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mimeType))throw new Error('Unsupported document type for cloud storage.');
- const safeName=String(record.originalName||file.name||'document').normalize('NFKC').replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^\.+/,'').slice(0,120)||'document';
- const storagePath=ownerId+'/'+record.id+'/'+safeName;
- const stagingPath=ownerId+'/pending/'+record.id+'/'+crypto.randomUUID()+'/'+safeName;
- const {error:uploadError}=await cloudClient.storage.from('one-document-staging').upload(stagingPath,file,{upsert:false,contentType:mimeType,cacheControl:'0'});
- if(uploadError)throw uploadError;
- const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();const accessToken=sessionData?.session?.access_token;
- if(sessionError||!accessToken){await cloudClient.storage.from('one-document-staging').remove([stagingPath]);throw new Error('Sign in again to finish secure document upload.')}
- let response;
- try{
-  response=await fetch(CLOUD_URL+'/functions/v1/one-document-upload',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+accessToken},body:JSON.stringify({storage_path:stagingPath,document_id:String(record.id),file_name:String(record.originalName||file.name||safeName).slice(0,255),mime_type:mimeType,byte_size:file.size,extracted_text:String(record.extractedText||'').slice(0,180000),display_name:String(record.name||record.originalName||file.name||safeName).slice(0,255),document_type:record.type||'file',ocr_status:record.ocrStatus||'pending',json_status:record.jsonStatus||'pending'})});
- }catch(error){
-  await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});
-  throw new Error('Network interrupted during secure upload. Your local document is safe; reconnect and retry.');
- }
- let result={};try{result=await response.json()}catch(_){}
- if(!response.ok||!result.ok){await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});throw new Error(result.error||'Secure document upload failed.')}
- if(result.storage_path!==storagePath){await cloudClient.storage.from('one-document-staging').remove([stagingPath]).catch(()=>{});throw new Error('Secure upload returned an unexpected storage path.');}
- if(ownerId!==cloudUser?.id)return false;
- record.storagePath=storagePath;record.cloudUploadStatus='synced';record.cloudUploadedAt=Date.now();record.cloudMetadataSyncedAt=Date.now();record.cloudMetadataSyncStatus='synced';record.cloudUploadError='';record.updated=Date.now();persist();return true;
+ // Original PDF/image bytes are browser-local only and are never uploaded.
+ if(record){record.cloudUploadStatus='local_only';record.cloudUploadError='Original file stays in this browser only.';}
+ return false;
 }
+
 async function syncCloudDocumentMetadata(record){
  if(!record?.storagePath||!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine){if(record)record.cloudMetadataSyncStatus='pending';return false}
  const ownerId=cloudUser.id;
@@ -218,23 +233,15 @@ async function syncCloudDocumentMetadata(record){
  }
 }
 async function syncPendingDocumentFiles(){
- if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
+ // Do not retry or enqueue original-file uploads. Only local IndexedDB copies are retained.
  for(const record of (data.documents||[])){
-  if(!record?.id||record.cloudUploadStatus==='uploading')continue;
-  if(record.storagePath){
-   const localVersion=Number(record.updated||record.ocrCompletedAt||record.jsonConvertedAt||record.createdAt||record.created||0);
-   if(record.cloudMetadataSyncStatus!=='synced'||Number(record.cloudMetadataSyncedAt||0)<localVersion){
-    await syncCloudDocumentMetadata(record);
-   }
-   continue;
+  if(record?.id&&!record.storagePath){
+   record.cloudUploadStatus='local_only';
+   record.cloudUploadError='Original file stays in this browser only.';
   }
-  let stored;try{stored=await getOriginalDocument(record.id)}catch(_){}
-  if(!stored?.blob)continue;
-  record.cloudUploadStatus='uploading';
-  try{await syncOriginalDocumentToCloud(record,stored.blob)}
-  catch(error){record.cloudUploadStatus='pending';record.cloudUploadError=String(error.message||'Cloud upload failed').slice(0,300);console.warn('Document cloud sync failed; details redacted.')}
  }
 }
+
 async function syncPendingDocumentDeletes(){
  if(!cloudReady||!cloudUser?.id||!cloudClient||!navigator.onLine)return;
  for(const item of (Array.isArray(data.deletedCloudDocuments)?data.deletedCloudDocuments:[])){
@@ -1316,7 +1323,7 @@ async function recoverLegacyDocumentText(){
    if(clean.length>=12){
     refreshed.extractedText=extracted;refreshed.chunks=splitDocumentIntoChunks(extracted);
     refreshed.ocrQuality=Math.round(documentTextQuality(extracted)*100);
-    refreshed.ocrEngine='gemini-vision-auto-recovery';refreshed.ocrStatus='complete';
+    refreshed.ocrEngine='browser-text-recovery';refreshed.ocrStatus='complete';
     refreshed.ocrCompletedAt=Date.now();refreshed.extractionCompletedAt=Date.now();refreshed.legacyRecoveryStatus='recovered';
     refreshed.jsonStatus=refreshed.extractedJson?'saved_to_knowledge':refreshed.jsonStatus;
     persist();await syncCloudDocumentMetadata(refreshed);await autoProcessDocumentInsights(refreshed.id);
@@ -1375,8 +1382,7 @@ async function retryDocumentOCR(id){
    doc.extractedText=readable||'[No readable text detected. Original file is available for AI analysis.]';
    doc.chunks=splitDocumentIntoChunks(doc.extractedText);doc.name=file.name;doc.originalName=file.name;doc.mimeType=mimeType;doc.size=file.size;doc.fileStored=true;doc.created=Date.now();doc.ocrQuality=Math.round(documentTextQuality(readable)*100);doc.ocrEngine=isPdf?'pdf-text-layer+tesseract':'tesseract';doc.ocrCompletedAt=Date.now();doc.ocrStatus=readable?'complete':'failed';doc.extractedJson=documentTextToJSON(doc.name,doc.extractedText);
    persist();render();
-   // Always send the original file for visual extraction, even when browser OCR returns no text.
-   if(cloudReady&&cloudUser){try{await syncOriginalDocumentToCloud(doc,file)}catch(syncError){console.warn('Retry file cloud sync did not complete; local original is retained.')}}
+   // Original files are browser-local only. Retry extraction from the local browser copy; never upload the original.
    await convertDocumentToJSON(id);
    const recovered=String(doc.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim();
    if(recovered.length>=12)await autoProcessDocumentInsights(id);
@@ -1536,9 +1542,10 @@ async function processUploadedDocumentsOnce(files,sourceNoteId=null,existingReco
    data.documents=data.documents||[];
    const extractedJson=documentTextToJSON(file.name,extractedText);
    const existingRecord=(data.documents||[]).find(item=>item.id===id);const documentRecord={id,name:existingRecord?.name||file.name,originalName:file.name,type:isPdf?'pdf':'image',mimeType,size:file.size,pageCount:isPdf?(typeof pdf!=='undefined'?pdf.numPages:existingRecord?.pageCount||0):1,extractedText,extractedJson,chunks:splitDocumentIntoChunks(extractedText),ocrQuality:Math.round(documentTextQuality(usableText)*100),ocrEngine:window.Tesseract?'tesseract-eng+hin':'pdf-text-layer',ocrCompletedAt:Date.now(),created:existingRecord?.created||Date.now(),createdAt:existingRecord?.createdAt||Date.now(),updated:Date.now(),tags:existingRecord?.tags||[],note:existingRecord?.note||'',sourceNoteId:sourceNoteId||existingRecord?.sourceNoteId||null,sourceKind:sourceNoteId?'note-attachment':'uploaded-file',fileStored:fileStored||existingRecord?.fileStored||false,jsonStatus:'text_extracted',ocrStatus:ocrFailed?'failed':'complete',cloudUploadStatus:existingRecord?.cloudUploadStatus||'pending'};if(existingRecord)Object.assign(existingRecord,documentRecord);else data.documents.push(documentRecord);
-   // A deliberate file upload enables document context for Ask One so extracted text/JSON can answer follow-up questions.
+   // A deliberate upload enables document context. The original bytes remain only in this browser.
+   documentRecord.cloudUploadStatus='local_only';documentRecord.cloudUploadError='Original file stays in this browser only.';
    data.aiPrivacy=data.aiPrivacy||{};data.aiPrivacy.documents=true;
-   persist();if(cloudReady&&cloudUser){documentRecord.cloudUploadStatus='uploading';try{await Promise.race([syncOriginalDocumentToCloud(documentRecord,file),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Cloud upload timed out')),20000))])}catch(uploadError){documentRecord.cloudUploadStatus='pending';documentRecord.cloudUploadError=String(uploadError.message||'Cloud upload failed').slice(0,300);persist();toast('File saved locally. Cloud upload will retry when connected.')}}if(window.OneAnalytics)window.OneAnalytics.trackEvent('document_uploaded',page);render();setProgress(92,'Processing '+file.name);toast('File uploaded. Extracting readable text and document data…');try{if(fileStored){await convertDocumentToJSON(id);const refreshed=(data.documents||[]).find(item=>item.id===id);const hasRecoveredText=String(refreshed?.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim().length>=12;if(hasRecoveredText){refreshed.ocrStatus='complete';refreshed.ocrQuality=Math.max(Number(refreshed.ocrQuality)||0,Math.round(documentTextQuality(refreshed.extractedText)*100));refreshed.ocrEngine=ocrFailed?'gemini-vision':'gemini-vision+browser-ocr';persist();await autoProcessDocumentInsights(id)}else if(refreshed?.jsonStatus==='saved_to_knowledge'){refreshed.ocrStatus='complete';refreshed.ocrEngine='gemini-vision';persist();toast('Document visually processed. Text layer was unavailable; see structured data.')}else{toast('Original file saved. Automatic text reading was incomplete; use Retry OCR after checking the file quality.')}}else{toast('Original file was not saved locally, so visual reading could not start. Retry the upload.')}}catch(processError){console.warn('Document visual extraction did not complete; original file is retained.');}
+   persist();if(window.OneAnalytics)window.OneAnalytics.trackEvent('document_uploaded',page);render();setProgress(92,'Processing '+file.name);toast('File uploaded. Extracting readable text and document data…');try{if(fileStored){await convertDocumentToJSON(id);const refreshed=(data.documents||[]).find(item=>item.id===id);const hasRecoveredText=String(refreshed?.extractedText||'').replace(/\[Page\s+\d+\]|\[No readable text[^\]]*\]|\[No selectable text[^\]]*\]/gi,'').trim().length>=12;if(hasRecoveredText){refreshed.ocrStatus='complete';refreshed.ocrQuality=Math.max(Number(refreshed.ocrQuality)||0,Math.round(documentTextQuality(refreshed.extractedText)*100));refreshed.ocrEngine=(refreshed.ocrEngine||'browser-text')+'+structured-extraction';persist();await autoProcessDocumentInsights(id)}else if(refreshed?.jsonStatus==='saved_to_knowledge'){refreshed.ocrStatus='complete';refreshed.ocrEngine='browser-text+structured-extraction';persist();toast('Document visually processed. Text layer was unavailable; see structured data.')}else{toast('Original file saved. Automatic text reading was incomplete; use Retry OCR after checking the file quality.')}}else{toast('Original file was not saved locally, so visual reading could not start. Retry the upload.')}}catch(processError){console.warn('Document visual extraction did not complete; original file is retained.');}
   }catch(err){
    console.warn('Document extraction failed; attempting to preserve the original upload.');
    const alreadySaved=(data.documents||[]).some(item=>item.originalName===file.name&&Number(item.size)===Number(file.size)&&Number(item.created||0)>=uploadStartedAt-1000);
@@ -1566,20 +1573,10 @@ async function convertDocumentToJSON(id){
  doc.jsonStatus='processing';doc.jsonError='';persist();render();
  try{
   const token=await getStudentBrainAIToken();
-  // Send the original file as visual evidence as well as OCR text. OCR alone can
-  // lose Hindi glyphs, handwriting, table columns, and diagram labels.
-  let originalFile,storagePath=doc.storagePath||'';
-  try{
-   const original=await getOriginalDocument(id),blob=original?.blob;
-   const mimeType=String(original?.type||doc.mimeType||(doc.type==='pdf'?'application/pdf':'')).toLowerCase();
-   if(blob&&blob.size>0&&blob.size<=3*1024*1024&&(['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mimeType))){
-    originalFile={name:doc.originalName||doc.name,mimeType,dataBase64:await fileToBase64(blob)};
-   }else if(blob&&blob.size>3*1024*1024&&!storagePath){
-    throw new Error('Original file is still syncing securely. Wait until Cloud sync is complete, then retry extraction.');
-   }
-  }catch(fileError){if(!storagePath)throw fileError;console.warn("Using the authenticated private Storage copy for visual extraction.");}
-  if(!originalFile&&!storagePath)throw new Error('Original file is unavailable. Re-upload it or finish cloud sync before extraction.');
-  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText,originalFile,storagePath:!originalFile?storagePath:undefined})});
+  // Privacy mode: original PDF/image bytes stay in IndexedDB and are never read into a cloud request.
+  if(!String(doc.extractedText||'').trim())throw new Error('No locally extracted text is available. Retry local OCR or upload a clearer scan.');
+  // Send extracted text only. Never send original PDF/image bytes or a cloud storage path.
+  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText})});
   let payload={};try{payload=await response.json()}catch{}
   if(!response.ok)throw new Error(payload.error||'Document conversion failed.');
   if(!payload.json||typeof payload.json!=='object'||Array.isArray(payload.json)||!payload.json.structured_data||typeof payload.json.structured_data!=='object')throw new Error('Generated JSON did not pass validation.');
@@ -1594,7 +1591,7 @@ async function convertDocumentToJSON(id){
    throw new Error('No readable text was recovered. The original file may be unavailable or unreadable. Re-upload the original file to run OCR again.');
   }
   doc.extractedJson=payload.json;
-  if(recoveredText){doc.extractedText=recoveredText;doc.chunks=splitDocumentIntoChunks(recoveredText);doc.ocrQuality=Math.round(documentTextQuality(recoveredText)*100);doc.ocrEngine='gemini-vision';doc.ocrStatus='complete';}
+  if(recoveredText){doc.extractedText=recoveredText;doc.chunks=splitDocumentIntoChunks(recoveredText);doc.ocrQuality=Math.round(documentTextQuality(recoveredText)*100);doc.ocrEngine='browser-text+structured-extraction';doc.ocrStatus='complete';}
   doc.jsonStatus='saved_to_knowledge';doc.jsonSavedToKnowledge=true;doc.jsonConvertedAt=Date.now();doc.jsonSavedAt=Date.now();doc.updated=Date.now();doc.structuredSearchText=JSON.stringify(payload.json);persist();if(doc.storagePath)syncCloudDocumentMetadata(doc);render();toast('Structured JSON saved to My Knowledge');
  }catch(error){doc.jsonStatus='error';doc.jsonError=String(error.message||'Conversion failed');persist();render();console.warn("Operation failed; diagnostic details redacted.");toast(error.message||'Could not convert document');}
 }
@@ -1625,7 +1622,10 @@ function splitDocumentIntoChunks(text){
   let block=[],lastHeader='';
   const flush=()=>{if(block.length){chunks.push({text:block.join('\n'),page});block=[]}};
   lines.forEach((line,index)=>{
-   const header=/^(?:subject|course|paper|date|day|time|start|end|room|venue|semester)\b/i.test(line)||(/(?:\||\t)/.test(line)&&/\b(?:subject|course|paper|date|day|time|start|end|room|venue|semester)\b/i.test(line));
+   // Treat a labelled field as a table header only when it actually has columns.
+   // Plain lines such as "Date: 12 January" or "Subject: Mathematics" are evidence,
+   // not headers to discard.
+   const header=/(?:\||\t|\s{2,})/.test(line)&&/\b(?:subject|course|paper|date|day|time|start|end|room|venue|semester)\b/i.test(line);
    const row=/[|\t]/.test(line)&&(/\d|[A-Z]{2,}/i.test(line));
    if(header){flush();lastHeader=line;return}
    if(row){
@@ -1792,7 +1792,7 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
  const intent=aiQueryIntent(question),maxDocs=limits.maxDocs??6,maxChunks=limits.maxChunks??24,maxChars=limits.maxChars??30000;
  const rawQuestion=String(question||'');
  const mealMenuQuestion=/\b(?:mess|menu|meal|breakfast|lunch|dinner|refreshment|snack|hostel|canteen|food)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:मेस|भोजन|नाश्ता|दोपहर का खाना|रात का खाना)/iu.test(rawQuestion);
- const documentQuestion=/\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:इस|उस|इसमें|उसमें|दस्तावेज़|दस्तावेज|तस्वीर|फोटो|पीडीएफ|सेव|अपलोड|मेस|भोजन|नाश्ता)/iu.test(rawQuestion);
+ const documentQuestion=/\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|hackathons?|events?|fests?|conferences?|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\b|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(?:इस|उस|इसमें|उसमें|दस्तावेज़|दस्तावेज|तस्वीर|फोटो|पीडीएफ|सेव|अपलोड|मेस|भोजन|नाश्ता)/iu.test(rawQuestion);
  const documentList=(documents||[]).filter(doc=>doc&&doc.id&&(!targetDocId||doc.id===targetDocId));
  const candidates=documentList.map(doc=>{
   const savedText=aiDocumentExtractedText(doc);
@@ -1806,7 +1806,8 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
   const ranked=aiRankDocumentChunks(sourceChunks,question),matching=ranked.filter(chunk=>chunk.score>0);
   // Meal menus and explicit document questions need the complete saved extract:
   // a Monday query must not lose Monday's row because OCR wording scored poorly.
-  if(targetDocId||(mealMenuQuestion&&matching.length)){
+  // A saved document may be the only context for a short follow-up such as “hackathon kab hai?”. If it is the sole candidate, retain its complete page-labelled extract even when the follow-up words do not occur verbatim in OCR text.
+  if(targetDocId||(documentQuestion&&documentList.length===1)||(mealMenuQuestion&&matching.length)){
    const complete=sourceChunks.map((item,index)=>({...item,index,score:Math.max(0.01,aiChunkIntentScore(item,intent))}))
     .filter(item=>String(item.text||'').trim()).slice(0,Math.min(maxChunks,32));
    if(complete.length)return {doc,matching:complete,docScore:targetDocId?100:10};
@@ -2009,7 +2010,13 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  if(!privacy.projects)selectedWorkspace.intelligence={...selectedWorkspace.intelligence,projectRisks:undefined};
  if(!privacy.money)selectedWorkspace.intelligence={...selectedWorkspace.intelligence,spendingInsights:undefined};
  const sourceAllowed=source=>(privacy.notes||!source.startsWith('Note: '))&&(privacy.tasks||!source.startsWith('Task: '))&&(privacy.projects||!source.startsWith('Project: '))&&(privacy.memories||!source.startsWith('Personal memory: '))&&(privacy.people||source!=='People & Follow-ups')&&(privacy.money||source!=='Money & Udhaar')&&(allowDocumentContext||!(/^(?:File: |Document JSON: )/.test(source)));
- const body={message:question,mode:mode||undefined,workspace:{...selectedWorkspace,today:today(),timezone:workspaceTimezone(),dateInterpretation:'Interpret aaj/today as workspace.today. Interpret kal/tomorrow as the next calendar day for future reminders; interpret kal/yesterday only when the user clearly describes a past event (e.g. diya tha, hua tha, yesterday). Never claim data is not uploaded when the user is asking to create a reminder or briefing; use the local workspace action flow.'},allowedSources:context.sources.filter(sourceAllowed),inlineFile:allowDocumentContext?context.inlineFile:undefined,fileRef:allowDocumentContext?context.fileRef:undefined};
+ // Supply a bounded recent chat window so follow-up document questions can resolve
+ // references from the conversation without relying on model-side hidden history.
+ const recentChatContext=(Array.isArray(data.messages)?data.messages:[])
+  .slice(-12)
+  .filter(message=>message&&['user','assistant'].includes(message.role)&&String(message.content||'').trim())
+  .map(message=>({role:message.role,content:String(message.content).slice(0,1400),sources:Array.isArray(message.sources)?message.sources.filter(source=>typeof source==='string').slice(0,6):[]}));
+ const body={message:question,mode:mode||undefined,workspace:{...selectedWorkspace,recentChatContext,today:today(),timezone:workspaceTimezone(),dateInterpretation:'Interpret aaj/today as workspace.today. Interpret kal/tomorrow as the next calendar day for future reminders; interpret kal/yesterday only when the user clearly describes a past event (e.g. diya tha, hua tha, yesterday). Never claim data is not uploaded when the user is asking to create a reminder or briefing; use the local workspace action flow.'},allowedSources:context.sources.filter(sourceAllowed),inlineFile:allowDocumentContext?context.inlineFile:undefined,fileRef:allowDocumentContext?context.fileRef:undefined};
  let response,networkError;
  const endpoint='https://one-api-edge.khanarbaz62167.workers.dev/v1/ai';
  // Bound every AI request so a stalled network cannot leave Ask One loading forever.
@@ -2306,7 +2313,7 @@ const ASK_ONE_INTENT_MAP={
  files:['file','files','pdf','image','photo','document','documents','upload','uploaded','bill','bills','dikhao','dikhado','kahan','where','picture','scan','receipt','फाइल','दस्तावेज']
 };
 function askOneNormalize(query){
- return String(query||'').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+ return String(query||'').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
 }
 function askOneDocumentKeywordMatch(question,searchable){
  const ignored=new Set(['the','and','for','from','with','what','whats','when','where','which','who','how','does','did','are','was','were','this','that','these','those','tell','show','give','please','about','document','documents','file','files','pdf','image','photo','uploaded','saved','hai','hain','kya','ka','ki','ke','ko','me','mai','mein','par','se','kaun','kab','kahan','kaise','batao','bata','mujhe','mera','meri','mere','iska','iske','iski','isme','issme','usme','usse','isse','yeh','ye','woh','vo','aur','date','time','event','details','detail','information','info','content','written','mentioned','according','inside','on','in','at','to','a','an','is','it']);

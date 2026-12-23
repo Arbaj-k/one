@@ -137,7 +137,7 @@ for (const token of [
  'ocrQuality:Math.round(documentTextQuality(usableText)*100)',
 ]) assert.ok(source.includes(token),'Document extraction feature missing: '+token);
 assert.ok(documentFunction.includes('Hindi (Devanagari), or mixed Hindi-English/Hinglish'),'Structured extraction prompt must support Hindi and Hinglish');
-assert.ok(documentFunction.includes('parts.push({ inline_data: { mime_type: originalFile.mimeType, data: originalFile.dataBase64 } })'),'Document JSON must use original PDF/image bytes as visual evidence when provided.');
+assert.ok(documentFunction.includes('parts.push({ inline_data: { mime_type: file.mimeType, data: file.dataBase64 } })'),'Document JSON must attach original images or rendered scanned PDF pages as visual evidence.');
 assert.ok(documentFunction.includes('visualData.length > 4_194_304'),'Document JSON must reject oversized visual payloads without truncating them.');
 assert.ok(documentFunction.includes('image/webp'),'Structured extraction must accept WEBP images');
 assert.ok(documentExtractor.includes("type:'expiry'")&&documentExtractor.includes("type:'deadline'")&&documentExtractor.includes("type:'amount'"),'Structured extraction must classify expiry, deadline and amount fields');
@@ -186,8 +186,8 @@ for (const token of [
   'function render()', 'function aiAnswer(question)', 'function processUploadedDocuments',
   'const structuredDocuments=rankedJson.map(({doc})=>',
   'extracted_text:aiDocumentExtractedText(doc).slice(0,10000)',
-  'if(targetDocId||(mealMenuQuestion&&matching.length))',
-  'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\\b',
+  'if(targetDocId||(documentQuestion&&documentList.length===1)||(mealMenuQuestion&&matching.length))',
+  'const documentQuestion=/\\b(?:pdfs?|images?|photos?|pictures?|documents?|files?|scans?|receipts?|bills?|invoices?|screenshots?|saved info(?:rmation)?|my knowledge|uploaded|saved file|saved document|hackathons?|events?|fests?|conferences?|menu|mess|meal|breakfast|lunch|dinner|refreshment|hostel)\\b',
   'if(!doc.extractedJson?.structured_data)await convertDocumentToJSON(doc.id)',
   'function persist()', 'function migrateData(raw)', 'function restoreData()',
   'function exportData()', 'function studyPlanner()', 'function projects()',

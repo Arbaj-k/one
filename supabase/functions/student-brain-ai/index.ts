@@ -65,12 +65,79 @@ Deno.serve(async (req: Request) => {
     const dateValues = Object.fromEntries(dateParts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
     workspace.timezone = workspaceTimezone;
     workspace.today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
-    const workspaceText = JSON.stringify(workspace);
-    if (workspaceText.length > 55000) return json(req, { error: "Your combined workspace context is too large. Try a more specific question or reduce the number of very large uploads." }, 413);
-
     const allowedSources = Array.isArray(body?.allowedSources)
       ? [...new Set(body.allowedSources.filter((s: unknown): s is string => typeof s === "string").map((s: string) => s.slice(0, 220)))].slice(0, 60)
       : [];
+
+    // LlamaIndex hybrid retrieval: semantic vectors + BM25 keyword matching.
+    // Documents are supplied only from this authenticated user's workspace context.
+    const pdfServiceUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\\/$/, "");
+    const pdfServiceSecret = Deno.env.get("ONE_PDF_EXTRACTOR_SECRET") || "";
+    if (pdfServiceUrl && pdfServiceSecret && message && Array.isArray(workspace.documents)) {
+      const bySource = new Map<string, { source: string; content: string; document_id?: string; page?: number }>();
+      const addDocument = (source: string, content: string, id?: string, page?: number) => {
+        const cleanSource = source.slice(0, 240);
+        const cleanContent = content.trim().slice(0, 20_000);
+        if (!cleanSource || !cleanContent || !allowedSources.includes(cleanSource)) return;
+        const existing = bySource.get(cleanSource);
+        if (existing) existing.content = (existing.content + "\\n\\n" + cleanContent).slice(0, 20_000);
+        else bySource.set(cleanSource, { source: cleanSource, content: cleanContent, document_id: id, page });
+      };
+      for (const item of (workspace.documents as any[]).slice(0, 24)) {
+        if (!item || typeof item !== "object") continue;
+        const name = asText(item.name, 180) || "Saved document";
+        const content = [asText(item.content, 20_000), item.json ? JSON.stringify(item.json).slice(0, 8_000) : ""].filter(Boolean).join("\\n");
+        const blocks = content.split(/(?=\\[File: )/).filter(Boolean);
+        if (blocks.length) {
+          for (const block of blocks) {
+            const match = block.match(/^\\[([^\\]]+)\\]\\n([\\s\\S]*)$/);
+            if (!match) continue;
+            const source = match[1].slice(0, 240);
+            const pageMatch = source.match(/ · Page (\\d+)$/);
+            addDocument(source, match[2], asText(item.id, 128), pageMatch ? Number(pageMatch[1]) : undefined);
+          }
+        } else {
+          addDocument("File: " + name, content, asText(item.id, 128));
+        }
+      }
+      for (const item of (Array.isArray(workspace.structuredDocuments) ? workspace.structuredDocuments : []).slice(0, 24)) {
+        if (!item || typeof item !== "object") continue;
+        const name = asText(item.name, 180) || "Saved document";
+        const source = "Document JSON: " + name;
+        const content = [asText(item.extracted_text, 20_000), item.structured_data ? JSON.stringify(item.structured_data).slice(0, 12_000) : ""].filter(Boolean).join("\\n");
+        addDocument(source, content, asText(item.id, 128));
+      }
+      if (bySource.size) {
+        try {
+          const response = await fetch(pdfServiceUrl + "/v1/retrieve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-one-extractor-secret": pdfServiceSecret },
+            body: JSON.stringify({ query: message, documents: [...bySource.values()], top_k: 8 }),
+            signal: AbortSignal.timeout(12000),
+          });
+          if (response.ok) {
+            const result = await response.json();
+            const evidence = Array.isArray(result?.evidence) ? result.evidence : [];
+            workspace.documentRetrieval = {
+              strategy: "llamaindex-hybrid",
+              evidence: evidence.slice(0, 8).filter((item: any) =>
+                item && typeof item.text === "string" && allowedSources.includes(String(item.source || ""))
+              ).map((item: any) => ({
+                source: String(item.source).slice(0, 240),
+                page: Number.isInteger(item.page) ? item.page : null,
+                text: String(item.text).slice(0, 6000),
+              })),
+            };
+          }
+        } catch {
+          // Existing local keyword retrieval remains available if the optional
+          // private LlamaIndex service is temporarily unreachable.
+        }
+      }
+    }
+
+    const workspaceText = JSON.stringify(workspace);
+    if (workspaceText.length > 55000) return json(req, { error: "Your combined workspace context is too large. Try a more specific question or reduce the number of very large uploads." }, 413);
 
     const inlineFile = body?.inlineFile;
     let validatedInline: { label: string; name: string; mimeType: string; data: string } | null = null;
@@ -132,7 +199,16 @@ DOCUMENT READING CONTRACT (HIGHEST PRIORITY FOR OCR / EXTRACTION REQUESTS):
 - Uploading or attaching a file must never change Ask One's selected mode to Task. File presence alone is not an action request.
 
 PDF / IMAGE / TEXT ANSWERING:
-- When an attached PDF or image is supplied, inspect it as primary evidence. Use saved OCR text and structured document data first, and inspect the original attachment visually when present.
+- Before saying information is missing, inspect BOTH the retrieved document/image evidence (including workspace.documentRetrieval.evidence, structuredDocuments, saved OCR text, and page-labelled extracts) AND any recent conversation/chat history actually supplied in the workspace context. Do not assume chat history exists if it was not supplied.
+- For dates, events, timetables, names, venues, amounts, or other specific details, search semantically related headings, aliases, partial phrases, dates, and table rows. Match meaning even when the user's wording differs from the document wording, but only connect facts when the evidence supports the match.
+- Never say "Saved documents mein iski jankari nahi hai" or equivalent until all relevant supplied document evidence and supplied recent chat context have been checked.
+- For every answer that uses an uploaded or saved document, include a final source line in the answer text: "Sources: File: <exact filename> · Page <page number>". Use the exact filename and page number from the supporting source metadata. If page metadata is unavailable, write "Sources: File: <exact filename> · Page reference unavailable". If multiple pages support the answer, list each relevant page. Never invent a filename or page number.
+- The JSON "sources" array must also contain the exact supporting source labels from the allow-list. Do not cite a source that does not support the answer. Keep the source line concise and do not expose raw retrieval snippets.
+- If the question is answered by recent chat context rather than a file, identify that it came from recent conversation context; do not invent a filename/page citation.
+- Reply in the same language as the question, including Hinglish/Hindi/English. Keep the fallback phrase in the user's language.
+- When a retrieved chunk has a filename but no page number, cite the filename and explicitly state that the page reference is unavailable.
+- When an answer is supported by only part of a multi-page document, cite only the pages that support the answer; do not claim to have inspected pages absent from supplied context.
+- When an attached PDF or image is supplied, inspect it as primary evidence. Use saved OCR text and structured document data first, and inspect the original attachment visually when present. Use saved OCR text and structured document data first, and inspect the original attachment visually when present.
 - Read all supplied pages relevant to the question, including scanned text, tables, screenshots, handwriting, and diagrams. Never claim to have read pages or files that were not supplied.
 - Answer personal/document questions only from supplied file content and relevant saved workspace data. Cite page/section when available.
 - If the answer is absent, say "File mein yeh info nahi hai" (or the same meaning in the user's language). Clearly label optional general knowledge as general knowledge; never present it as file content.

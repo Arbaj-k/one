@@ -26,24 +26,17 @@ const after=context.mergeWorkspaceSnapshots(next,{tasks:[{id:'removed',title:'St
 assert.equal(after.tasks.some(x=>x.id==='removed'),false,'A deleted record must not resurrect from a stale remote snapshot');
 assert.ok(after.notes.some(x=>x.id==='kept'),'Unchanged records must survive merge');
 const has=(needle,label)=>assert.ok(app.includes(needle),label);
-const uploadFn=fs.readFileSync('supabase/functions/one-document-upload/index.ts','utf8');
-has("storage.from('one-document-staging').upload","Documents must upload to an owner-scoped private staging bucket");
-has("CLOUD_URL+'/functions/v1/one-document-upload'","Staged documents must pass through server-side validation before promotion");
-assert.ok(uploadFn.includes('signature(bytes,mime)'),'Server must verify file signatures before promotion');
-assert.ok(uploadFn.includes('from("user_documents").upsert'),'Document metadata must be persisted by the trusted server');
-assert.ok(uploadFn.includes('one_consume_rate_limit'),'Document promotion must be rate limited');
 const appSource=fs.readFileSync('app.js','utf8');
 const secureUploadStart=appSource.indexOf('async function syncOriginalDocumentToCloud');
 const secureUploadEnd=appSource.indexOf('\nasync function syncCloudDocumentMetadata',secureUploadStart);
 const secureUpload=appSource.slice(secureUploadStart,secureUploadEnd);
-assert.ok(secureUpload.includes('Network interrupted during secure upload'), 'Network failures during document promotion must show a recoverable message');
-assert.ok(secureUpload.includes("from('one-document-staging').remove([stagingPath]).catch"), 'Failed secure uploads must clean up their staged file');
+assert.ok(secureUpload.includes("record.cloudUploadStatus='local_only'") && secureUpload.includes('return false'), 'Original document bytes must remain browser-local and never be uploaded');
+assert.ok(appSource.includes("documentRecord.cloudUploadStatus='local_only'"), 'New document records must clearly be marked local-only');
 const aiSource=fs.readFileSync('supabase/functions/student-brain-ai/index.ts','utf8');
 assert.ok(!/json\(req,[^;\n]*,undefined,req\)/.test(aiSource), 'AI response helper must only receive supported arguments');
 has("storage.from('one-user-documents').download","Documents must be downloadable on a second signed-in device");
 has("storage.from('one-user-documents').remove","Document deletion must remove the private cloud object");
-has("await syncPendingDocumentFiles();","Pending document uploads must retry after workspace activation");
-has("then(()=>syncPendingDocumentFiles())","Pending document uploads must retry after reconnect");
+assert.ok(appSource.includes('Do not retry or enqueue original-file uploads'), 'Background sync must not enqueue local-only originals');
 has(".eq('revision',expectedRevision)","Workspace snapshot writes must use optimistic revision checks");
 has("const mimeType=normalizedDocumentMime(file),isPdf=mimeType==='application/pdf';","Document OCR must use normalized MIME values");
 has("const needsPdf=valid.some(file=>normalizedDocumentMime(file)==='application/pdf');","PDF library loading must recognize extension-only PDFs");
@@ -76,7 +69,7 @@ assert.ok(switchStart>=0&&switchEnd>switchStart,'Account workspace switching fun
 const switchSource=app.slice(switchStart,switchEnd);
 assert.match(switchSource,/stopWorkspaceRealtime\(\);[\s\S]*Promise\.allSettled\(\[\.\.\.cloudRefreshInFlight\.values\(\)\]\)/,'Account switching must stop realtime and drain in-flight cloud refreshes before changing storage scope');
 
-console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, private document upload/download/delete, retry hooks, MIME handling and profile schema.');
+console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, browser-local originals, legacy cloud document download/delete, metadata retry hooks, MIME handling and profile schema.');
 
 // Phase 3 upload format guardrails.
 for (const mime of ['image/heic','image/heif']) assert.ok(app.includes("'"+mime+"'"), 'Client upload pipeline must recognize '+mime);

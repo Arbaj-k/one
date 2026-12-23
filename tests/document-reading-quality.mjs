@@ -48,11 +48,70 @@ const stale={id:'stale',name:'Poster.pdf',extractedText:'[Page 1]\nCODERED 5.0 H
 const refreshed=api.aiBuildDocumentEvidence([stale],'hackathon date');
 assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')),'fresh full OCR must replace stale short chunks');
 
+// A short follow-up must reuse the only saved event poster even when its wording differs from the OCR text.
+const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:'[Page 1]\\nCODERED 5.0 HACKATHON\\n24th-25th January 2027',chunks:[]};
+const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
+assert.ok(followUp.evidence.length>0,'event follow-up must retrieve the sole saved poster');
+assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 2027')),'event date must remain in follow-up evidence');
+
 // Guard the server extraction prompt for visual verification and honest uncertainty.
 const endpoint=readFileSync(new URL('../supabase/functions/document-json/index.ts',import.meta.url),'utf8');
-assert.ok(endpoint.includes('Inspect every visible page'),'visual extraction must inspect every visible page');
+assert.ok(endpoint.includes('Inspect every attached page'),'visual extraction must inspect every supplied image or scanned page');
 assert.ok(endpoint.includes('Keep table cells associated with their actual headers'),'table columns must remain associated with headers');
 assert.ok(endpoint.includes('Never invent or infer absent facts'),'missing/ambiguous values must not be hallucinated');
 assert.ok(endpoint.includes('source_pages should list page numbers used'),'page provenance must be returned');
+assert.ok(endpoint.includes('result.vision_pages'),'only rendered scan candidates should be sent to Gemini Vision');
+assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision should receive rendered scanned pages, not the whole native PDF');
+assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
-console.log('Document reading quality: all 14 checks passed (synthetic fixtures; no live Gemini calls).');
+assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
+// Browser-local originals are encrypted at rest with non-extractable AES-GCM keys.
+assert.ok(app.includes("crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])"),'local file encryption key must be non-extractable AES-GCM');
+assert.ok(app.includes("crypto.subtle.encrypt({name:'AES-GCM',iv},key"),'original files must be encrypted before IndexedDB storage');
+assert.ok(app.includes("crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(record.iv||[])},key"),'local originals must be decrypted only for local processing');
+// Privacy invariant: original PDF/image bytes must remain in browser IndexedDB only.
+const uploadStart=app.indexOf('async function syncOriginalDocumentToCloud');
+const uploadEnd=app.indexOf('async function syncCloudDocumentMetadata',uploadStart);
+assert.ok(uploadStart>=0&&uploadEnd>uploadStart,'legacy original-file upload entry point must remain explicitly guarded');
+assert.ok(app.slice(uploadStart,uploadEnd).includes("record.cloudUploadStatus='local_only'"),'original-file cloud upload must be disabled');
+const pendingStart=app.indexOf('async function syncPendingDocumentFiles');
+const pendingEnd=app.indexOf('async function syncPendingDocumentDeletes',pendingStart);
+assert.ok(app.slice(pendingStart,pendingEnd).includes('Do not retry or enqueue original-file uploads'),'background sync must not upload original files');
+const convertStart=app.indexOf('async function convertDocumentToJSON');
+const convertEnd=app.indexOf('function downloadDocumentJSON',convertStart);
+const convertSource=app.slice(convertStart,convertEnd);
+assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document conversion may send extracted text');
+assert.ok(!convertSource.includes('dataBase64'),'original file bytes must not be base64-encoded for cloud conversion');
+assert.ok(!convertSource.includes('getOriginalDocument(')&&!convertSource.includes('.download(')&&!convertSource.includes('storage.from('),'document conversion must not download original files from cloud storage');
+// Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
+assert.ok(endpoint.includes('exact_text_ocr'),'structured OCR must preserve complete verbatim text');
+assert.ok(endpoint.includes('key_dates_events'),'structured OCR must extract dates and events');
+assert.ok(endpoint.includes('short_summary'),'structured OCR must include a searchable 2–3 line summary');
+assert.ok(endpoint.includes('tiny footer/header text'),'small print and headers must not be skipped');
+assert.ok(endpoint.includes('key_dates_events: Array.isArray(parsed.key_dates_events)'),'top-level date/event array must be normalized');
+assert.ok(endpoint.includes('exact_text_ocr: typeof structuredData.exact_text_ocr'),'exact OCR text must be retained in structured data');
+const aiEndpoint=readFileSync(new URL('../supabase/functions/student-brain-ai/index.ts',import.meta.url),'utf8');
+assert.ok(aiEndpoint.includes('/v1/retrieve'),'Ask One must call the private LlamaIndex retrieval endpoint');
+assert.ok(aiEndpoint.includes('llamaindex-hybrid'),'Ask One must identify hybrid retrieval evidence');
+assert.ok(aiEndpoint.includes('allowedSources.includes(String(item.source || ""))'),'retrieved source labels must be allow-listed');
+assert.ok(aiEndpoint.indexOf('const allowedSources = Array.isArray(body?.allowedSources)') < aiEndpoint.indexOf('// LlamaIndex hybrid retrieval'),'source allow-list must be initialized before hybrid retrieval');
+const extractor=readFileSync(new URL('../services/pdf-extractor/main.py',import.meta.url),'utf8');
+assert.ok(extractor.indexOf('table_warnings: list[str] = []') < extractor.indexOf('for index, page in enumerate(document):'),'PDF render warnings must be initialized before page processing');
+const retrieval=readFileSync(new URL('../services/pdf-extractor/retrieval.py',import.meta.url),'utf8');
+assert.ok(retrieval.includes('VectorStoreIndex'),'semantic vector retrieval must be enabled');
+assert.ok(retrieval.includes('BM25Retriever'),'keyword retrieval must be enabled');
+assert.ok(retrieval.includes('QueryFusionRetriever'),'semantic and keyword results must be fused');
+assert.ok(retrieval.includes('document_id'),'document ownership/provenance metadata must be retained');
+// Ask One must cross-check retrieved documents and supplied recent chat context before fallback.
+assert.ok(aiEndpoint.includes('BOTH the retrieved document/image evidence'),'document and chat context must both be checked');
+assert.ok(aiEndpoint.includes('recent conversation/chat history actually supplied'),'recent chat context must only be used when supplied');
+assert.ok(aiEndpoint.includes('Never say "Saved documents mein iski jankari nahi hai"'),'fallback must happen only after evidence checks');
+assert.ok(aiEndpoint.includes('Sources: File: <exact filename> · Page <page number>'),'document answers must cite exact filename and page');
+assert.ok(aiEndpoint.includes('Page reference unavailable'),'missing page metadata must be stated honestly');
+assert.ok(aiEndpoint.includes('semantically related headings, aliases, partial phrases'),'semantic/partial matching must be required');
+assert.ok(aiEndpoint.includes('same language as the question'),"answer language must follow the user's language");
+assert.ok(app.includes('recentChatContext=(Array.isArray(data.messages)?data.messages:[])'),'recent Ask One chat must be included as evidence');
+assert.ok(app.includes('.slice(-12)'),'recent chat context must be bounded to the latest 12 messages');
+assert.ok(app.includes("String(message.content).slice(0,1400)"),'each recent chat message must be size-limited');
+assert.ok(app.includes('workspace:{...selectedWorkspace,recentChatContext,'),'recent chat context must reach the AI endpoint');
+console.log('Document reading quality: all 38 checks passed (synthetic fixtures; no live Gemini calls).');

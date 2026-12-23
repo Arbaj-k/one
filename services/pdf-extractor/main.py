@@ -11,8 +11,12 @@ import pdfplumber
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from retrieval import hybrid_retrieve
+
 MAX_PDF_BYTES = 12 * 1024 * 1024
 MAX_PAGES = 300
+MAX_VISION_PAGES = 8
+MAX_VISION_BYTES = 5 * 1024 * 1024
 MIN_NATIVE_TEXT_CHARS = 40
 
 app = FastAPI(title="One PDF Extractor", docs_url=None, redoc_url=None)
@@ -21,6 +25,12 @@ app = FastAPI(title="One PDF Extractor", docs_url=None, redoc_url=None)
 class ExtractRequest(BaseModel):
     mime_type: str = Field(default="application/pdf", max_length=80)
     data_base64: str = Field(min_length=100, max_length=MAX_PDF_BYTES * 2)
+
+
+class RetrieveRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=3000)
+    documents: list[dict[str, Any]] = Field(default_factory=list, max_length=24)
+    top_k: int = Field(default=8, ge=1, le=12)
 
 
 def _authorized(value: str | None) -> bool:
@@ -63,9 +73,13 @@ async def extract_pdf(
         document.close()
         raise HTTPException(status_code=413, detail="PDF must contain 1 to 300 pages")
 
+    tables: list[dict[str, Any]] = []
+    table_warnings: list[str] = []
     page_results: list[dict[str, Any]] = []
     page_texts: list[str] = []
     scanned_pages: list[int] = []
+    vision_pages: list[dict[str, Any]] = []
+    vision_bytes = 0
     try:
         for index, page in enumerate(document):
             text = page.get_text("text", sort=True).strip()
@@ -79,8 +93,22 @@ async def extract_pdf(
                 for rect in page.get_image_rects(image[0]):
                     image_coverage = max(image_coverage, float(rect.width * rect.height) / page_area)
             short_text = len(re.sub(r"\s+", "", text)) < MIN_NATIVE_TEXT_CHARS
-            if (short_text and image_count > 0) or image_coverage >= 0.35:
+            is_scan_candidate = (short_text and image_count > 0) or image_coverage >= 0.35
+            if is_scan_candidate:
                 scanned_pages.append(page_number)
+                if len(vision_pages) < MAX_VISION_PAGES and vision_bytes < MAX_VISION_BYTES:
+                    try:
+                        pixmap = page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5), alpha=False)
+                        image_bytes = pixmap.tobytes("jpeg", jpg_quality=72)
+                        if vision_bytes + len(image_bytes) <= MAX_VISION_BYTES:
+                            vision_pages.append({
+                                "page": page_number,
+                                "mime_type": "image/jpeg",
+                                "data_base64": base64.b64encode(image_bytes).decode("ascii"),
+                            })
+                            vision_bytes += len(image_bytes)
+                    except Exception:
+                        table_warnings.append(f"Scanned page {page_number} could not be rendered for visual extraction.")
             page_results.append({
                 "page": page_number,
                 "text": text,
@@ -93,8 +121,6 @@ async def extract_pdf(
     finally:
         document.close()
 
-    tables: list[dict[str, Any]] = []
-    table_warnings: list[str] = []
     try:
         with pdfplumber.open(io.BytesIO(raw)) as pdf:
             for index, page in enumerate(pdf.pages):
@@ -129,6 +155,8 @@ async def extract_pdf(
         "tables": tables,
         "scanned_pages": scanned_pages,
         "needs_vision": bool(scanned_pages),
+        "vision_pages": vision_pages,
+        "vision_pages_truncated": len(vision_pages) < len(scanned_pages),
         "metadata": {
             key: value for key, value in metadata.items()
             if key in {"title", "author", "subject", "keywords", "creationDate", "modDate"}
@@ -136,3 +164,23 @@ async def extract_pdf(
         },
         "warnings": table_warnings,
     }
+
+
+@app.post("/v1/retrieve")
+async def retrieve_documents(
+    payload: RetrieveRequest,
+    x_one_extractor_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if not _authorized(x_one_extractor_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Semantic retrieval is not configured")
+    try:
+        evidence = hybrid_retrieve(payload.query, payload.documents, api_key, payload.top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception:
+        # Do not log user document text, embeddings, credentials, or provider payloads.
+        raise HTTPException(status_code=502, detail="Hybrid document retrieval is temporarily unavailable")
+    return {"retriever": "llamaindex-hybrid", "evidence": evidence}
