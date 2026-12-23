@@ -376,3 +376,18 @@ assert.ok(!html.includes('<script src="one-commands.js"></script>'), 'Ask One ad
 const serviceWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(serviceWorker.includes('"./universal-search.css"'), 'Universal Search stylesheet should be available offline');
 assert.ok(serviceWorker.includes('"./commands.js"')&&serviceWorker.includes('"./one-commands.js"'), 'Lazy Ask One command scripts should remain available offline');
+
+assert.ok(source.includes('function dailyBriefingMarkup(todayDate)'), 'Today dashboard should generate a Smart Daily Briefing');
+assert.ok(source.includes('What deserves your attention today'), 'Daily Briefing should explain its purpose');
+assert.ok(source.includes('overdue.slice(0,2)'), 'Daily Briefing should surface overdue tasks');
+assert.ok(source.includes('todayTasks.slice(0,2)'), 'Daily Briefing should surface tasks due today');
+assert.ok(source.includes('docExpiries.slice(0,1)'), 'Daily Briefing should surface upcoming document expiry');
+assert.ok(source.includes('projectDeadlines.slice(0,1)'), 'Daily Briefing should surface upcoming project deadlines');
+assert.ok(source.includes('Based on your saved tasks, reminders, documents and expenses.'), 'Daily Briefing must disclose the source of its summary');
+assert.ok(source.includes('${dailyBriefingMarkup(todayDate)}'), 'Daily Briefing should appear on the Today dashboard');
+const briefingCss=fs.readFileSync('daily-briefing.css','utf8');
+assert.ok(briefingCss.includes('.daily-briefing-highlights'), 'Daily Briefing should have a compact highlights row');
+assert.ok(briefingCss.includes('@media(max-width:640px)'), 'Daily Briefing should adapt to mobile');
+assert.ok(html.includes('daily-briefing.css?v=20261223-brief1'), 'Daily Briefing stylesheet should be loaded');
+const briefingWorker=fs.readFileSync('service-worker.js','utf8');
+assert.ok(briefingWorker.includes('"./daily-briefing.css"'), 'Daily Briefing styling should be cached for offline access');
