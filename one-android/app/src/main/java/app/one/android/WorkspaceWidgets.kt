@@ -148,7 +148,16 @@ private object WidgetData {
             }
             data.put("tasks", rows)
         } } catch (e: Exception) {
-            queue(c, JSONObject().put("type", "task_toggle").put("id", taskId).put("done", desired).put("updated", System.currentTimeMillis()))
+            val updated = System.currentTimeMillis()
+            queue(c, JSONObject().put("type", "task_toggle").put("id", taskId).put("done", desired).put("updated", updated))
+            cached?.let { data ->
+                for (i in 0 until tasks.length()) {
+                    val item = tasks.optJSONObject(i) ?: continue
+                    if (item.optString("id") == taskId) { item.put("done", desired); item.put("updated", updated); break }
+                }
+                data.put("tasks", tasks)
+                prefs(c).edit().putString("widget_last_snapshot", data.toString()).apply()
+            }
         }
     }
     suspend fun addNote(c: Context, title: String, body: String) {
