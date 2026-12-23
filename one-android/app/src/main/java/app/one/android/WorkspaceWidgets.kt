@@ -12,6 +12,7 @@ import androidx.security.crypto.MasterKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -216,7 +217,7 @@ class WidgetEntryActivity : android.app.Activity() {
         root.addView(heading); root.addView(first); root.addView(second); root.addView(status); root.addView(save); setContentView(root)
         save.setOnClickListener {
             save.isEnabled = false
-            CoroutineScope(Dispatchers.Main).launch {
+            CoroutineScope(Dispatchers.IO).launch {
                 try {
                     if (kind == "note") {
                         if (second.text.isBlank()) throw IllegalArgumentException("Write something first.")
@@ -226,8 +227,8 @@ class WidgetEntryActivity : android.app.Activity() {
                         if (amount <= 0) throw IllegalArgumentException("Enter a valid amount.")
                         WidgetData.addExpense(this@WidgetEntryActivity, first.text.toString(), amount)
                     }
-                    finish()
-                } catch (e: Exception) { status.text = e.message ?: "Could not save."; save.isEnabled = true }
+                    withContext(Dispatchers.Main) { finish() }
+                } catch (e: Exception) { withContext(Dispatchers.Main) { status.text = e.message ?: "Could not save."; save.isEnabled = true } }
             }
         }
     }
