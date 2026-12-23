@@ -59,7 +59,7 @@
       const [year,month,day] = task.due.split('-').map(Number);
       const [hour,minute] = time.split(':').map(Number);
       const end = new Date(Date.UTC(year,month-1,day,hour,minute+30)).toISOString().slice(0,19);
-      events.push({ sourceId:'task:'+task.id, sourceType:'task', summary:'One · '+String(task.title || 'Task').slice(0,450), description:'Task deadline from One. Priority: '+String(task.priority || 'Normal')+'.', start:{dateTime:start,timeZone:zone}, end:{dateTime:end,timeZone:'UTC'}, updatedAt:new Date(task.updated || task.created || Date.now()).toISOString() });
+      events.push({ sourceId:'task:'+task.id, sourceType:'task', summary:'One · '+String(task.title || 'Task').slice(0,450), description:'Task deadline from One. Priority: '+String(task.priority || 'Normal')+'.', start:{dateTime:start,timeZone:zone}, end:{dateTime:end,timeZone:zone}, updatedAt:new Date(task.updated || task.created || Date.now()).toISOString() });
     }
     for (const project of workspaceData.projects || []) {
       if (!project?.id || String(project.status || '').toLowerCase() === 'completed' || !project.targetDate) continue;
