@@ -29,3 +29,39 @@ body.ask-page #page-content .chat-note{max-width:780px;margin:0 auto;line-height
  body.ask-page #page-content .chat-note{font-size:11px;padding-bottom:env(safe-area-inset-bottom)}
 }
 @media(prefers-reduced-motion:reduce){body.ask-page #page-content .chat-welcome .suggestions{scroll-behavior:auto}}
+
+
+/* Ask One action-first welcome and prompt hierarchy */
+body.ask-page #page-content .chat-shell{max-width:980px;min-height:min(780px,calc(100dvh - 110px));}
+body.ask-page #page-content .chat-shell.is-empty{display:flex;flex-direction:column;justify-content:center;gap:20px}
+body.ask-page #page-content .chat-intro{padding:14px 0 18px;border-bottom:1px solid var(--k-line,#deded8)}
+body.ask-page #page-content .chat-brand-mark{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:var(--k-card,#f1f2ed);font-size:22px}
+body.ask-page #page-content .chat-welcome{display:grid;gap:20px;padding:8px 0}
+body.ask-page #page-content .ask-welcome-heading p{margin:0 0 5px;font-size:clamp(20px,2.4vw,26px);font-weight:750;letter-spacing:-.03em}
+body.ask-page #page-content .ask-welcome-heading span{color:var(--k-muted,#70766f);font-size:13px;line-height:1.5}
+body.ask-page #page-content .ask-prompt-group{display:grid;gap:9px}
+body.ask-page #page-content .ask-prompt-group h3{margin:0;color:var(--k-muted,#70766f);font-size:11px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+body.ask-page #page-content .ask-prompt-group .suggestions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+body.ask-page #page-content .ask-prompt-group .suggestion{display:flex;align-items:center;justify-content:flex-start;min-height:58px;padding:12px 14px;border:1px solid var(--k-line,#deded8);border-radius:14px;background:var(--k-card,#fff);color:var(--k-text,inherit);font-size:13px;font-weight:650;line-height:1.4;box-shadow:0 3px 12px rgba(0,0,0,.035);transition:transform .16s ease,border-color .16s ease,background .16s ease}
+body.ask-page #page-content .ask-prompt-group .suggestion:hover{transform:translateY(-1px);border-color:var(--k-accent,#779786);background:var(--k-card,#fff)}
+body.ask-page #page-content .chat-shell .chat-form{border-radius:18px;padding:9px;box-shadow:0 8px 28px rgba(0,0,0,.08)}
+body.ask-page #page-content .chat-shell .chat-form .chat-send{min-width:94px}
+body.ask-page #page-content .chat-shell .chat-note{max-width:100%;font-size:11px;color:var(--k-muted,#70766f)}
+body.ask-page #page-content .ask-action-preview{margin-top:12px;padding:14px;border:1px solid var(--k-line,#deded8);border-radius:14px;background:var(--k-card,#fff);color:var(--k-text,inherit)}
+body.ask-page #page-content .ask-action-preview dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+body.ask-page #page-content .ask-action-preview dl>div{padding:9px;border-radius:10px;background:var(--k-bg,#f7f7f4);min-width:0}
+body.ask-page #page-content .ask-action-preview dt{font-size:10px;color:var(--k-muted,#70766f)}
+body.ask-page #page-content .ask-action-preview dd{margin:3px 0 0;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+body.ask-page #page-content .chat-confirm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+body.ask-page #page-content .chat-confirm-actions button{min-height:40px;padding-inline:16px}
+@media(max-width:700px){
+ body.ask-page #page-content .chat-shell.is-empty{min-height:calc(100dvh - 90px);justify-content:flex-start;gap:14px}
+ body.ask-page #page-content .chat-intro{padding:8px 0 12px}
+ body.ask-page #page-content .chat-brand-mark{width:38px;height:38px;flex-basis:38px}
+ body.ask-page #page-content .chat-welcome{gap:16px;padding:2px 0}
+ body.ask-page #page-content .ask-prompt-group .suggestions{display:flex;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 9px;scroll-snap-type:x proximity}
+ body.ask-page #page-content .ask-prompt-group .suggestion{flex:0 0 190px;min-height:58px;scroll-snap-align:start}
+ body.ask-page #page-content .ask-action-preview dl{grid-template-columns:1fr 1fr}
+ body.ask-page #page-content .chat-shell .chat-form .chat-send{min-width:70px}
+}
+@media(prefers-reduced-motion:reduce){body.ask-page #page-content .ask-prompt-group .suggestion{transition:none}}
