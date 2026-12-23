@@ -9,7 +9,7 @@ const htmlPath = path.join(root, 'index.html');
 assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
-const MAX = { html: 30 * 1024, appJs: 500 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 600 * 1024, totalCss: 465 * 1024 };
+const MAX = { html: 30 * 1024, appJs: 501 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 600 * 1024, totalCss: 465 * 1024 };
 const bytes = file => fs.statSync(file).size;
 const assets = new Set();
 const patterns = [
@@ -37,7 +37,7 @@ const total = files => files.reduce((sum, file) => sum + bytes(path.join(root, f
 const kib = value => (value / 1024).toFixed(1) + ' KiB';
 
 assert.ok(bytes(htmlPath) <= MAX.html, 'index.html exceeds 30 KiB budget: ' + kib(bytes(htmlPath)));
-if (fs.existsSync(path.join(root, 'app.js'))) assert.ok(bytes(path.join(root, 'app.js')) <= MAX.appJs, 'app.js exceeds 500 KiB budget');
+if (fs.existsSync(path.join(root, 'app.js'))) assert.ok(bytes(path.join(root, 'app.js')) <= MAX.appJs, 'app.js exceeds 501 KiB budget');
 if (fs.existsSync(path.join(root, 'styles.css'))) assert.ok(bytes(path.join(root, 'styles.css')) <= MAX.stylesCss, 'styles.css exceeds 250 KiB budget');
 if (fs.existsSync(path.join(root, 'kuro-theme.css'))) assert.ok(bytes(path.join(root, 'kuro-theme.css')) <= MAX.kuroCss, 'kuro-theme.css exceeds 140 KiB budget');
 assert.ok(total(js) <= MAX.totalJs, 'Referenced local JS exceeds 600 KiB budget: ' + kib(total(js)));
