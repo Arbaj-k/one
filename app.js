@@ -1043,7 +1043,7 @@ function overview(){
    ${followMarkup}
    <button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button>
   </section>
-  <section class="today-weekly-review"><div><b>Daily habits</b><small>\${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length} / \${(data.habits||[]).length} completed today.</small></div><button type="button" data-page="habits">Check in →</button></section>
+  <section class="today-weekly-review"><div><b>Daily habits</b><small>${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length} / ${(data.habits||[]).length} completed today.</small></div><button type="button" data-page="habits">Check in →</button></section>
  <section class="today-weekly-review"><div><b>Your week, at a glance</b><small>Progress, spending and what’s coming next.</small></div><button type="button" data-page="weekly">Open weekly review →</button></section>
   <section class="today-stat-grid" aria-label="Workspace counts">
    <button type="button" class="stat-card" data-page="tasks"><span class="stat-card-top"><span class="stat-label">Tasks</span><span class="stat-icon" aria-hidden="true">✓</span></span><strong class="stat-number">${open.length}</strong><span class="stat-note">Open tasks</span></button>
