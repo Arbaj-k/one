@@ -24,13 +24,13 @@ match=api.askOneDocumentKeywordMatch('semester परीक्षा date','Seme
 assert.ok(match.coverage>=2/3,'mixed Hindi-English terms should match');
 
 // Multi-page evidence: each page marker must survive chunking and retrieval.
-const pages='[Page 1]
+const pages=`'[Page 1]
 ONE UNIVERSITY
 Semester examination schedule
 [Page 2]
 Subject | Date | Time | Room
 DBMS | 12/01/2027 | 09:00 AM | A-101
-AEC | 13/01/2027 | 11:00 AM | B-204';
+AEC | 13/01/2027 | 11:00 AM | B-204`;
 const chunks=api.splitDocumentIntoChunks(pages);
 assert.ok(chunks.some(chunk=>chunk.page===1),'page 1 marker must be retained');
 assert.ok(chunks.some(chunk=>chunk.page===2),'page 2 marker must be retained');
@@ -42,11 +42,11 @@ assert.deepEqual(Array.from(tables[0].rows[0]),['DBMS','12/01/2027','09:00 AM','
 assert.deepEqual(Array.from(tables[0].rows[1]),['AEC','13/01/2027','11:00 AM','B-204']);
 
 // Mixed-script evidence and precise answer terms must remain available to Ask One.
-const mixed='[Page 1]
+const mixed=`'[Page 1]
 परीक्षा / Semester Examination
 Subject: गणित (Mathematics)
 Date: 12 जनवरी 2027 (12 January 2027)
-Time: 09:05 AM';
+Time: 09:05 AM`;
 const doc={id:'mixed',name:'Semester exam.pdf',extractedText:mixed,chunks:[]};
 const evidence=api.aiBuildDocumentEvidence([doc],'exam date mathematics');
 assert.ok(evidence.evidence.length>0,'relevant document evidence must be retrieved');
@@ -54,16 +54,16 @@ assert.ok(evidence.evidence.some(item=>item.text.includes('12 जनवरी 20
 assert.ok(evidence.evidence.some(item=>item.text.includes('09:05 AM')),'small time text must be preserved');
 
 // OCR source is canonical when stale cached chunks are shorter.
-const stale={id:'stale',name:'Poster.pdf',extractedText:'[Page 1]
+const stale={id:'stale',name:'Poster.pdf',extractedText:`'[Page 1]
 CODERED 5.0 HACKATHON
-24-25 January 2027',chunks:[{text:'old short text',page:1}]};
+24-25 January 2027`',chunks:[{text:'old short text',page:1}]};
 const refreshed=api.aiBuildDocumentEvidence([stale],'hackathon date');
 assert.ok(refreshed.evidence.some(item=>item.text.includes('24-25 January 2027')),'fresh full OCR must replace stale short chunks');
 
 // A short follow-up must reuse the only saved event poster even when its wording differs from the OCR text.
-const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:'[Page 1]\
-CODERED 5.0 HACKATHON\
-24th-25th January 2027',chunks:[]};
+const poster={id:'poster-1',name:'WhatsApp Image 2026-12-22 at 7.48.24 PM.jpeg',extractedText:`'[Page 1]
+CODERED 5.0 HACKATHON
+24th-25th January 2027`',chunks:[]};
 const followUp=api.aiBuildDocumentEvidence([poster],'hackathon kab hai');
 assert.ok(followUp.evidence.length>0,'event follow-up must retrieve the sole saved poster');
 assert.ok(followUp.evidence.some(item=>item.text.includes('24th-25th January 2027')),'event date must remain in follow-up evidence');
