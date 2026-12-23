@@ -238,3 +238,40 @@ body.kuro input:-webkit-autofill,body.kuro textarea:-webkit-autofill,body.kuro s
 @media(prefers-reduced-motion:reduce){
   body.kuro *,body.kuro *::before,body.kuro *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Final layout polish: calmer cards, predictable form rhythm and small-screen overflow. */
+body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card){
+  border-radius:16px!important;
+}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card){
+  transition:border-color .16s ease,background-color .16s ease;
+}
+body.kuro #page-content :is(form,.form-grid,.settings-form) label{
+  display:block;color:var(--ui-text-secondary)!important;font-weight:600;margin-bottom:7px;
+}
+body.kuro #page-content :is(input,textarea,select){
+  min-height:var(--ui-control-height);max-width:100%;box-sizing:border-box;
+}
+body.kuro #page-content textarea{min-height:104px;resize:vertical}
+body.kuro #page-content :is(.field,.form-field,.form-group){min-width:0;margin-block:0 16px}
+body.kuro #page-content :is(.field-help,.help-text,.form-hint){display:block;margin-top:6px;color:var(--ui-muted)!important;font-size:13px;line-height:1.5}
+body.kuro #page-content :is(.table-wrap,.table-responsive,.data-table-wrap){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+body.kuro #page-content table{min-width:560px;border-collapse:separate;border-spacing:0}
+body.kuro #page-content :is(th,td){padding:11px 13px;vertical-align:middle}
+body.kuro #page-content :is(.empty-state,.empty,.no-results){
+  border:1px dashed var(--ui-border-strong)!important;border-radius:14px!important;
+  background:var(--ui-surface-2)!important;padding:24px!important;text-align:center;
+}
+body.kuro #page-content :is(.section-header,.page-header,.page-heading){
+  display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+body.kuro #page-content :is(.section-header,.page-header,.page-heading) :is(h1,h2,h3){margin-top:0}
+body.kuro #page-content :is(.divider,.section-divider){border-color:var(--ui-border)!important}
+body.kuro #page-content svg{max-width:100%}
+@media(max-width:700px){
+  body.kuro #page-content :is(.section-header,.page-header,.page-heading){gap:10px}
+  body.kuro #page-content :is(.section-header,.page-header,.page-heading)>:is(button,.btn){width:100%}
+  body.kuro #page-content :is(.table-wrap,.table-responsive,.data-table-wrap){margin-inline:-2px}
+  body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card){padding:16px!important}
+  body.kuro #page-content :is(.form-grid,.settings-grid){grid-template-columns:minmax(0,1fr)!important}
+}
