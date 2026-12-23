@@ -101,10 +101,11 @@
         const status = card.querySelector('.integration-status');
         const button = card.querySelector('.integration-connect');
         const connection = map.get(provider);
-        if (status) status.textContent = connection ? 'Connected · ' + connection.account_email : 'Not connected';
+        if (status) { const label = connection ? 'Connected · ' + connection.account_email : 'Not connected'; if (status.textContent !== label) status.textContent = label; }
         if (button) {
           button.disabled = false;
-          button.textContent = connection ? (provider === 'calendar' ? 'Sync now' : 'Disconnect') : 'Connect Google';
+          const label = connection ? (provider === 'calendar' ? 'Sync now' : 'Disconnect') : 'Connect Google';
+          if (button.textContent !== label) button.textContent = label;
           button.dataset.googleAction = connection ? (provider === 'calendar' ? 'sync' : 'disconnect') : 'connect';
           button.title = connection && provider === 'calendar' ? 'Sync tasks, project deadlines and document expiry dates to Google Calendar' : '';
         }
@@ -113,7 +114,7 @@
       for (const provider of providers) {
         const card = root.querySelector('[data-integration-info="' + provider + '"]')?.closest('.integration-card');
         const status = card?.querySelector('.integration-status');
-        if (status) status.textContent = 'Sign in to check status';
+        if (status && status.textContent !== 'Sign in to check status') status.textContent = 'Sign in to check status';
       }
     }
   }
