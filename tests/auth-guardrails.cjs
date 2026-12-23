@@ -14,17 +14,12 @@ assert.ok(client.includes("autoRefreshToken:true"), 'Auth token refresh must rem
 assert.ok(client.includes("detectSessionInUrl:true"), 'OAuth/recovery callback detection must remain enabled');
 assert.ok(client.includes("storageKey:'one-auth-session-v1'"), 'Auth must use the shared stable session storage key');
 
-assert.ok(auth.includes("signInWithPassword({email,password})"), 'Email/password login must remain wired');
-assert.ok(auth.includes("signUp({email,password,options:{emailRedirectTo:REDIRECT,data:{full_name:name}}})"),
-  'Signup must retain its verified-email redirect and name metadata');
 assert.ok(auth.includes("signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}})"),
   'Google OAuth must return to the app route');
-assert.ok(auth.includes("resetPasswordForEmail(email,{redirectTo:REDIRECT})"),
-  'Password recovery must return to the app route');
-assert.ok(auth.includes("location.hash.includes('type=recovery')"),
-  'Recovery callback must open the password-update flow');
-assert.ok(auth.includes("updateUser({password})"), 'Recovery must update the password through Supabase Auth');
-assert.ok(auth.includes("await getClient().auth.signOut()"), 'Logout must await Supabase sign-out');
+assert.ok(!auth.includes('signInWithPassword'), 'Email/password login must not be exposed in Google-only mode');
+assert.ok(!auth.includes('signUp('), 'Email/password signup must not be exposed in Google-only mode');
+assert.ok(!auth.includes('one-auth-form'), 'Google-only auth UI must not render an email/password form');
+assert.ok(auth.includes("await getClient().auth.signOut()")), 'Logout must await Supabase sign-out');
 assert.ok(auth.includes("if(!synced){status('Cloud sync is not confirmed."), 
   'Logout must preserve local data when cloud sync is not confirmed');
 
