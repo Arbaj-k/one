@@ -1,6 +1,10 @@
 name: Build One Android APK
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'one-android/**'
+      - '.github/workflows/one-android.yml'
   push:
     paths:
       - 'one-android/**'
