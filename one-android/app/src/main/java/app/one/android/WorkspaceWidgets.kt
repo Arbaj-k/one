@@ -72,11 +72,20 @@ private object WidgetData {
             return next
         }
     }
-    suspend fun snapshot(c: Context): JSONObject {
-        val token = access(c)
-        val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
-        val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data&user_id=eq." + uid, "GET", token))
-        return if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
+    suspend fun snapshot(c: Context): Pair<JSONObject, Boolean> {
+        val p = prefs(c)
+        return try {
+            val token = access(c)
+            val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
+            val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data&user_id=eq." + uid, "GET", token))
+            val data = if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
+            p.edit().putString("widget_last_snapshot", data.toString()).apply()
+            data to false
+        } catch (e: Exception) {
+            val cached = p.getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+                ?: throw e
+            cached to true
+        }
     }
     suspend fun toggleTask(c: Context, taskId: String) {
         mutate(c) { data ->
@@ -224,7 +233,7 @@ class NotesWidget : AppWidgetProvider() {
             val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
             val rows = data?.optJSONArray("notes") ?: JSONArray()
             val latest = if (rows.length() > 0) rows.optJSONObject(rows.length() - 1) else null
-            val body = if (data == null) "Sign in to sync your notes." else latest?.optString("content")?.take(130) ?: "Your latest note appears here."
+            val body = if (data == null) "Sign in to sync your notes." else (if (snapshot?.second == true) "Offline · last synced\\n" else "") + (latest?.optString("content")?.take(110) ?: "Your latest note appears here.")
             renderWidget(c, m, ids, "ONE · NOTES", body, "Refresh", widgetIntent(c, "refresh_notes"),
                 "+ New note", PendingIntent.getActivity(c, 202, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "note"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             } finally { pending.finish() }
