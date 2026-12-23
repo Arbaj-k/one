@@ -27,6 +27,12 @@ object OneApi {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
 
     fun hasSession(context: Context) = !prefs(context).getString("access_token", null).isNullOrBlank()
+    fun sessionPayload(context: Context): JSONObject? {
+        val store = prefs(context)
+        val access = store.getString("access_token", null) ?: return null
+        val refresh = store.getString("refresh_token", null) ?: return null
+        return JSONObject().put("access_token", access).put("refresh_token", refresh)
+    }
     fun clearSession(context: Context) = prefs(context).edit().clear().apply()
     fun clearPendingOAuth(context: Context) {
         prefs(context).edit().remove("pkce_verifier").remove("oauth_started_at").apply()
