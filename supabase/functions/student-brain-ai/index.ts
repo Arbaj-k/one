@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
 
     // LlamaIndex hybrid retrieval: semantic vectors + BM25 keyword matching.
     // Documents are supplied only from this authenticated user's workspace context.
-    const pdfServiceUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\\/$/, "");
+    const pdfServiceUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\/$/, "");
     const pdfServiceSecret = Deno.env.get("ONE_PDF_EXTRACTOR_SECRET") || "";
     if (pdfServiceUrl && pdfServiceSecret && message && Array.isArray(workspace.documents)) {
       const bySource = new Map<string, { source: string; content: string; document_id?: string; page?: number }>();
@@ -80,20 +80,20 @@ Deno.serve(async (req: Request) => {
         const cleanContent = content.trim().slice(0, 20_000);
         if (!cleanSource || !cleanContent || !allowedSources.includes(cleanSource)) return;
         const existing = bySource.get(cleanSource);
-        if (existing) existing.content = (existing.content + "\\n\\n" + cleanContent).slice(0, 20_000);
+        if (existing) existing.content = (existing.content + "\n\n" + cleanContent).slice(0, 20_000);
         else bySource.set(cleanSource, { source: cleanSource, content: cleanContent, document_id: id, page });
       };
       for (const item of (workspace.documents as any[]).slice(0, 24)) {
         if (!item || typeof item !== "object") continue;
         const name = asText(item.name, 180) || "Saved document";
-        const content = [asText(item.content, 20_000), item.json ? JSON.stringify(item.json).slice(0, 8_000) : ""].filter(Boolean).join("\\n");
-        const blocks = content.split(/(?=\\[File: )/).filter(Boolean);
+        const content = [asText(item.content, 20_000), item.json ? JSON.stringify(item.json).slice(0, 8_000) : ""].filter(Boolean).join("\n");
+        const blocks = content.split(/(?=\[File: )/).filter(Boolean);
         if (blocks.length) {
           for (const block of blocks) {
-            const match = block.match(/^\\[([^\\]]+)\\]\\n([\\s\\S]*)$/);
+            const match = block.match(/^\[([^\]]+)\]\n([\s\S]*)$/);
             if (!match) continue;
             const source = match[1].slice(0, 240);
-            const pageMatch = source.match(/ · Page (\\d+)$/);
+            const pageMatch = source.match(/ · Page (\d+)$/);
             addDocument(source, match[2], asText(item.id, 128), pageMatch ? Number(pageMatch[1]) : undefined);
           }
         } else {
@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
         if (!item || typeof item !== "object") continue;
         const name = asText(item.name, 180) || "Saved document";
         const source = "Document JSON: " + name;
-        const content = [asText(item.extracted_text, 20_000), item.structured_data ? JSON.stringify(item.structured_data).slice(0, 12_000) : ""].filter(Boolean).join("\\n");
+        const content = [asText(item.extracted_text, 20_000), item.structured_data ? JSON.stringify(item.structured_data).slice(0, 12_000) : ""].filter(Boolean).join("\n");
         addDocument(source, content, asText(item.id, 128));
       }
       if (bySource.size) {
@@ -208,7 +208,7 @@ PDF / IMAGE / TEXT ANSWERING:
 - Reply in the same language as the question, including Hinglish/Hindi/English. Keep the fallback phrase in the user's language.
 - When a retrieved chunk has a filename but no page number, cite the filename and explicitly state that the page reference is unavailable.
 - When an answer is supported by only part of a multi-page document, cite only the pages that support the answer; do not claim to have inspected pages absent from supplied context.
-- When an attached PDF or image is supplied, inspect it as primary evidence. Use saved OCR text and structured document data first, and inspect the original attachment visually when present. Use saved OCR text and structured document data first, and inspect the original attachment visually when present.
+- When an attached PDF or image is supplied, inspect it as primary evidence. Use saved OCR text and structured document data first, and inspect the original attachment visually when present.
 - Read all supplied pages relevant to the question, including scanned text, tables, screenshots, handwriting, and diagrams. Never claim to have read pages or files that were not supplied.
 - Answer personal/document questions only from supplied file content and relevant saved workspace data. Cite page/section when available.
 - If the answer is absent, say "File mein yeh info nahi hai" (or the same meaning in the user's language). Clearly label optional general knowledge as general knowledge; never present it as file content.
