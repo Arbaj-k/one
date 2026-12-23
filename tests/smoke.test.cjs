@@ -35,12 +35,18 @@ const uiSystemCss = fs.readFileSync('ui-ux-system.css', 'utf8');
 const serviceWorkerSource = fs.readFileSync('service-worker.js', 'utf8');
 assert.ok(html.includes('ui-ux-system.css'), 'Unified day/night UI system must load in the app shell');
 assert.ok(serviceWorkerSource.includes('"./ui-ux-system.css"'), 'Unified day/night UI system must be available offline');
-assert.match(serviceWorkerSource, /one-shell-v47/, 'PWA shell cache must be versioned for the new UI asset');
+assert.match(serviceWorkerSource, /one-shell-v48/, 'PWA shell cache must be versioned for the new UI asset');
 assert.match(uiSystemCss, /html\[data-kuro="dark"\] body\.kuro/, 'Dark theme tokens must be explicitly defined');
 assert.match(uiSystemCss, /--ui-text:#f1f4f8/, 'Dark theme must provide high-contrast primary text');
 assert.match(uiSystemCss, /--ui-text-secondary:#c4ceda/, 'Dark theme must provide readable secondary text');
 assert.match(uiSystemCss, /:focus-visible/, 'New UI controls must retain visible keyboard focus');
 assert.match(uiSystemCss, /prefers-reduced-motion:reduce/, 'New UI system must respect reduced-motion preferences');
+
+assert.match(uiSystemCss, /topbar-right[\\s\\S]*overflow-x:auto/, 'Mobile toolbar must remain horizontally reachable without widening the page');
+assert.match(uiSystemCss, /today-ask-chips[\\s\\S]*grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/, 'Today suggestions must fit a two-column mobile grid');
+assert.match(uiSystemCss, /today-quick-grid[\\s\\S]*grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/, 'Today quick actions must use a constrained two-column mobile grid');
+assert.match(uiSystemCss, /today-bottom-dock[\\s\\S]*max-width:calc\\(100vw - 20px\\)/, 'Mobile bottom navigation must stay inside the viewport');
+
 
 
 // Parse the application before checking that its key routes remain wired.
