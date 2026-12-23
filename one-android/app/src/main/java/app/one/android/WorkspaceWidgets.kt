@@ -1,0 +1,234 @@
+package app.one.android
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.LocalDate
+import java.util.UUID
+
+private object WidgetData {
+    private const val BASE = "https://tcthrfpkydcmenxwajfg.supabase.co"
+    private const val KEY = "sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT"
+    private fun prefs(c: Context) = EncryptedSharedPreferences.create(c, "one_android_session",
+        MasterKey.Builder(c).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
+    private fun call(path: String, method: String, token: String, body: JSONObject? = null): String {
+        val conn = (URL(BASE + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method; connectTimeout = 12000; readTimeout = 16000
+            setRequestProperty("apikey", KEY); setRequestProperty("Authorization", "Bearer " + token)
+            setRequestProperty("Content-Type", "application/json")
+            if (body != null) { doOutput = true; setRequestProperty("Prefer", "return=representation") }
+        }
+        try {
+            if (body != null) conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val result = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw IllegalStateException("Sync failed (" + code + "). Open One and sign in again.")
+            return result
+        } finally { conn.disconnect() }
+    }
+    private fun access(c: Context) = prefs(c).getString("access_token", null)
+        ?: throw IllegalStateException("Sign in to One first.")
+    suspend fun snapshot(c: Context): JSONObject {
+        val token = access(c)
+        val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
+        val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data&user_id=eq." + uid, "GET", token))
+        return if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
+    }
+    suspend fun toggleTask(c: Context, taskId: String) {
+        mutate(c) { data ->
+            val tasks = data.optJSONArray("tasks") ?: JSONArray()
+            for (i in 0 until tasks.length()) {
+                val task = tasks.optJSONObject(i) ?: continue
+                if (task.optString("id") == taskId) {
+                    task.put("done", !task.optBoolean("done")); task.put("updated", System.currentTimeMillis()); break
+                }
+            }
+            data.put("tasks", tasks)
+        }
+    }
+    suspend fun addNote(c: Context, title: String, body: String) {
+        mutate(c) { data ->
+            val rows = data.optJSONArray("notes") ?: JSONArray()
+            rows.put(JSONObject().put("id", "android-" + UUID.randomUUID())
+                .put("title", title.ifBlank { "Quick note" }).put("content", body)
+                .put("subject", "Quick note").put("tags", "quick capture")
+                .put("created", System.currentTimeMillis()).put("updated", System.currentTimeMillis()))
+            data.put("notes", rows)
+        }
+    }
+    suspend fun addExpense(c: Context, description: String, amount: Double) {
+        mutate(c) { data ->
+            val rows = data.optJSONArray("expenses") ?: JSONArray()
+            rows.put(JSONObject().put("id", "android-" + UUID.randomUUID())
+                .put("description", description.ifBlank { "Home screen expense" }).put("amount", amount)
+                .put("category", "Other").put("kind", "expense").put("date", LocalDate.now().toString())
+                .put("created", System.currentTimeMillis()).put("updated", System.currentTimeMillis()))
+            data.put("expenses", rows)
+        }
+    }
+    private suspend fun mutate(c: Context, edit: (JSONObject) -> Unit) {
+        val token = access(c)
+        val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
+        repeat(3) {
+            val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data,revision,schema_version&user_id=eq." + uid, "GET", token))
+            if (rows.length() == 0) throw IllegalStateException("Open One once to finish cloud sync.")
+            val row = rows.getJSONObject(0)
+            val data = row.optJSONObject("workspace_data") ?: JSONObject()
+            edit(data)
+            val revision = row.optLong("revision", 1)
+            val payload = JSONObject().put("workspace_data", data).put("revision", revision + 1)
+                .put("schema_version", row.optInt("schema_version", 4))
+                .put("updated_at", java.time.Instant.now().toString())
+            val saved = JSONArray(call("/rest/v1/user_workspaces?user_id=eq." + uid + "&revision=eq." + revision,
+                "PATCH", token, payload))
+            if (saved.length() > 0) return
+        }
+        throw IllegalStateException("Workspace changed on another device. Please retry.")
+    }
+}
+
+private fun widgetIntent(c: Context, action: String, taskId: String = ""): PendingIntent {
+    val intent = Intent(c, WidgetActionReceiver::class.java).setAction(action).putExtra("taskId", taskId)
+    return PendingIntent.getBroadcast(c, action.hashCode() + taskId.hashCode(), intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+}
+private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, title: String, body: String,
+                         actionLabel: String, action: PendingIntent, secondaryLabel: String = "", secondary: PendingIntent? = null) {
+    ids.forEach { id ->
+        val views = RemoteViews(c.packageName, R.layout.widget_workspace)
+        views.setTextViewText(R.id.widget_title, title)
+        views.setTextViewText(R.id.widget_body, body)
+        views.setTextViewText(R.id.widget_action, actionLabel)
+        views.setOnClickPendingIntent(R.id.widget_action, action)
+        views.setTextViewText(R.id.widget_secondary, secondaryLabel)
+        if (secondary != null) views.setOnClickPendingIntent(R.id.widget_secondary, secondary)
+        manager.updateAppWidget(id, views)
+    }
+}
+class TasksWidget : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        CoroutineScope(Dispatchers.IO).launch {
+            val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val tasks = data?.optJSONArray("tasks") ?: JSONArray()
+            val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
+                .filter { !it.optBoolean("done") }.sortedBy { it.optString("due", "9999") }.take(3)
+            val body = if (data == null) "Sign in to sync your tasks." else if (open.isEmpty()) "All clear. No open tasks."
+                else open.joinToString("\n") { "• " + it.optString("title", "Untitled task") }
+            val first = open.firstOrNull()?.optString("id").orEmpty()
+            renderWidget(c, m, ids, "ONE · TASKS", body, "Refresh", widgetIntent(c, "refresh_tasks"),
+                if (first.isBlank()) "" else "Complete first task", if (first.isBlank()) null else widgetIntent(c, "complete_task", first))
+        }
+    }
+}
+class MoneyWidget : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        CoroutineScope(Dispatchers.IO).launch {
+            val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val rows = data?.optJSONArray("expenses") ?: JSONArray()
+            val month = LocalDate.now().toString().take(7)
+            var spent = 0.0; var income = 0.0
+            for (i in 0 until rows.length()) {
+                val item = rows.optJSONObject(i) ?: continue
+                if (!item.optString("date").startsWith(month)) continue
+                if (item.optString("kind", "expense") == "income") income += item.optDouble("amount")
+                if (item.optString("kind", "expense") == "expense") spent += item.optDouble("amount")
+            }
+            val body = if (data == null) "Sign in to sync your money." else "Spent  ₹" + spent.toLong() + "\nIncome  ₹" + income.toLong()
+            renderWidget(c, m, ids, "ONE · MONEY", body, "Refresh", widgetIntent(c, "refresh_money"),
+                "+ Add expense", PendingIntent.getActivity(c, 201, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "expense"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+    }
+}
+class NotesWidget : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        CoroutineScope(Dispatchers.IO).launch {
+            val data = runCatching { WidgetData.snapshot(c) }.getOrNull()
+            val rows = data?.optJSONArray("notes") ?: JSONArray()
+            val latest = if (rows.length() > 0) rows.optJSONObject(rows.length() - 1) else null
+            val body = if (data == null) "Sign in to sync your notes." else latest?.optString("content")?.take(130) ?: "Your latest note appears here."
+            renderWidget(c, m, ids, "ONE · NOTES", body, "Refresh", widgetIntent(c, "refresh_notes"),
+                "+ New note", PendingIntent.getActivity(c, 202, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "note"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+    }
+}
+class FocusWidget : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
+        val end = c.getSharedPreferences("one_focus_widget", 0).getLong("end", 0L)
+        val left = ((end - System.currentTimeMillis()).coerceAtLeast(0) / 1000)
+        val body = if (left > 0) "Focus running · %02d:%02d".format(left / 60, left % 60) else "Ready for a 25-minute focus session."
+        renderWidget(c, m, ids, "ONE · FOCUS", body, if (left > 0) "Stop" else "Start 25 min",
+            widgetIntent(c, "toggle_focus"), "Reset", widgetIntent(c, "reset_focus"))
+    }
+}
+class WidgetActionReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                when (i.action) {
+                    "complete_task" -> WidgetData.toggleTask(c, i.getStringExtra("taskId").orEmpty())
+                    "toggle_focus" -> {
+                        val p = c.getSharedPreferences("one_focus_widget", 0)
+                        val end = p.getLong("end", 0L)
+                        p.edit().putLong("end", if (end > System.currentTimeMillis()) 0L else System.currentTimeMillis() + 1500000L).apply()
+                    }
+                    "reset_focus" -> c.getSharedPreferences("one_focus_widget", 0).edit().putLong("end", 0L).apply()
+                }
+                val manager = AppWidgetManager.getInstance(c)
+                listOf(TasksWidget::class.java, MoneyWidget::class.java, NotesWidget::class.java, FocusWidget::class.java).forEach { cls ->
+                    val ids = manager.getAppWidgetIds(ComponentName(c, cls))
+                    if (ids.isNotEmpty()) cls.getDeclaredConstructor().newInstance().onUpdate(c, manager, ids)
+                }
+            } finally { pending.finish() }
+        }
+    }
+}
+class WidgetEntryActivity : android.app.Activity() {
+    override fun onCreate(saved: android.os.Bundle?) {
+        super.onCreate(saved)
+        val kind = intent.getStringExtra("kind") ?: "note"
+        val root = android.widget.LinearLayout(this).apply { orientation = 1; setPadding(32, 24, 32, 24); setBackgroundColor(0xFF101B2D.toInt()) }
+        val heading = android.widget.TextView(this).apply { text = if (kind == "note") "New One note" else "Quick expense"; textSize = 22f; setTextColor(-1) }
+        val first = android.widget.EditText(this).apply { hint = if (kind == "note") "Title (optional)" else "Description"; setTextColor(-1) }
+        val second = android.widget.EditText(this).apply {
+            hint = if (kind == "note") "Write your note…" else "Amount in ₹"; setTextColor(-1)
+            if (kind == "note") { minLines = 4; gravity = android.view.Gravity.TOP }
+            else inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val status = android.widget.TextView(this).apply { setTextColor(0xFFFFB4AB.toInt()) }
+        val save = android.widget.Button(this).apply { text = "Save to One" }
+        root.addView(heading); root.addView(first); root.addView(second); root.addView(status); root.addView(save); setContentView(root)
+        save.setOnClickListener {
+            save.isEnabled = false
+            CoroutineScope(Dispatchers.Main).launch {
+                try {
+                    if (kind == "note") {
+                        if (second.text.isBlank()) throw IllegalArgumentException("Write something first.")
+                        WidgetData.addNote(this@WidgetEntryActivity, first.text.toString(), second.text.toString())
+                    } else {
+                        val amount = second.text.toString().toDoubleOrNull() ?: 0.0
+                        if (amount <= 0) throw IllegalArgumentException("Enter a valid amount.")
+                        WidgetData.addExpense(this@WidgetEntryActivity, first.text.toString(), amount)
+                    }
+                    finish()
+                } catch (e: Exception) { status.text = e.message ?: "Could not save."; save.isEnabled = true }
+            }
+        }
+    }
+}
