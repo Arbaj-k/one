@@ -1,8 +1,6 @@
 /* One privacy-conscious usage analytics */
 (() => {
   'use strict';
-  const URL='https://tcthrfpkydcmenxwajfg.supabase.co';
-  const KEY='sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT';
   const VISITOR_KEY='one-analytics-visitor-v1';
   const allowedPages=new Set(['overview','ask','memory','knowledge','planner','study','projects','expenses','backup','analytics']);
   const allowedEvents=new Set(['page_view','ask_one_message','task_created','note_created','project_created','expense_created','document_uploaded','memory_created']);
@@ -18,10 +16,8 @@
   }
   function renderPersonalSummary(root){
     const d=window.OneWorkspaceMetrics?.()||{},completed=Number(d.completed)||0,overdue=Number(d.overdue)||0,notes=Number(d.notes)||0,docs=Number(d.documents)||0,spending=Number(d.spending)||0;
-    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
-    
     const metric=(label,value,note)=>'<article class="card"><span class="stat-label">'+label+'</span><div class="stat-number">'+(typeof value==='number'?value.toLocaleString('en-IN'):value)+'</div><span class="stat-note">'+note+'</span></article>';
-    root.innerHTML='<div class="eyebrow">YOUR WORKSPACE</div><h2>Personal Workspace Analysis</h2><p class="muted">A private summary calculated from data saved in this workspace. No admin permission is needed.</p><div class="grid stats one-analytics-stats">'+metric('Tasks completed',completed,'Completed tasks')+metric('Overdue tasks',overdue,'Open tasks past their due date')+metric('Notes',notes.length,'Saved notes')+metric('Uploaded documents',docs.length,'Files in your workspace')+metric('Total spending','₹'+spending.toLocaleString('en-IN'),'Recorded expense amounts')+'</div><p class="muted" style="font-size:11px;margin-top:14px">Personal insights are calculated on this device from your workspace records. Admin product analytics remain restricted to authorized administrators.</p>';
+    root.innerHTML='<div class="eyebrow">YOUR WORKSPACE</div><h2>Personal Workspace Analysis</h2><p class="muted">A private summary calculated from data saved in this workspace. No admin permission is needed.</p><div class="grid stats one-analytics-stats">'+metric('Tasks completed',completed,'Completed tasks')+metric('Overdue tasks',overdue,'Open tasks past their due date')+metric('Notes',notes,'Saved notes')+metric('Uploaded documents',docs,'Files in your workspace')+metric('Total spending','₹'+spending.toLocaleString('en-IN'),'Recorded expense amounts')+'</div><p class="muted" style="font-size:11px;margin-top:14px">Personal insights are calculated on this device from your workspace records. Admin product analytics remain restricted to authorized administrators.</p>';
   }
   async function loadDashboard(days=30){
     const root=document.querySelector('#one-analytics-results');if(!root)return;
