@@ -79,6 +79,7 @@ assert.ok(endpoint.includes('visualFiles = renderedPages.map'),'Gemini Vision sh
 assert.ok(endpoint.includes('vision_pages_truncated'),'unprocessed scanned pages must be reported honestly');
 assert.ok(endpoint.includes('AbortSignal.timeout(Math.min(25_000, remainingMs))'),'Gemini document requests must have a bounded timeout');
 assert.ok(endpoint.includes('const extractionDeadline = Date.now() + 55_000'),'initial extraction and JSON repair must share one total deadline');
+assert.ok(!endpoint.includes(String.raw`55_000;\n    let generated`),'document endpoint must not contain an escaped source newline that breaks Deno bundling');
 assert.ok(endpoint.includes('warnings should note unreadable or ambiguous parts'),'uncertainty must be surfaced');
 assert.ok(endpoint.includes('Prefer native PDF extraction before sending the original PDF to Gemini Vision'),'native PDF extraction must precede visual fallback');
 assert.ok(endpoint.includes('class RequestBodyTooLargeError extends Error'),'oversized document requests must have a distinct safe failure path');
