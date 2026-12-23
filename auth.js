@@ -4,7 +4,7 @@
   const URL = 'https://tcthrfpkydcmenxwajfg.supabase.co';
   const KEY = 'sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT';
   const REDIRECT = location.origin + location.pathname;
-  let client = null, session = null, view = 'login';
+  let client = null, session = null;
   const $ = (s) => document.querySelector(s);
   const normalizeEmail = (value='') => String(value).trim().toLowerCase();
   const escapeHtml = (s='') => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,59 +24,20 @@
     root.innerHTML = `<div class="one-auth-backdrop" role="dialog" aria-modal="true" aria-labelledby="one-auth-title">
       <section class="one-auth-card">
         <div class="one-auth-brand"><span class="one-auth-mark">✦</span><div><strong>One</strong><small>Your personal assistant</small></div></div>
-        
         <div class="one-auth-kicker">YOUR SPACE, YOUR DATA</div>
-        <h1 id="one-auth-title">${view==='signup'?'Create your account':view==='reset'?'Reset your password':view==='update'?'Choose a new password':view==='sent'?'Check your inbox':'Welcome back'}</h1>
-        <p class="one-auth-sub">${view==='signup'?'Create a secure account to access One across devices.':view==='reset'?'We’ll email you a secure password reset link.':view==='update'?'Choose a new password for your account.':view==='sent'?'Follow the link in your email to continue.':'Sign in to securely access your personal workspace.'}</p>
-        ${view==='sent'?'<p class="one-auth-note">If the email does not arrive, check spam or request another link.</p>':`
-        ${view!=='reset'?'<button id="one-google" class="one-auth-google" type="button"><span class="google-g">G</span> Continue with Google</button><div class="one-auth-divider"><span>or continue with email</span></div>':''}
-        <form id="one-auth-form" novalidate>
-          ${view==='signup'?'<label>Full name<input name="name" autocomplete="name" maxlength="80" placeholder="Your name" required></label>':''}
-          ${view==='update'?'':'<label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>'}
-          ${view==='reset'?'':view==='update'?'<label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></label>':'<label>Password<div class="one-auth-password"><input name="password" type="password" autocomplete="'+(view==='signup'?'new-password':'current-password')+'" minlength="8" placeholder="At least 8 characters" required><button type="button" class="one-show-password" aria-label="Show password">Show</button></div></label>'}
-          ${view==='login'?'<button type="button" id="one-forgot" class="one-auth-link">Forgot password?</button>':''}
-          <button class="one-auth-submit" type="submit">${view==='signup'?'Create account':view==='reset'?'Send reset link':view==='update'?'Update password':'Log in'} <span>→</span></button>
-        </form>`}
+        <h1 id="one-auth-title">Welcome to One</h1>
+        <p class="one-auth-sub">Sign in securely with your Google account to access your personal workspace across devices.</p>
+        <button id="one-google" class="one-auth-google" type="button"><span class="google-g">G</span> Continue with Google</button>
         <div id="one-auth-message" class="one-auth-message" role="status" aria-live="polite" hidden></div>
-        <div class="one-auth-switch">${view==='login'?'New to One? <button id="one-switch" type="button">Create account</button>':view==='signup'?'Already have an account? <button id="one-switch" type="button">Log in</button>':view==='reset'?'<button id="one-switch" type="button">Back to log in</button>':'<button id="one-switch" type="button">Back to log in</button>'}</div>
-        
-        <button type="button" id="one-continue-guest" class="one-auth-link">Continue without signing in</button><p class="one-auth-legal">Use a local workspace without an account. Sign in only when you want account-based cloud sync.</p>
+        <button type="button" id="one-continue-guest" class="one-auth-link">Continue without signing in</button>
+        <p class="one-auth-legal">Use a local workspace without an account. Sign in with Google when you want account-based cloud sync.</p>
       </section></div>`;
-    $('#one-auth-root').hidden=false;
-
-
-    $('#one-switch')?.addEventListener('click',()=>{view=view==='login'?'signup':'login';render()});
-    $('#one-forgot')?.addEventListener('click',()=>{view='reset';render()});
-    $('.one-show-password')?.addEventListener('click',e=>{const input=$('[name=password]');input.type=input.type==='password'?'text':'password';e.currentTarget.textContent=input.type==='password'?'Show':'Hide'});
+    root.hidden=false;
     $('#one-google')?.addEventListener('click',google);
-    $('#one-auth-form')?.addEventListener('submit',submit);
     $('#one-continue-guest')?.addEventListener('click',close);
   }
   function close(){const root=$('#one-auth-root');if(root)root.hidden=true;document.body.classList.remove('one-auth-open','one-auth-required')}
-  function open(next='login'){view=next;render();document.body.classList.add('one-auth-open')}
-  async function submit(e){
-    e.preventDefault();const form=new FormData(e.currentTarget),email=normalizeEmail(form.get('email')||''),password=String(form.get('password')||''),name=String(form.get('name')||'').trim();
-    const submitButton=$('.one-auth-submit');if(submitButton)submitButton.disabled=true;status('Please wait…');
-    try{
-      const auth=getClient();
-      if(view==='signup'){
-        const {data,error}=await auth.auth.signUp({email,password,options:{emailRedirectTo:REDIRECT,data:{full_name:name}}});if(error)throw error;
-        if(data.session){await upsertProfile(data.user,name);session=data.session;close();paintUser(data.user)}
-        else{view='sent';render();status('Verification email sent. Verify your email before logging in.')}
-      }else if(view==='login'){
-        const {data,error}=await auth.auth.signInWithPassword({email,password});if(error)throw error;
-        if(!data.user?.email_confirmed_at){await auth.auth.signOut();throw Error('Please verify your email using the link we sent you.')}
-        session=data.session;await upsertProfile(data.user);close();paintUser(data.user);
-      }else if(view==='update'&&location.hash.includes('type=recovery')){
-        const {error}=await auth.auth.updateUser({password});if(error)throw error;
-        history.replaceState(null,'',location.pathname+location.search);view='login';render();status('Password updated. You can now log in.');
-      }else if(view==='reset'){
-        const {error}=await auth.auth.resetPasswordForEmail(email,{redirectTo:REDIRECT});if(error)throw error;
-        view='sent';render();status('Password reset email sent. Open the link to set a new password.');
-      }
-    }catch(err){status(err.message||'Authentication failed. Please try again.',true)}
-    finally{if($('.one-auth-submit'))$('.one-auth-submit').disabled=false}
-  }
+  function open(){render();document.body.classList.add('one-auth-open')}
   async function google(){try{status('Opening Google…');const {error}=await getClient().auth.signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}});if(error)throw error}catch(err){status(err.message||'Google sign-in failed.',true)}}
   async function upsertProfile(user,name=''){
     if(!user)return;
@@ -144,8 +105,7 @@
     try{const auth=getClient();const {data,error}=await auth.auth.getSession();if(error)throw error;session=data.session;
       auth.auth.onAuthStateChange((event,next)=>{session=next;if(next?.user){paintUser(next.user);document.body.classList.remove('one-auth-required');if(event==='SIGNED_IN')upsertProfile(next.user)}else if(event==='SIGNED_OUT'){close();window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}}});
       if(session?.user){paintUser(session.user);await upsertProfile(session.user);close()}else{$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));close()}
-      $('#one-signin')?.addEventListener('click',()=>open('login'));const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open('login');
-      if(location.hash.includes('type=recovery')){open('update');status('Choose a new password.');}
+      $('#one-signin')?.addEventListener('click',()=>open('login'));const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open();
     }catch(err){console.warn("Operation failed; diagnostic details redacted.");close();}
   }
   window.OneAuth={open,logout,getSession:()=>session,getUser:()=>session?.user||null};
