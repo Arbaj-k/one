@@ -207,7 +207,8 @@ class FocusWidget : AppWidgetProvider() {
             widgetIntent(c, "toggle_focus"), "Reset", widgetIntent(c, "reset_focus"))
         ids.forEach { id ->
             val views = RemoteViews(c.packageName, R.layout.widget_workspace)
-            views.setTextViewText(R.id.widget_title, "ONE · FOCUS")
+            views.setTextViewText(R.id.widget_icon, "F")
+            views.setTextViewText(R.id.widget_title, "Focus")
             views.setViewVisibility(R.id.widget_body, if (left > 0) android.view.View.GONE else android.view.View.VISIBLE)
             views.setViewVisibility(R.id.widget_chronometer, if (left > 0) android.view.View.VISIBLE else android.view.View.GONE)
             if (left > 0) {
