@@ -61,12 +61,12 @@ Deno.serve(async(req:Request)=>{
     const reminders:{id:string;type:"project"|"document";title:string;date:string;leadDays:number;url:string}[]=[];
     for(const project of projects){
      if(!project?.id||!project.targetDate||String(project.status||"").toLowerCase()==="completed")continue;
-     const days=Array.isArray(project.deadlineReminderDays)?project.deadlineReminderDays:[7,1,0];
+     const days=Array.isArray(project.deadlineReminderDays)?project.deadlineReminderDays:(project.deadlineReminderDays!==undefined?[project.deadlineReminderDays]:[7,1,0]);
      for(const value of days){const lead=Math.max(0,Math.min(365,Math.floor(Number(value))));if(Number.isFinite(lead))reminders.push({id:String(project.id),type:"project",title:String(project.name||"Project"),date:String(project.targetDate),leadDays:lead,url:"./?open=project&id="+encodeURIComponent(project.id)});}
     }
     for(const doc of documents){
      if(!doc?.id||!doc.expiresOn)continue;
-     const days=Array.isArray(doc.expiryReminderDays)?doc.expiryReminderDays:[30,7,1,0];
+     const days=Array.isArray(doc.expiryReminderDays)?doc.expiryReminderDays:(doc.expiryReminderDays!==undefined?[doc.expiryReminderDays]:[30,7,1,0]);
      for(const value of days){const lead=Math.max(0,Math.min(365,Math.floor(Number(value))));if(Number.isFinite(lead))reminders.push({id:String(doc.id),type:"document",title:String(doc.name||"Document"),date:String(doc.expiresOn),leadDays:lead,url:"./?open=document&id="+encodeURIComponent(doc.id)});}
     }
     for(const item of reminders){
