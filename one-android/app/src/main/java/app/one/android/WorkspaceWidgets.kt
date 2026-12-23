@@ -146,7 +146,6 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
         val compact = width < 180 || height < 120
-        val spacious = width >= 240 && height >= 180
         views.setViewPadding(R.id.widget_icon, if (compact) 5 else 0, if (compact) 5 else 0, if (compact) 5 else 0, if (compact) 5 else 0)
         views.setTextViewTextSize(R.id.widget_icon, 0, if (compact) 18f else 22f)
         views.setTextViewTextSize(R.id.widget_title, 0, if (compact) 15f else 18f)
@@ -161,7 +160,10 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         views.setTextViewText(R.id.widget_secondary, secondaryLabel)
         if (secondary != null && !compact) views.setOnClickPendingIntent(R.id.widget_secondary, secondary)
         views.setViewVisibility(R.id.widget_secondary, if (compact || secondary == null) android.view.View.GONE else android.view.View.VISIBLE)
-        views.setViewVisibility(R.id.widget_body, if (spacious) android.view.View.VISIBLE else android.view.View.VISIBLE)
+        views.setInt(R.id.widget_body, "setMaxLines", if (compact) 2 else 4)
+        views.setContentDescription(R.id.widget_icon, "$label widget")
+        views.setContentDescription(R.id.widget_action, actionLabel)
+        views.setContentDescription(R.id.widget_secondary, secondaryLabel)
         manager.updateAppWidget(id, views)
     }
 }
