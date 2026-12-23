@@ -33,6 +33,8 @@ jobs:
         run: node --check google-integrations.js
       - name: Run Google OAuth security guardrails
         run: node tests/google-oauth-guardrails.cjs
+      - name: Run project/document reminder and Google Calendar sync guardrails
+        run: node tests/calendar-reminders-regression.cjs
       - name: Run collaboration and dashboard widget tests
         run: node tests/collaboration-widgets.cjs
       - name: Run Phase 7 performance budgets and critical asset checks
