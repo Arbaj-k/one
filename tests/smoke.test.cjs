@@ -346,3 +346,13 @@ assert.ok(todayCss.includes('grid-template-areas:"greeting greeting" "stats stat
 assert.ok(todayCss.includes('@media(max-width:700px)'), 'Today dashboard must have a dedicated narrow-screen layout');
 assert.ok(todayCss.includes('--today-bg:var(--ui-bg'), 'Today dashboard colors must follow the shared light/dark theme tokens');
 assert.ok(todayCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))'), 'Desktop quick actions must fit in one row');
+
+assert.ok(source.includes('Create a task to finish my assignment tomorrow'), 'Ask One should offer a task creation prompt');
+assert.ok(source.includes('Remind me tomorrow at 9 AM to study'), 'Ask One should offer a reminder prompt');
+assert.ok(source.includes('Log ₹240 metro expense today'), 'Ask One should offer an expense prompt');
+assert.ok(source.includes('Find my saved PDF documents'), 'Ask One should offer a document search prompt');
+assert.ok(source.includes('data-action="confirm-pending-action"'), 'Ask One actions must remain explicitly confirmable');
+assert.ok(source.includes('Nothing changes until you confirm.'), 'Ask One must explain that proposed actions are not applied before confirmation');
+const askCss=fs.readFileSync('ask-one-ux.css','utf8');
+assert.ok(askCss.includes('.ask-prompt-group .suggestions{display:grid'), 'Ask One prompts should have a clear desktop card layout');
+assert.ok(askCss.includes('@media(max-width:700px)'), 'Ask One prompts should adapt to mobile');
