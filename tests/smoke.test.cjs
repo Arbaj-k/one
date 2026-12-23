@@ -391,3 +391,10 @@ assert.ok(briefingCss.includes('@media(max-width:640px)'), 'Daily Briefing shoul
 assert.ok(html.includes('daily-briefing.css?v=20261223-brief1'), 'Daily Briefing stylesheet should be loaded');
 const briefingWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(briefingWorker.includes('"./daily-briefing.css"'), 'Daily Briefing styling should be cached for offline access');
+
+// Universal Search must require meaningful query coverage and report true totals rather than the 40-item display cap.
+assert.ok(source.includes('function universalSearchScore(query,title,body)'), 'Universal Search must use its own strict relevance scorer');
+assert.ok(source.includes('coverage<(terms.length===1?1:0.75)'), 'Universal Search must reject weak one-word overlaps');
+assert.ok(source.includes('visible.totalMatches=results.length'), 'Universal Search must preserve the total match count before limiting visible rows');
+assert.ok(source.includes('Showing \'+results.length+\' of \'+results.totalMatches+\' relevant matches'), 'Universal Search must distinguish displayed results from the actual match count');
+assert.ok(source.includes('function universalSearchSnippet(text,query)'), 'Universal Search should show matching context instead of arbitrary text prefixes');
