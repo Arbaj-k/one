@@ -356,3 +356,15 @@ assert.ok(source.includes('Nothing changes until you confirm.'), 'Ask One must e
 const askCss=fs.readFileSync('ask-one-ux.css','utf8');
 assert.ok(askCss.includes('.ask-prompt-group .suggestions{display:grid'), 'Ask One prompts should have a clear desktop card layout');
 assert.ok(askCss.includes('@media(max-width:700px)'), 'Ask One prompts should adapt to mobile');
+
+assert.ok(source.includes('function universalSearchResults(query)'), 'Universal Search should aggregate searchable workspace records');
+assert.ok(source.includes('function universalSearchPage()'), 'Universal Search should have a dedicated workspace page');
+assert.ok(source.includes("search:universalSearchPage"), 'Universal Search should be reachable through app navigation');
+assert.ok(source.includes("data-action=\"open-universal-result\""), 'Universal Search results should have an open action');
+assert.ok(source.includes("message.content"), 'Universal Search should index Ask One conversation text');
+assert.ok(source.includes("e.key.toLowerCase()==='k'"), 'Universal Search should support Ctrl/Cmd+K');
+assert.ok(source.includes('data-page="search"'), 'Today dashboard should expose a visible Search entry');
+const universalSearchCss=fs.readFileSync('universal-search.css','utf8');
+assert.ok(universalSearchCss.includes('.universal-search-result{'), 'Universal Search results should have dedicated readable styling');
+assert.ok(universalSearchCss.includes('@media(max-width:640px)'), 'Universal Search should adapt to mobile screens');
+assert.ok(html.includes('universal-search.css?v=20261223-search1'), 'Universal Search stylesheet should be loaded by the app');
