@@ -79,24 +79,76 @@ private object WidgetData {
             val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
             val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data&user_id=eq." + uid, "GET", token))
             val data = if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
-            p.edit().putString("widget_last_snapshot", data.toString()).apply()
-            data to false
+            replay(c, token, uid)
+            val latest = p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
+            p.edit().putString("widget_last_snapshot", latest.toString()).apply()
+            latest to false
         } catch (e: Exception) {
             val cached = p.getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
                 ?: throw e
             cached to true
         }
     }
-    suspend fun toggleTask(c: Context, taskId: String) {
-        mutate(c) { data ->
-            val tasks = data.optJSONArray("tasks") ?: JSONArray()
-            for (i in 0 until tasks.length()) {
-                val task = tasks.optJSONObject(i) ?: continue
-                if (task.optString("id") == taskId) {
-                    task.put("done", !task.optBoolean("done")); task.put("updated", System.currentTimeMillis()); break
+    private fun queue(c: Context, op: JSONObject) {
+        val p = prefs(c)
+        val rows = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
+        rows.put(op)
+        p.edit().putString("widget_pending_ops", rows.toString()).apply()
+    }
+    private suspend fun replay(c: Context, token: String, uid: String) {
+        val p = prefs(c)
+        val queued = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
+        if (queued.length() == 0) return
+        val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data,revision,schema_version&user_id=eq." + uid, "GET", token))
+        if (rows.length() == 0) throw IllegalStateException("Open One once to finish cloud sync.")
+        val row = rows.getJSONObject(0)
+        val data = row.optJSONObject("workspace_data") ?: JSONObject()
+        for (i in 0 until queued.length()) {
+            val op = queued.getJSONObject(i)
+            when (op.optString("type")) {
+                "task_toggle" -> {
+                    val tasks = data.optJSONArray("tasks") ?: JSONArray()
+                    for (j in 0 until tasks.length()) {
+                        val task = tasks.optJSONObject(j) ?: continue
+                        if (task.optString("id") == op.optString("id")) {
+                            task.put("done", op.optBoolean("done"))
+                            task.put("updated", op.optLong("updated"))
+                            break
+                        }
+                    }
+                    data.put("tasks", tasks)
+                }
+                "note_add" -> {
+                    val notes = data.optJSONArray("notes") ?: JSONArray()
+                    notes.put(op.getJSONObject("value")); data.put("notes", notes)
+                }
+                "expense_add" -> {
+                    val expenses = data.optJSONArray("expenses") ?: JSONArray()
+                    expenses.put(op.getJSONObject("value")); data.put("expenses", expenses)
                 }
             }
-            data.put("tasks", tasks)
+        }
+        val revision = row.optLong("revision", 1)
+        val payload = JSONObject().put("workspace_data", data).put("revision", revision + 1)
+            .put("schema_version", row.optInt("schema_version", 4)).put("updated_at", java.time.Instant.now().toString())
+        val saved = JSONArray(call("/rest/v1/user_workspaces?user_id=eq." + uid + "&revision=eq." + revision, "PATCH", token, payload))
+        if (saved.length() == 0) throw IllegalStateException("Workspace changed on another device. Pending actions kept for retry.")
+        p.edit().remove("widget_pending_ops").putString("widget_last_snapshot", data.toString()).apply()
+    }
+    suspend fun toggleTask(c: Context, taskId: String) {
+        val cached = prefs(c).getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val tasks = cached?.optJSONArray("tasks") ?: JSONArray()
+        val task = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }.firstOrNull { it.optString("id") == taskId }
+        val desired = !(task?.optBoolean("done") ?: false)
+        try { mutate(c) { data ->
+            val rows = data.optJSONArray("tasks") ?: JSONArray()
+            for (i in 0 until rows.length()) {
+                val item = rows.optJSONObject(i) ?: continue
+                if (item.optString("id") == taskId) { item.put("done", desired); item.put("updated", System.currentTimeMillis()); break }
+            }
+            data.put("tasks", rows)
+        } } catch (e: Exception) {
+            queue(c, JSONObject().put("type", "task_toggle").put("id", taskId).put("done", desired).put("updated", System.currentTimeMillis()))
         }
     }
     suspend fun addNote(c: Context, title: String, body: String) {
