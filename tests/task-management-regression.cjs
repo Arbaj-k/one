@@ -93,4 +93,12 @@ for (const required of [
   "documentRows.length"
 ]) assert.ok(projectSource.includes(required), 'Calendar must include linked planning event: ' + required);
 
-console.log('Task management, project milestone and unified calendar regression checks passed.');
+
+const taskCss = fs.readFileSync('styles.css', 'utf8');
+assert.ok(app.includes('<article class="task-entry">'), 'Task actions must be grouped with their task for responsive layout');
+assert.ok(taskCss.includes('.task-entry .task-row-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))'), 'Desktop task actions must use a compact aligned grid');
+assert.ok(taskCss.includes('@media(max-width:600px)'), 'Task list must define a dedicated phone layout');
+assert.ok(taskCss.includes('.task-entry .task-row-actions{grid-template-columns:repeat(2,minmax(0,1fr))'), 'Phone task actions must wrap into two readable columns');
+assert.ok(taskCss.includes('@media(max-width:360px)'), 'Very narrow phones must receive additional task layout adjustments');
+
+console.log('Task management, responsive mobile layout, project milestone and unified calendar regression checks passed.');
