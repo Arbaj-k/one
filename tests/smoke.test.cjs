@@ -42,10 +42,10 @@ assert.match(uiSystemCss, /--ui-text-secondary:#c4ceda/, 'Dark theme must provid
 assert.match(uiSystemCss, /:focus-visible/, 'New UI controls must retain visible keyboard focus');
 assert.match(uiSystemCss, /prefers-reduced-motion:reduce/, 'New UI system must respect reduced-motion preferences');
 
-assert.match(uiSystemCss, /topbar-right[\\s\\S]*overflow-x:auto/, 'Mobile toolbar must remain horizontally reachable without widening the page');
-assert.match(uiSystemCss, /today-ask-chips[\\s\\S]*grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/, 'Today suggestions must fit a two-column mobile grid');
-assert.match(uiSystemCss, /today-quick-grid[\\s\\S]*grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/, 'Today quick actions must use a constrained two-column mobile grid');
-assert.match(uiSystemCss, /today-bottom-dock[\\s\\S]*max-width:calc\\(100vw - 20px\\)/, 'Mobile bottom navigation must stay inside the viewport');
+assert.ok(/topbar-right[\s\S]*overflow-x:auto/.test(uiSystemCss), 'Mobile toolbar must remain horizontally reachable without widening the page');
+assert.ok(/today-ask-chips[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(uiSystemCss), 'Today suggestions must fit a two-column mobile grid');
+assert.ok(/today-quick-grid[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(uiSystemCss), 'Today quick actions must use a constrained two-column mobile grid');
+assert.ok(/today-bottom-dock[\s\S]*max-width:calc\(100vw - 20px\)/.test(uiSystemCss), 'Mobile bottom navigation must stay inside the viewport');
 
 
 
