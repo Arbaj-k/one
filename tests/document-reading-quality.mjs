@@ -85,7 +85,7 @@ assert.ok(endpoint.includes('Prefer native PDF extraction before sending the ori
 assert.ok(endpoint.includes('class RequestBodyTooLargeError extends Error'),'oversized document requests must have a distinct safe failure path');
 assert.ok(endpoint.includes('req.body?.getReader()')&&endpoint.includes('readJsonBody(req, 6_000_000)'),'document endpoint must enforce the body limit while streaming, including requests without Content-Length');
 assert.ok(endpoint.includes('err instanceof RequestBodyTooLargeError')&&endpoint.includes('Request body must be valid JSON.'),'oversized and malformed document requests must return client errors, not generic server failures');
-assert.ok(!endpoint.includes('undefined, req)'),'document endpoint response helper calls must match the declared signature');
+assert.ok(!/,\\s*undefined,\\s*req\\)/.test(endpoint),'document endpoint response helper calls must match the declared signature');
 // Browser-local originals are encrypted at rest with non-extractable AES-GCM keys.
 assert.ok(app.includes("crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])"),'local file encryption key must be non-extractable AES-GCM');
 assert.ok(app.includes("crypto.subtle.encrypt({name:'AES-GCM',iv},key"),'original files must be encrypted before IndexedDB storage');
