@@ -99,6 +99,9 @@ Deno.serve(async (req: Request) => {
       if (connectionError || !connection) return reply(req, { error: "Connect Google Calendar before syncing." }, 400);
       const scopes = Array.isArray(connection.granted_scopes) ? connection.granted_scopes : [];
       if (!scopes.includes("https://www.googleapis.com/auth/calendar.events")) return reply(req, { error: "Reconnect Google Calendar and approve event access." }, 400);
+      const { data: allowed, error: limitError } = await admin.rpc("one_consume_rate_limit", { p_bucket_key: "google-calendar-sync:" + userId, p_limit: 12, p_window_seconds: 3600 });
+      if (limitError) return reply(req, { error: "Calendar sync security check unavailable." }, 503);
+      if (allowed !== true) return reply(req, { error: "Calendar sync limit reached. Try again later." }, 429);
       const accessToken = await googleAccessToken(connection);
       let created = 0, updated = 0;
       for (const item of body.events) {
