@@ -26,7 +26,7 @@ The encryption key protects Google refresh tokens at rest using AES-256-GCM. Bac
 
 ## Deploy order
 
-1. Review and apply `supabase/migrations/202612050001_google_oauth_foundation.sql` (already present in production migration history for this project).
+1. Review and apply `supabase/migrations/20261203222721_google_oauth_foundation.sql` (already present in production migration history for this project).
 2. Apply `supabase/migrations/20261223154722_google_calendar_event_map.sql` to create the private One-to-Google event mapping table.
 3. Deploy `google-oauth-start` with JWT verification **ON**.
 4. Deploy `google-oauth-callback` with JWT verification **OFF** (Google's redirect is not a Supabase user JWT; the callback validates one-time, expiring state).
