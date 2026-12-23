@@ -4,7 +4,7 @@ This change adds the secure OAuth connection foundation for Google Calendar, Gma
 
 ## Google Cloud
 
-Use a Google OAuth 2.0 client with application type **Web application**. Add this exact Authorized redirect URI:
+Use a Google OAuth 2.0 client with application type **Web application**. Add `https://onebuddy.cv` as an Authorized JavaScript origin and add this exact Authorized redirect URI:
 
 `https://tcthrfpkydcmenxwajfg.supabase.co/functions/v1/google-oauth-callback`
 
