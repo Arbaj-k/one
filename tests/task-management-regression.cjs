@@ -1,0 +1,73 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const app = fs.readFileSync('app.js', 'utf8');
+const start = app.indexOf('function nextReminderDate(');
+const end = app.indexOf('\nfunction notificationCentre()', start);
+assert.ok(start >= 0 && end > start, 'Task recurrence helpers must exist');
+
+let todayValue = '2026-12-23';
+const data = { tasks: [] };
+const context = { data, today: () => todayValue, Date, Math, String, Number };
+vm.runInNewContext(
+  app.slice(start, end) +
+  '\nthis.nextReminderDate=nextReminderDate;' +
+  'this.completeTaskRecord=completeTaskRecord;' +
+  'this.reminderDuplicate=reminderDuplicate;' +
+  'this.reminderOccurrenceOn=reminderOccurrenceOn;',
+  context
+);
+
+const date = (task, from) => context.nextReminderDate(task, from);
+assert.equal(date({ due: '2026-12-23', repeatRule: 'daily' }, '2026-12-23'), '2026-12-24');
+assert.equal(date({ due: '2026-12-20', repeatRule: 'weekly' }, '2026-12-20'), '2026-12-27');
+assert.equal(date({ due: '2026-01-31', repeatRule: 'monthly', repeatAnchorDate: '2026-01-31' }, '2026-01-31'), '2026-02-28');
+assert.equal(date({ due: '2026-02-28', repeatRule: 'monthly', repeatAnchorDate: '2026-01-31' }, '2026-02-28'), '2026-03-31');
+assert.equal(date({ due: '2024-01-31', repeatRule: 'monthly', repeatAnchorDate: '2024-01-31' }, '2024-01-31'), '2024-02-29');
+
+const repeating = { id: 'repeat', due: '2026-12-20', repeatRule: 'daily', done: false };
+assert.equal(context.completeTaskRecord(repeating), true);
+assert.equal(repeating.done, false, 'Completing a recurring task must keep the series open');
+assert.equal(repeating.due, '2026-12-24', 'Missed recurring occurrences must advance to the next future date');
+assert.equal(repeating.completionCount, 1);
+assert.ok(repeating.lastCompletedAt > 0);
+
+const once = { id: 'once', due: '2026-12-23', repeatRule: 'none', done: false };
+assert.equal(context.completeTaskRecord(once), true);
+assert.equal(once.done, true, 'One-off task completion must mark the task complete');
+assert.ok(once.completedAt > 0);
+
+assert.equal(context.reminderOccurrenceOn({ due: '2026-02-28', repeatRule: 'monthly', repeatAnchorDate: '2026-01-31' }, '2026-02-28'), true);
+assert.equal(context.reminderOccurrenceOn({ due: '2026-02-28', repeatRule: 'monthly', repeatAnchorDate: '2026-01-31' }, '2026-03-31'), true);
+assert.equal(context.reminderOccurrenceOn({ due: '2026-02-28', repeatRule: 'monthly', repeatAnchorDate: '2026-01-31' }, '2026-03-30'), false);
+
+data.tasks = [
+  { id: 'existing', title: '  Submit   Assignment ', due: '2026-12-24', reminderTime: '09:00', repeatRule: 'weekly', done: false }
+];
+assert.equal(context.reminderDuplicate({ title: 'submit assignment', due: '2026-12-24', reminderTime: '09:00', repeatRule: 'weekly' }), data.tasks[0]);
+assert.equal(context.reminderDuplicate({ title: 'submit assignment', due: '2026-12-25', reminderTime: '09:00', repeatRule: 'weekly' }), undefined);
+assert.equal(context.reminderDuplicate({ title: 'submit assignment', due: '2026-12-24', reminderTime: '09:00', repeatRule: 'weekly' }, 'existing'), undefined);
+
+for (const required of [
+  'function tasks(){',
+  'function planner(){',
+  "const tabs=['Today','Tomorrow','Upcoming','Overdue','All','Completed']",
+  'function plannerCalendar(){',
+  "field('Due date','due'",
+  "choiceField('Priority','priority'",
+  "field('Repeat','repeatRule'",
+  "function completeTaskRecord(task){",
+  "function reminderDuplicate(task,excludeId=null){",
+  'window.OneUpgrades?.subtaskFieldHtml?.(obj.subtasks)',
+]) assert.ok(app.includes(required), 'Missing task-management capability: ' + required);
+
+const upgrades = fs.readFileSync('workspace-upgrades-core.js', 'utf8');
+assert.ok(upgrades.includes('function subtaskFieldHtml(items)'), 'Task subtasks editor must remain available');
+assert.ok(upgrades.includes("data-upgrade='toggle-subtask'"), 'Task subtasks must be independently checkable');
+assert.ok(upgrades.includes("startTimer(25,'focus',task.id,task.title)"), 'Tasks must remain linkable to Focus sessions');
+
+const widgetTest = fs.readFileSync('tests/android-widget-guardrails.cjs', 'utf8');
+assert.ok(widgetTest.includes('offline task queue') || widgetTest.includes('offline'), 'Android widget regression must continue covering offline task support');
+
+console.log('Task management regression checks passed.');
