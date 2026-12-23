@@ -15,6 +15,7 @@ assert.match(app, /openVaultResult\(recordId\)/);
 assert.match(app, /expiryReminderDays=\[Math\.max\(0,Math\.min\(365,lead\)\)\]/);
 assert.match(push, /project_deadline/);
 assert.match(push, /document_expiry/);
+assert.match(push, /https:\/\/onebuddy\.cv/);
 assert.match(push, /deadlineReminderDays/);
 assert.match(push, /expiryReminderDays/);
 assert.match(push, /one_push_deliveries/);
