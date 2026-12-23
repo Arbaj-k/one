@@ -147,6 +147,21 @@ private object WidgetData {
                 val key = op.optString("opId").ifBlank { op.toString() }
                 if (key !in processed) remaining.put(op)
             }
+            // Keep actions queued during this replay visible in the cached workspace snapshot.
+            for (index in 0 until remaining.length()) {
+                val op = remaining.optJSONObject(index) ?: continue
+                if (op.optString("type") == "task_toggle") {
+                    val taskRows = data.optJSONArray("tasks") ?: JSONArray()
+                    for (taskIndex in 0 until taskRows.length()) {
+                        val task = taskRows.optJSONObject(taskIndex) ?: continue
+                        if (task.optString("id") == op.optString("id")) {
+                            task.put("done", op.optBoolean("done")).put("updated", op.optLong("updated"))
+                            break
+                        }
+                    }
+                    data.put("tasks", taskRows)
+                }
+            }
             val editor = p.edit().putString("widget_last_snapshot", data.toString())
             if (remaining.length() == 0) editor.remove("widget_pending_ops")
             else editor.putString("widget_pending_ops", remaining.toString())
