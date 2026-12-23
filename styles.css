@@ -2408,3 +2408,11 @@ html body .chat-shell form#chat-form.chat-form button.chat-send[type="submit"]:d
  #page-content .gt-row > div { flex:1 1 150px; }
  #page-content .gt-row .btn { max-width:100%; white-space:normal; }
 }
+
+
+/* Today dashboard cleanup: keep optional follow-up capture out of the way until needed. */
+.one-follow-details{margin:10px 0 12px;border-top:1px solid var(--line);padding-top:10px}
+.one-follow-details>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--accent,var(--primary));font-size:13px;font-weight:650;list-style:none}
+.one-follow-details>summary::-webkit-details-marker{display:none}
+.one-follow-details[open]>summary{margin-bottom:8px}
+.one-follow-details .one-follow-form{margin:4px 0 8px}

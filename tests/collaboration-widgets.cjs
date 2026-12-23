@@ -12,7 +12,7 @@ for(const phrase of ['Shared expense groups','Shared task boards','Shared docume
 const app=fs.readFileSync('app.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
 assert.ok(app.includes("collaboration:()=>window.OneCollab?.page()"));
-assert.ok(app.includes("window.OneCollab?.enhanceDashboard(c)"));
+assert.ok(!app.includes("window.OneCollab?.enhanceDashboard(c)"), "Today dashboard should not inject the redundant collaboration widgets panel");
 assert.ok(index.includes('data-page="collaboration"'));
 assert.ok(index.includes('src="collaboration.js"'));
 assert.ok(index.includes('href="collaboration.css"'));
