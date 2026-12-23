@@ -11,6 +11,18 @@ has(/preferred\.filter\(name => available\.includes\(name\)\)/, 'Preferred model
 has(/\.slice\(0, 3\)/, 'Candidate model list must be capped at three to respect the Edge Function wall-clock budget');
 has(/AbortSignal\.timeout\(8000\)/, 'Model discovery must have a short bounded timeout');
 has(/AbortSignal\.timeout\(35000\)/, 'Each generation attempt must have a bounded timeout');
+ 
+// Hybrid retrieval source parsing must use real newlines and correctly escaped brackets.
+assert.ok(source.includes(String.raw`.replace(/\/$/, "")`), 'PDF extractor URL must remove a trailing slash');
+assert.ok(source.includes(String.raw`.join("\n")`), 'Document text blocks must be joined with real newlines');
+assert.ok(source.includes(String.raw`content.split(/(?=\[File: )/)`), 'Page-labelled file blocks must split on their literal opening bracket');
+assert.ok(source.includes(String.raw`block.match(/^\[([^\]]+)\]\n([\s\S]*)$/)`), 'Page-labelled file blocks must parse filename/page and text across newlines');
+assert.ok(source.includes(String.raw`source.match(/ · Page (\d+)$/)`), 'Page metadata must be extracted from exact source labels');
+assert.ok(!source.includes(String.raw`.join("\\n")`), 'Do not join document chunks with literal backslash-n text');
+has(/strategy: "llamaindex-hybrid"/, 'Hybrid retrieval evidence must be attached to the model context');
+has(/allowedSources\.includes\(String\(item\.source \|\| ""\)\)/, 'Retrieved evidence must be restricted to the source allow-list');
+has(/top_k: 8/, 'Hybrid retrieval must cap returned evidence');
+
 
 // Fallback must continue after timeout and retry model-specific/transient errors.
 has(/for \(let index = 0; index < modelsToTry\.length; index\+\+\)/, 'Bounded candidate loop missing');
