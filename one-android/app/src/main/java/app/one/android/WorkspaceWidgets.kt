@@ -281,7 +281,7 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         views.setTextViewText(R.id.widget_icon, icon)
         views.setTextViewText(R.id.widget_title, label)
         val actionError = c.getSharedPreferences("one_widget_status", 0).getString("last_error", null)
-        views.setTextViewText(R.id.widget_body, if (actionError.isNullOrBlank()) body else "$body\\n⚠ $actionError")
+        views.setTextViewText(R.id.widget_body, if (actionError.isNullOrBlank()) body else "$body\n⚠ $actionError")
         views.setTextViewText(R.id.widget_action, actionLabel)
         views.setOnClickPendingIntent(R.id.widget_action, action)
         views.setTextViewText(R.id.widget_secondary, secondaryLabel)
@@ -319,12 +319,12 @@ private fun redrawTasksFromEncryptedCache(c: Context) {
                 .firstOrNull { it.optString("id") == op.optString("id") }
         }
         .take(2)
-    val pendingLine = pendingCompleted.joinToString("\\n") {
+    val pendingLine = pendingCompleted.joinToString("\n") {
         "✓ " + it.optString("title", "Untitled task") + " · pending sync"
     }
     val openLine = if (open.isEmpty()) "All clear. No open tasks."
-        else open.joinToString("\\n") { "• " + it.optString("title", "Untitled task") }
-    val body = listOf(pendingLine, openLine).filter { it.isNotBlank() }.joinToString("\\n")
+        else open.joinToString("\n") { "• " + it.optString("title", "Untitled task") }
+    val body = listOf(pendingLine, openLine).filter { it.isNotBlank() }.joinToString("\n")
     val first = open.firstOrNull()?.optString("id").orEmpty()
     val manager = AppWidgetManager.getInstance(c)
     val ids = manager.getAppWidgetIds(ComponentName(c, TasksWidget::class.java))
@@ -392,7 +392,7 @@ class NotesWidget : AppWidgetProvider() {
             val data = snapshot?.first
             val rows = data?.optJSONArray("notes") ?: JSONArray()
             val latest = if (rows.length() > 0) rows.optJSONObject(rows.length() - 1) else null
-            val body = if (data == null) "Sign in to sync your notes." else (if (snapshot?.second == true) "Offline · last synced\\n" else "") + (latest?.optString("content")?.take(110) ?: "Your latest note appears here.")
+            val body = if (data == null) "Sign in to sync your notes." else (if (snapshot?.second == true) "Offline · last synced\n" else "") + (latest?.optString("content")?.take(110) ?: "Your latest note appears here.")
             renderWidget(c, m, ids, "ONE · NOTES", body, "Refresh", widgetIntent(c, "refresh_notes"),
                 "+ New note", PendingIntent.getActivity(c, 202, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "note"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             } finally { pending.finish() }
