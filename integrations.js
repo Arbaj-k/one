@@ -3,7 +3,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   let preview = [];
   const providers = [
-    {id:'calendar',name:'Google Calendar',desc:'Sync task due dates and reminders with your calendar.',scope:'Read calendar events',status:'Not connected'},
+    {id:'calendar',name:'Google Calendar',desc:'Sync task due dates and reminders with your calendar.',scope:'Create and update One events',status:'Not connected'},
     {id:'gmail',name:'Gmail',desc:'Turn selected emails into One tasks or notes.',scope:'Read selected messages only',status:'Not connected'},
     {id:'drive',name:'Google Drive',desc:'Import and export documents from Drive.',scope:'Selected files access',status:'Not connected'},
     {id:'onedrive',name:'Microsoft OneDrive',desc:'Import and export documents from OneDrive.',scope:'Selected files access',status:'Not connected'},
