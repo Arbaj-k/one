@@ -29,7 +29,7 @@ assert.doesNotMatch(integrationPage, /functions\.invoke\(['"]google-oauth['"]/);
 assert.match(ui, /functions\.invoke|invoke\(['"]google-integrations['"]/);
 assert.match(ui, /google-oauth-start/);
 assert.match(setup, /functions\/v1\/google-oauth-callback/);
-assert.match(setup, /202612050001_google_oauth_foundation\.sql/);
+assert.match(setup, /20261203222721_google_oauth_foundation\.sql/);
 assert.ok(!fs.existsSync(path.join(root, 'supabase/migrations/202612040001_google_workspace_oauth.sql')) && !fs.existsSync(path.join(root, 'supabase/functions/google-oauth/index.ts')), 'Un-deployed legacy Google OAuth artifacts must stay removed.');
 
 console.log('Google OAuth foundation guardrails passed.');
