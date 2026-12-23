@@ -6,7 +6,7 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const push = fs.readFileSync(path.join(root, 'supabase/functions/one-push/index.ts'), 'utf8');
 const google = fs.readFileSync(path.join(root, 'supabase/functions/google-integrations/index.ts'), 'utf8');
 const googleUi = fs.readFileSync(path.join(root, 'google-integrations.js'), 'utf8');
-const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202612230001_google_calendar_event_map.sql'), 'utf8');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261223154722_google_calendar_event_map.sql'), 'utf8');
 
 assert.match(app, /field\('Deadline reminder','deadlineReminderDays'/);
 assert.match(app, /document-expiry-reminder-/);
