@@ -55,3 +55,49 @@
     width: 100% !important; max-width: none !important; margin: 0 !important;
   }
 }
+
+
+/* Fill the real desktop workspace (including medium laptop zoom levels). */
+@media (min-width: 701px) {
+  body.kuro .app { width: 100%; min-width: 0; }
+  body.kuro .main {
+    flex: 1 1 auto !important;
+    width: calc(100% - 246px) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+  body.kuro #page-content.content {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 28px clamp(24px, 3vw, 56px) 52px !important;
+  }
+  body.kuro #page-content .today-mobile-dashboard {
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) !important;
+    grid-template-areas:
+      "greeting greeting"
+      "stats stats"
+      "ask ask"
+      "quick quick"
+      "priorities reminders"
+      "money upnext"
+      "follow follow"
+      "legacy legacy" !important;
+    align-items: start !important;
+    column-gap: clamp(22px, 2.5vw, 40px) !important;
+    row-gap: 22px !important;
+  }
+  body.kuro #page-content .today-mobile-dashboard > .today-hero-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+  body.kuro #page-content .today-mobile-dashboard > .today-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+}
