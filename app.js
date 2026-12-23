@@ -871,9 +871,29 @@ function overview(){
  const safe=hasBalance?balance-billTotal:null,followups=(data.expenses||[]).filter(e=>['lent','borrowed'].includes(e.kind)&&e.dueDate&&e.dueDate<=addDaysToDate(todayDate,7)).map(entry=>{const related=(data.expenses||[]).filter(e=>e.person===entry.person&&((entry.kind==='lent'&&['lent','lent_repayment'].includes(e.kind))||(entry.kind==='borrowed'&&['borrowed','borrowed_repayment'].includes(e.kind))));const principal=related.filter(e=>e.kind===entry.kind).reduce((n,e)=>n+Number(e.amount||0),0),repaid=related.filter(e=>e.kind===(entry.kind==='lent'?'lent_repayment':'borrowed_repayment')).reduce((n,e)=>n+Number(e.amount||0),0);return {...entry,amount:Math.max(0,principal-repaid)}}).filter(e=>e.amount>0.009).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
  const tasksMarkup=due.length?due.map(t=>'<article class="today-task-row"><button type="button" class="today-task-check" data-action="toggle-task" data-id="'+esc(t.id)+'" aria-label="Complete '+esc(t.title)+'">○</button><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+esc(t.due?dateFmt(t.due):'No due date')+(t.priority?' · '+esc(t.priority):'')+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">Nothing scheduled. You’re clear for now.</p>';
  const followMarkup=followups.length?followups.slice(0,2).map(x=>'<article class="today-follow-row"><span class="today-follow-avatar" aria-hidden="true">'+esc((x.person||'?').slice(0,1).toUpperCase())+'</span><span class="today-task-copy"><b>'+esc(x.person||'Contact')+'</b><small>'+(x.kind==='lent'?'They owe you':'You owe them')+' · Due '+dateFmt(x.dueDate)+'</small></span><strong>'+money(x.amount)+'</strong></article>').join(''):'<p class="today-empty">No repayments due in the next 7 days.</p>';
+ const todaySpend=(data.expenses||[]).filter(e=>(e.kind||'expense')==='expense'&&e.date===todayDate).reduce((n,e)=>n+Number(e.amount||0),0);
+ const reminders=open.filter(t=>(t.isReminder||t.taskType==='reminder')&&t.due&&t.due>=todayDate).sort((a,b)=>(a.due+' '+(a.reminderTime||'09:00')).localeCompare(b.due+' '+(b.reminderTime||'09:00'))).slice(0,3);
+ const reminderMarkup=reminders.length?reminders.map(t=>'<article class="today-task-row"><span class="today-task-alert" aria-hidden="true">⏰</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+' · '+esc(t.reminderTime||'09:00')+'</small></span></article>').join(''):'<p class="today-empty">No upcoming reminders. Add one from Ask One or Tasks.</p>';
  const dateLabel=new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
  return `<div class="home-dashboard today-mobile-dashboard">
   <section class="today-greeting"><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1><p>Make today count.</p></section>
+  <section class="today-stat-grid today-hero-stats" aria-label="Your day at a glance">
+   <button type="button" class="stat-card" data-page="tasks"><span class="stat-card-top"><span class="stat-label">Tasks remaining</span><span class="stat-icon" aria-hidden="true">✓</span></span><strong class="stat-number">${open.length}</strong><span class="stat-note">${overdue.length} overdue</span></button>
+   <button type="button" class="stat-card" data-action="open-notifications"><span class="stat-card-top"><span class="stat-label">Upcoming reminders</span><span class="stat-icon" aria-hidden="true">⏰</span></span><strong class="stat-number">${reminders.length}</strong><span class="stat-note">Next reminders</span></button>
+   <button type="button" class="stat-card" data-page="expenses"><span class="stat-card-top"><span class="stat-label">Spent today</span><span class="stat-icon" aria-hidden="true">₹</span></span><strong class="stat-number">${money(todaySpend)}</strong><span class="stat-note">Today's expenses</span></button>
+   <button type="button" class="stat-card" data-page="vault"><span class="stat-card-top"><span class="stat-label">Documents</span><span class="stat-icon" aria-hidden="true">▣</span></span><strong class="stat-number">${(data.documents||[]).length}</strong><span class="stat-note">Saved on your workspace</span></button>
+  </section>
+  <section class="today-card today-up-next" aria-label="Today's priorities">
+   <header><div><h2>Today's priorities</h2><p>What needs your attention</p></div><span>${due.length+overdue.length} items</span></header>
+   ${overdue.map(t=>'<article class="today-task-row is-overdue"><span class="today-task-alert">!</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>Overdue · '+dateFmt(t.due)+'</small></span></article>').join('')}
+   ${tasksMarkup}
+   <button type="button" class="today-view-all" data-page="tasks">View all tasks →</button>
+  </section>
+  <section class="today-card today-reminders" aria-label="Upcoming reminders">
+   <header><div><h2>Upcoming reminders</h2><p>Your next 3 reminders</p></div><span>${reminders.length}</span></header>
+   ${reminderMarkup}
+   <button type="button" class="today-view-all" data-action="open-notifications">View notifications →</button>
+  </section>
   <section class="today-ask" aria-label="Ask One">
    <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask One or log ₹…" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
 
@@ -892,9 +912,8 @@ function overview(){
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
   <section class="today-card today-up-next home-coming-up">
-   <header><h2>Up next</h2><span>${due.length+overdue.length} due</span></header>
-   ${overdue.map(t=>'<article class="today-task-row is-overdue"><span class="today-task-alert">!</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>Overdue · '+dateFmt(t.due)+'</small></span></article>').join('')}
-   ${tasksMarkup}
+   <header><h2>Up next</h2><span>${due.length} due</span></header>
+   ${due.length?due.slice(0,3).map(t=>'<article class="today-task-row"><span class="today-task-check" aria-hidden="true">○</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">Nothing else scheduled.</p>'}
    <button type="button" class="today-view-all" data-page="tasks">View all tasks →</button>
   </section>
   <section class="today-card today-followups">
