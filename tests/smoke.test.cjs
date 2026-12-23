@@ -368,3 +368,11 @@ const universalSearchCss=fs.readFileSync('universal-search.css','utf8');
 assert.ok(universalSearchCss.includes('.universal-search-result{'), 'Universal Search results should have dedicated readable styling');
 assert.ok(universalSearchCss.includes('@media(max-width:640px)'), 'Universal Search should adapt to mobile screens');
 assert.ok(html.includes('universal-search.css?v=20261223-search1'), 'Universal Search stylesheet should be loaded by the app');
+
+assert.ok(source.includes("function ensureOneCommandEngine()"), 'Ask One command engine should load on demand');
+assert.ok(source.includes("loadAskScript('commands.js'"), 'Legacy command parser should be loaded lazily');
+assert.ok(!html.includes('<script src="commands.js"></script>'), 'Ask One parser should not block initial app entry loading');
+assert.ok(!html.includes('<script src="one-commands.js"></script>'), 'Ask One adapter should not block initial app entry loading');
+const serviceWorker=fs.readFileSync('service-worker.js','utf8');
+assert.ok(serviceWorker.includes('"./universal-search.css"'), 'Universal Search stylesheet should be available offline');
+assert.ok(serviceWorker.includes('"./commands.js"')&&serviceWorker.includes('"./one-commands.js"'), 'Lazy Ask One command scripts should remain available offline');
