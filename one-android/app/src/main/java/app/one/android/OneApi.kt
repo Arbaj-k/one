@@ -82,7 +82,10 @@ object OneApi {
             val nextRefresh = result.optString("refresh_token")
             if (access.isBlank() || nextRefresh.isBlank()) false
             else { saveSession(context, access, nextRefresh); true }
-        } catch (_: Exception) { false }
+        } catch (error: IllegalStateException) {
+            val message = error.message.orEmpty()
+            if (message.contains("(400)") || message.contains("(401)")) false else throw error
+        }
     }
 
     private suspend fun freshToken(context: Context): String {
