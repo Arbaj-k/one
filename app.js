@@ -1071,26 +1071,35 @@ function saveOneExtractedActions(form){
  data.tasks.push({id:uid(),title:item.title,category:'Other',due:item.due||'',reminderTime:'09:00',repeatRule:'none',notifyBeforeMinutes:0,priority:'Medium',relatedDocumentId:review.kind==='document'?review.id:'',relatedNoteId:review.kind==='note'?review.id:'',notes:'Extracted from '+(review.kind==='document'?'document':'note')+': '+(item.source||''),sourceReference:{type:review.kind,id:review.id},done:false,created:Date.now(),updated:Date.now()});added++;}
  if(added)persist();window.oneActionReview=null;document.querySelector('#modal-root').innerHTML='';page='planner';render();toast(added+' task(s) created'+(duplicates?' · '+duplicates+' duplicate(s) skipped':''));
 }
+function universalSearchScore(query,title,body){
+ const terms=[...new Set(aiNormalizeQuery(query).filter(token=>token.length>1&&!AI_STOP_WORDS.has(token)))];if(!terms.length)return 0;
+ const tw=new Set(aiNormalizeQuery(title)),bw=new Set(aiNormalizeQuery(body)),all=new Set([...tw,...bw]);
+ const matched=terms.filter(term=>all.has(term)||[...all].some(word=>term.length>=5&&word.startsWith(term)&&word.length-term.length<=2));
+ const coverage=matched.length/terms.length,phrase=terms.length>1&&(aiNormalizeQuery(title).join(' ')+' '+aiNormalizeQuery(body).join(' ')).includes(terms.join(' '));
+ if(!phrase&&coverage<(terms.length===1?1:0.75))return 0;
+ return matched.reduce((n,term)=>n+(tw.has(term)?7:bw.has(term)?2:1),0)+(phrase?10:0)+(coverage*5);
+}
+function universalSearchSnippet(text,query){
+ const clean=String(text||'').replace(/\\s+/g,' ').trim();if(!clean)return '';
+ const terms=aiNormalizeQuery(query).filter(token=>token.length>1&&!AI_STOP_WORDS.has(token)),lower=clean.toLowerCase();let at=-1;
+ for(const term of terms){const p=lower.indexOf(term);if(p>=0&&(at<0||p<at))at=p;}
+ if(at<0)return clean.slice(0,135);const start=Math.max(0,at-48),end=Math.min(clean.length,at+105);
+ return (start?'…':'')+clean.slice(start,end)+(end<clean.length?'…':'');
+}
 function phase5SearchResults(query){
- const terms=aiQueryTerms(query);if(!terms.length)return [];const results=[],add=(id,title,type,body,detail='')=>{const score=aiTextScore([title,body].join(' '),terms);if(score>0)results.push({id,title,type,detail,score})};
- (data.tasks||[]).forEach(x=>add(x.id,x.title||'Untitled task','Task',[x.category,x.notes,x.due,x.priority].join(' '),x.done?'Completed':x.due?'Due '+dateFmt(x.due):'Open'));
- (data.notes||[]).forEach(x=>add(x.id,x.title||'Untitled note','Note',[x.subject,x.tags,x.content].join(' '),String(x.content||'').slice(0,140)));
- (data.memories||[]).forEach(x=>add(x.id,x.title||'Saved memory','Memory',[x.category,x.content].join(' '),String(x.content||'').slice(0,140)));
- (data.projects||[]).forEach(x=>add(x.id,x.name||x.title||'Project','Project',[x.description,x.status].join(' '),x.status||''));
- (data.documents||[]).forEach(x=>add(x.id,x.name||'Uploaded document','Document',[x.extractedText,x.summary,JSON.stringify(x.extractedJson||{})].join(' '),[x.type||'File',x.expiresOn?'Expires '+dateFmt(x.expiresOn):'No expiry date'].join(' · ')));
- (data.expenses||[]).forEach(x=>add(x.id,x.description||x.person||'Money record','Money',[x.category,x.person,x.kind,x.amount,x.date,x.dueDate].join(' '),[x.kind||'expense','₹'+Number(x.amount||0).toLocaleString('en-IN')].join(' · ')));
- return results.sort((a,b)=>b.score-a.score).slice(0,30);
+ const results=[],add=(id,title,type,body,detail='')=>{const score=universalSearchScore(query,title,body);if(score>0)results.push({id,title,type,detail:detail||universalSearchSnippet(body,query),score});};
+ (data.tasks||[]).forEach(x=>add(x.id,x.title||'Untitled task','Task',[x.category,x.notes,x.due,x.priority,x.status].join(' '),x.done?'Completed':x.due?'Due '+dateFmt(x.due):'Open'));
+ (data.notes||[]).forEach(x=>add(x.id,x.title||'Untitled note','Note',[x.subject,x.tags,x.content].join(' '),universalSearchSnippet(x.content||x.subject,query)));
+ (data.memories||[]).forEach(x=>add(x.id,x.title||'Saved memory','Memory',[x.category,x.content].join(' '),universalSearchSnippet(x.content||x.category,query)));
+ (data.projects||[]).forEach(x=>add(x.id,x.name||x.title||'Project','Project',[x.description,x.status].join(' '),x.status||universalSearchSnippet(x.description,query)));
+ (data.documents||[]).forEach(x=>{const body=[x.extractedText,x.ocrText,x.summary,JSON.stringify(x.extractedJson||{}),x.tags].join(' ');add(x.id,x.name||'Uploaded document','Document',body,[x.type||'File',x.expiresOn?'Expires '+dateFmt(x.expiresOn):'',universalSearchSnippet(body,query)].filter(Boolean).join(' · '));});
+ (data.expenses||[]).forEach(x=>add(x.id,x.description||x.person||'Money record','Money',[x.category,x.person,x.kind,x.amount,x.date,x.dueDate].join(' '),[x.kind||'expense','₹'+Number(x.amount||0).toLocaleString('en-IN'),universalSearchSnippet([x.description,x.person,x.category].join(' '),query)].filter(Boolean).join(' · ')));
+ return results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
 }
 function universalSearchResults(query){
- const q=String(query||'').trim();if(!q)return [];
- const results=phase5SearchResults(q);
- const terms=aiQueryTerms(q);
- (data.messages||[]).forEach((message,index)=>{
-  const body=String(message.content||'');
-  const score=aiTextScore(body,terms);
-  if(score>0)results.push({id:'conversation-'+index,title:body.replace(/\s+/g,' ').slice(0,110)||'Ask One conversation',type:'Conversation',detail:message.role==='user'?'You asked':'Ask One replied',score:score*.9});
- });
- return results.sort((a,b)=>b.score-a.score).slice(0,40);
+ const q=String(query||'').trim();if(!q)return [];const results=phase5SearchResults(q);
+ (data.messages||[]).forEach((message,index)=>{const body=String(message.content||''),title=universalSearchSnippet(body,q)||'Ask One conversation',score=universalSearchScore(q,title,body);if(score>0)results.push({id:'conversation-'+index,title,type:'Conversation',detail:message.role==='user'?'You asked':'Ask One replied',score});});
+ results.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));results.totalMatches=results.length;results.typeCounts=results.reduce((out,item)=>(out[item.type]=(out[item.type]||0)+1,out),{});return results.slice(0,40);
 }
 function universalSearchPage(){
  const query=String(window.oneUniversalSearchQuery||'');
