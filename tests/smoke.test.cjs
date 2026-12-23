@@ -315,6 +315,13 @@ assert.ok(aiTimezoneSource.includes('TODAY: ${workspace.today}'),'AI prompt must
 assert.ok(!aiTimezoneSource.includes('The workspace timezone is Asia/Kolkata'),'AI prompt must not force a single timezone');
 
 
+// Device-first original-file storage stays local and encrypted; cloud upload is not automatic.
+assert.ok(source.includes('File storage'), 'Settings must expose device-first file storage controls');
+assert.ok(source.includes('stored encrypted on this device'), 'Storage status must report encrypted local originals');
+assert.ok(source.includes('navigator.storage.persist'), 'Users must be able to request persistent browser storage');
+assert.ok(source.includes('Cloud backup will remain off unless you explicitly choose it'), 'Cloud backup must remain opt-in');
+assert.ok(source.includes("record.cloudUploadStatus='local_only'"), 'Original files must remain local by default');
+
 // Task cards expose a direct reminder action; task editor includes date/time, repeat and advance-notice controls.
 assert.ok(source.includes('⏰ Set reminder'), 'Task cards must expose a direct Set reminder action');
 assert.ok(source.includes("field('Reminder time','reminderTime'"), 'Task editor must expose reminder time');
