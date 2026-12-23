@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -80,9 +81,17 @@ private object WidgetData {
             val uid = JSONObject(call("/auth/v1/user", "GET", token)).getString("id")
             val rows = JSONArray(call("/rest/v1/user_workspaces?select=workspace_data&user_id=eq." + uid, "GET", token))
             val data = if (rows.length() == 0) JSONObject() else rows.getJSONObject(0).optJSONObject("workspace_data") ?: JSONObject()
+            val hadPendingActions = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")).length() > 0 }.getOrDefault(false)
             replay(c, token, uid)
-            val latest = p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
-            p.edit().putString("widget_last_snapshot", latest.toString()).apply()
+            // Serialize the final cache decision with offline taps so a refresh cannot erase a new queued action.
+            val latest = synchronized(pendingQueueLock) {
+                val pendingNow = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")).length() > 0 }.getOrDefault(false)
+                val snapshot = if (hadPendingActions || pendingNow) {
+                    p.getString("widget_last_snapshot", data.toString())?.let { runCatching { JSONObject(it) }.getOrNull() } ?: data
+                } else data
+                p.edit().putString("widget_last_snapshot", snapshot.toString()).commit()
+                snapshot
+            }
             latest to false
         } catch (e: Exception) {
             val cached = p.getString("widget_last_snapshot", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -281,7 +290,7 @@ private fun renderWidget(c: Context, manager: AppWidgetManager, ids: IntArray, t
         views.setTextViewText(R.id.widget_icon, icon)
         views.setTextViewText(R.id.widget_title, label)
         val actionError = c.getSharedPreferences("one_widget_status", 0).getString("last_error", null)
-        views.setTextViewText(R.id.widget_body, if (actionError.isNullOrBlank()) body else "$body\\n⚠ $actionError")
+        views.setTextViewText(R.id.widget_body, if (actionError.isNullOrBlank()) body else "$body\n⚠ $actionError")
         views.setTextViewText(R.id.widget_action, actionLabel)
         views.setOnClickPendingIntent(R.id.widget_action, action)
         views.setTextViewText(R.id.widget_secondary, secondaryLabel)
@@ -306,13 +315,25 @@ private fun redrawTasksFromEncryptedCache(c: Context) {
     val open = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
         .filter { !it.optBoolean("done") }.sortedBy { it.optString("due", "9999") }.take(3)
     val pending = JSONArray(encrypted.getString("widget_pending_ops", "[]"))
-    val pendingDone = (0 until pending.length()).count { index ->
-        val op = pending.optJSONObject(index)
-        op?.optString("type") == "task_toggle" && op.optBoolean("done")
+    // The most recent queued state per task wins, including repeated offline taps.
+    val latestPendingState = linkedMapOf<String, JSONObject>()
+    for (index in 0 until pending.length()) {
+        val op = pending.optJSONObject(index) ?: continue
+        if (op.optString("type") == "task_toggle") latestPendingState[op.optString("id")] = op
     }
-    val body = (if (pendingDone > 0) "✓ $pendingDone completion(s) pending sync\n" else "") +
-        if (open.isEmpty()) "All clear. No open tasks."
+    val pendingCompleted = latestPendingState.values
+        .filter { it.optBoolean("done") }
+        .mapNotNull { op ->
+            (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == op.optString("id") }
+        }
+        .take(2)
+    val pendingLine = pendingCompleted.joinToString("\n") {
+        "✓ " + it.optString("title", "Untitled task") + " · pending sync"
+    }
+    val openLine = if (open.isEmpty()) "All clear. No open tasks."
         else open.joinToString("\n") { "• " + it.optString("title", "Untitled task") }
+    val body = listOf(pendingLine, openLine).filter { it.isNotBlank() }.joinToString("\n")
     val first = open.firstOrNull()?.optString("id").orEmpty()
     val manager = AppWidgetManager.getInstance(c)
     val ids = manager.getAppWidgetIds(ComponentName(c, TasksWidget::class.java))
@@ -380,7 +401,7 @@ class NotesWidget : AppWidgetProvider() {
             val data = snapshot?.first
             val rows = data?.optJSONArray("notes") ?: JSONArray()
             val latest = if (rows.length() > 0) rows.optJSONObject(rows.length() - 1) else null
-            val body = if (data == null) "Sign in to sync your notes." else (if (snapshot?.second == true) "Offline · last synced\\n" else "") + (latest?.optString("content")?.take(110) ?: "Your latest note appears here.")
+            val body = if (data == null) "Sign in to sync your notes." else (if (snapshot?.second == true) "Offline · last synced\n" else "") + (latest?.optString("content")?.take(110) ?: "Your latest note appears here.")
             renderWidget(c, m, ids, "ONE · NOTES", body, "Refresh", widgetIntent(c, "refresh_notes"),
                 "+ New note", PendingIntent.getActivity(c, 202, Intent(c, WidgetEntryActivity::class.java).putExtra("kind", "note"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             } finally { pending.finish() }
@@ -464,15 +485,23 @@ class WidgetEntryActivity : android.app.Activity() {
     override fun onCreate(saved: android.os.Bundle?) {
         super.onCreate(saved)
         val kind = intent.getStringExtra("kind") ?: "note"
-        val root = android.widget.LinearLayout(this).apply { orientation = 1; setPadding(32, 24, 32, 24); setBackgroundColor(0xFF101B2D.toInt()) }
-        val heading = android.widget.TextView(this).apply { text = if (kind == "note") "New One note" else "Quick expense"; textSize = 22f; setTextColor(-1) }
-        val first = android.widget.EditText(this).apply { hint = if (kind == "note") "Title (optional)" else "Description"; setTextColor(-1) }
+        fun themeColor(attribute: Int, fallback: Int): Int {
+            val value = TypedValue()
+            return if (theme.resolveAttribute(attribute, value, true)) {
+                if (value.resourceId != 0) getColorStateList(value.resourceId)?.defaultColor ?: value.data else value.data
+            } else fallback
+        }
+        val foreground = themeColor(android.R.attr.textColorPrimary, -1)
+        val hintColor = themeColor(android.R.attr.textColorHint, 0xFF9EABC2.toInt())
+        val root = android.widget.LinearLayout(this).apply { orientation = 1; setPadding(32, 24, 32, 24); setBackgroundColor(themeColor(android.R.attr.colorBackground, 0xFF101B2D.toInt())) }
+        val heading = android.widget.TextView(this).apply { text = if (kind == "note") "New One note" else "Quick expense"; textSize = 22f; setTextColor(foreground) }
+        val first = android.widget.EditText(this).apply { hint = if (kind == "note") "Title (optional)" else "Description"; setTextColor(foreground); setHintTextColor(hintColor) }
         val second = android.widget.EditText(this).apply {
-            hint = if (kind == "note") "Write your note…" else "Amount in ₹"; setTextColor(-1)
+            hint = if (kind == "note") "Write your note…" else "Amount in ₹"; setTextColor(foreground); setHintTextColor(hintColor)
             if (kind == "note") { minLines = 4; gravity = android.view.Gravity.TOP }
             else inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
-        val status = android.widget.TextView(this).apply { setTextColor(0xFFFFB4AB.toInt()) }
+        val status = android.widget.TextView(this).apply { setTextColor(themeColor(android.R.attr.colorError, 0xFFFFB4AB.toInt())) }
         val save = android.widget.Button(this).apply { text = "Save to One" }
         root.addView(heading); root.addView(first); root.addView(second); root.addView(status); root.addView(save); setContentView(root)
         save.setOnClickListener {

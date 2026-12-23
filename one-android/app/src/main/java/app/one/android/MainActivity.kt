@@ -3,6 +3,7 @@ package app.one.android
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
+import android.util.TypedValue
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
@@ -19,6 +20,13 @@ class MainActivity : Activity() {
     private lateinit var login: Button
     private lateinit var disconnect: Button
 
+    private fun themeColor(attribute: Int, fallback: Int): Int {
+        val value = TypedValue()
+        return if (theme.resolveAttribute(attribute, value, true)) {
+            if (value.resourceId != 0) getColorStateList(value.resourceId)?.defaultColor ?: value.data else value.data
+        } else fallback
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         render()
@@ -30,16 +38,16 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad * 2, pad, pad)
-            setBackgroundColor(0xFF101B2D.toInt())
+            setBackgroundColor(themeColor(android.R.attr.colorBackground, 0xFF101B2D.toInt()))
         }
-        fun text(value: String, size: Float, color: Int = 0xFFEAF0FF.toInt()) =
+        fun text(value: String, size: Float, color: Int = themeColor(android.R.attr.textColorPrimary, 0xFFEAF0FF.toInt())) =
             TextView(this).apply { text = value; textSize = size; setTextColor(color) }
         root.addView(text("✦  One", 32f))
         root.addView(text("Your workspace, one tap away.", 16f).apply { setPadding(0, pad / 3, 0, pad) })
-        email = EditText(this).apply { hint = "Email"; setSingleLine(); setTextColor(-1); setHintTextColor(0xFF9EABC2.toInt()) }
-        password = EditText(this).apply { hint = "Password"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine(); setTextColor(-1); setHintTextColor(0xFF9EABC2.toInt()) }
+        email = EditText(this).apply { hint = "Email"; setSingleLine(); setTextColor(themeColor(android.R.attr.textColorPrimary, -1)); setHintTextColor(themeColor(android.R.attr.textColorHint, 0xFF9EABC2.toInt())) }
+        password = EditText(this).apply { hint = "Password"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine(); setTextColor(themeColor(android.R.attr.textColorPrimary, -1)); setHintTextColor(themeColor(android.R.attr.textColorHint, 0xFF9EABC2.toInt())) }
         login = Button(this).apply { text = "Sign in to One" }
-        status = text("Sign in with your existing One account to use home-screen widgets.", 14f, 0xFFB8C5DA.toInt())
+        status = text("Sign in with your existing One account to use home-screen widgets.", 14f, themeColor(android.R.attr.textColorSecondary, 0xFFB8C5DA.toInt()))
         disconnect = Button(this).apply { text = "Disconnect account" }
         root.addView(email); root.addView(password); root.addView(login)
         root.addView(status.apply { setPadding(0, pad / 2, 0, pad / 2) })

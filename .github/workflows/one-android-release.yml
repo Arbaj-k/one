@@ -1,0 +1,60 @@
+name: One Android signed release
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'one-android-v*'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ONE_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ONE_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ONE_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ONE_RELEASE_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "::error::Missing ONE_RELEASE_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing ONE_RELEASE_STORE_PASSWORD repository secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing ONE_RELEASE_KEY_ALIAS repository secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing ONE_RELEASE_KEY_PASSWORD repository secret"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/one-release.keystore"
+          test -s "$RUNNER_TEMP/one-release.keystore"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build signed release APK
+        working-directory: one-android
+        env:
+          ONE_RELEASE_STORE_FILE: ${{ runner.temp }}/one-release.keystore
+          ONE_RELEASE_STORE_PASSWORD: ${{ secrets.ONE_RELEASE_STORE_PASSWORD }}
+          ONE_RELEASE_KEY_ALIAS: ${{ secrets.ONE_RELEASE_KEY_ALIAS }}
+          ONE_RELEASE_KEY_PASSWORD: ${{ secrets.ONE_RELEASE_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Verify APK signature and calculate checksum
+        run: |
+          APK="one-android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          apksigner verify --verbose "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: one-android-signed-release-apk
+          path: |
+            one-android/app/build/outputs/apk/release/app-release.apk
+            one-android/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 90
