@@ -10,6 +10,10 @@ const qualityCss = fs.readFileSync('quality-guardrails.css', 'utf8');
 const documentFunction = fs.readFileSync('supabase/functions/document-json/index.ts', 'utf8');
 const documentExtractor = fs.readFileSync('document-extractor.js', 'utf8');
 const analyticsSource = fs.readFileSync('analytics.js', 'utf8');
+const authSource = fs.readFileSync('auth.js', 'utf8');
+assert.ok(authSource.includes(".from('profiles').upsert(profile,{onConflict:'id'})"), 'Auth profile persistence must target the deployed public.profiles table');
+assert.ok(!authSource.includes(".from('user_profiles')"), 'Auth must not write to the nonexistent user_profiles table');
+
 
 // Personal analytics metrics are counts, not arrays; keep the dashboard from rendering "undefined".
 assert.ok(source.includes('notes:notes.length,documents:docs.length'), 'Workspace metrics must expose numeric note and document counts');
