@@ -182,3 +182,12 @@ Frontend source confirms these production paths:
 **Not yet end-to-end verified:** No live user-owned note/task/expense/document was created or modified in this phase. No two independent browser sessions were used. Gemini was not called with a real user request. Document upload/JSON conversion was not run against a real file. Workspace sync, local action mutation and cross-account Storage/signed-URL denial still need staging test accounts and disposable test fixtures. Therefore these workflow checks remain **pending**, not passed.
 
 GitHub Actions had not reported a workflow run for the latest PR head at the time of this update. The PR remains draft; no database migration or Auth setting was changed.
+
+## Auth profile schema reconciliation — 2026-12-23
+
+A read-only production schema check confirmed that `public.profiles` exists with columns `id`, `display_name`, `created_at`, `updated_at`, and `workspace_data`. `public.user_profiles` is absent. The production migration ledger also does not contain version `202611050001`, although the repository contains `supabase/migrations/202611050001_user_profiles.sql`.
+
+- Runtime auth profile upsert now targets the production `public.profiles` table.
+- Authentication guardrails and cloud-sync regression assertions were aligned to the verified production schema.
+- Do not apply the unrecorded `user_profiles` migration or change the migration ledger as a shortcut. First establish the provenance of the migration and whether the profile table was intentionally consolidated/renamed.
+- This schema verification was read-only; no production DDL or user data was changed.
