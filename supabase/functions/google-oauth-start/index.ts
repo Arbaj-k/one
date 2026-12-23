@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const APP_ORIGINS = new Set(["https://arbaj-k.github.io", "https://one-7na.pages.dev"]);
+const APP_ORIGINS = new Set(["https://onebuddy.cv", "https://arbaj-k.github.io", "https://one-7na.pages.dev"]);
 const CALLBACK = "https://tcthrfpkydcmenxwajfg.supabase.co/functions/v1/google-oauth-callback";
 const SCOPES: Record<string, string[]> = {
   calendar: ["https://www.googleapis.com/auth/calendar.events"],
