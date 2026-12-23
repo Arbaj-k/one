@@ -19,7 +19,7 @@ assert.match(callback, /AES-GCM/);
 assert.match(callback, /refresh_token_ciphertext/);
 assert.match(callback, /GOOGLE_TOKEN_ENCRYPTION_KEY/);
 assert.match(integrations, /auth\.getUser\(bearer\)/);
-assert.match(integrations, /eq\("user_id", authData\.user\.id\)/);
+assert.match(integrations, /eq\("user_id", userId\)/);
 assert.match(ui, /google-oauth-start/);
 assert.match(ui, /google-integrations/);
 
