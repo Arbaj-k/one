@@ -48,6 +48,6 @@ The event map is stored in `google_calendar_event_map`, with RLS enabled and for
 
 ## Reminder delivery
 
-The existing `one-push` dispatcher runs every minute. It now sends individually deduplicated project deadline and document expiry notifications. Project reminders default to 7, 1 and 0 days before the target date; each project can select a lead time. Document reminders use the saved expiry reminder lead-time selection. The user must enable device notifications in One on each device; no active push subscriptions means no device can receive push notifications yet.
+The existing `one-push` dispatcher runs every minute. It now sends individually deduplicated project deadline and document expiry notifications. New projects default to a 7-day lead time; each project can select 0, 1, 3, 7, 14 or 30 days before its target date. Older projects without a saved preference retain the 7-, 1- and 0-day default schedule. Document reminders use the saved expiry reminder lead-time selection. The user must enable device notifications in One on each device; no active push subscriptions means no device can receive push notifications yet.
 
 Gmail and Drive still have OAuth connection/disconnect only; their message and file workflows are not implemented.
