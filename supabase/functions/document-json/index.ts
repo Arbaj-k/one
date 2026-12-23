@@ -69,7 +69,12 @@ function parseObject(raw: string): Record<string, unknown> | null {
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
   } catch { return null; }
 }
-function validateShape(value: Record<string, unknown> | null) {
+type ValidDocumentOutput = Record<string, unknown> & {
+  document_type: string;
+  extracted_text: string;
+  structured_data: Record<string, unknown>;
+};
+function validateShape(value: Record<string, unknown> | null): value is ValidDocumentOutput {
   return !!value && typeof value.document_type === "string" &&
     typeof value.extracted_text === "string" && value.extracted_text.trim().length > 0 &&
     !!value.structured_data && typeof value.structured_data === "object" &&
@@ -110,7 +115,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsFor(req) });
   if (req.method !== "POST") return json(req, { error: "Use POST." }, 405);
   try {
-    const declared=Number(req.headers.get("content-length")||0);if(declared>6_000_000)return json(req, {error:"Request exceeds the 6 MB processing limit."},413,undefined,req);
+    const declared=Number(req.headers.get("content-length")||0);if(declared>6_000_000)return json(req, {error:"Request exceeds the 6 MB processing limit."},413);
     // Parse a real Bearer token (the regex must use a whitespace escape, not a literal "\\s").
     const token = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return json(req, { error: "An active assistant session is required." }, 401);
@@ -119,11 +124,11 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: auth, error } = await supabase.auth.getUser(token);
     if (error || !auth.user) return json(req, { error: "Assistant session is invalid. Refresh and retry." }, 401);
-    const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!service)return json(req, {error:"Document security service is unavailable."},503,undefined,req);
+    const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!service)return json(req, {error:"Document security service is unavailable."},503);
     const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data:allowed,error:limitError}=await admin.rpc("one_consume_rate_limit",{p_bucket_key:"document-json:"+auth.user.id,p_limit:8,p_window_seconds:3600});
-    if(limitError)return json(req, {error:"Document processing security check unavailable."},503,undefined,req);
-    if(allowed!==true)return json(req, {error:"Document conversion limit reached. Try again later."},429,undefined,req);
+    if(limitError)return json(req, {error:"Document processing security check unavailable."},503);
+    if(allowed!==true)return json(req, {error:"Document conversion limit reached. Try again later."},429);
     const body = await readJsonBody(req, 6_000_000);
     const name = textValue(body?.name, 180) || "Untitled document";
     const mimeType = textValue(body?.mimeType, 80);
@@ -131,7 +136,7 @@ Deno.serve(async (req: Request) => {
     const rawSourceText = typeof body?.extractedText === "string" ? body.extractedText : "";
     if (rawSourceText.length > 180000) return json(req, { error: "OCR text is saved in One, but this document is too large for one JSON conversion request (limit: 180,000 characters). Ask One can still search the full extracted text." }, 413);
     let sourceText = rawSourceText.trim();
-    const candidate = body?.originalFile && typeof body.originalFile === "object" ? body.originalFile : null;
+    const candidate = body?.originalFile && typeof body.originalFile === "object" ? body.originalFile as Record<string, unknown> : null;
     let originalFile: { mimeType: string; dataBase64: string } | undefined;
     if (candidate) {
       const visualMime = textValue(candidate.mimeType, 80).toLowerCase();
