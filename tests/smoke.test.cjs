@@ -331,3 +331,11 @@ assert.ok(source.includes("record.cloudUploadStatus='local_only'"), 'Original fi
 assert.ok(source.includes('⏰ Set reminder'), 'Task cards must expose a direct Set reminder action');
 assert.ok(source.includes("field('Reminder time','reminderTime'"), 'Task editor must expose reminder time');
 assert.ok(source.includes("field('Notify before','notifyBeforeMinutes'"), 'Task editor must expose advance notification options');
+
+// Today dashboard: glanceable daily metrics, priorities and actual reminder records.
+assert.ok(source.includes('todaySpend=(data.expenses||[]).filter(e=>(e.kind||\'expense\')===\'expense\'&&e.date===todayDate)'), 'Today dashboard must calculate spending for the current day');
+assert.ok(source.includes('const reminders=open.filter(t=>(t.isReminder||t.taskType===\'reminder\')'), 'Today dashboard must show explicitly-created reminder tasks only');
+assert.ok(source.includes('aria-label="Your day at a glance"'), 'Today dashboard must expose its four summary metrics');
+assert.ok(source.includes('aria-label="Today\'s priorities"'), 'Today dashboard must show a dedicated priorities section');
+assert.ok(source.includes('aria-label="Upcoming reminders"'), 'Today dashboard must show a dedicated upcoming reminders section');
+assert.ok(source.includes('Your next 3 reminders'), 'Reminder panel must be limited to the next three reminders');
