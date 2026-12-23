@@ -31,3 +31,66 @@
 @media(min-width:701px) and (max-width:900px){
  body.home-page .today-mobile-dashboard{grid-template-areas:"greeting greeting" "stats stats" "ask ask" "quick quick" "priorities reminders" "money upnext" "follow follow";gap:15px}
 }
+
+
+/* One desktop dashboard refinement: use the available workspace and remove card-within-card framing. */
+@media (min-width: 901px) {
+  body.home-page .main { width: calc(100% - 246px); min-width: 0; }
+  body.home-page .content {
+    width: 100% !important; max-width: none !important;
+    padding: 30px clamp(28px, 3.4vw, 64px) 54px !important;
+  }
+  body.home-page #page-content.content { margin: 0 !important; }
+  body.home-page .today-mobile-dashboard {
+    width: 100%; max-width: 1480px; margin: 0 auto;
+    grid-template-columns: minmax(0, 1.12fr) minmax(360px, .88fr);
+    grid-template-areas:
+      "greeting greeting"
+      "stats stats"
+      "ask ask"
+      "quick quick"
+      "priorities reminders"
+      "money upnext"
+      "follow follow";
+    gap: 22px 28px;
+  }
+  body.home-page .today-greeting {
+    padding: 4px 0 8px !important;
+    border: 0 !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important;
+  }
+  body.home-page .today-greeting-top { align-items: center; }
+  body.home-page .today-search-launch { min-width: 270px; }
+  body.home-page .today-hero-stats { gap: 14px !important; }
+  body.home-page .today-hero-stats .stat-card {
+    min-height: 116px !important; padding: 17px 20px !important;
+    border: 0 !important; border-radius: 15px !important;
+    background: color-mix(in srgb, var(--today-ink) 4%, var(--today-card)) !important;
+    box-shadow: none !important;
+  }
+  body.home-page .today-hero-stats .stat-card:hover {
+    transform: translateY(-2px); background: color-mix(in srgb, var(--today-primary) 8%, var(--today-card)) !important;
+  }
+  body.home-page .today-card {
+    border: 0 !important; border-radius: 0 !important;
+    border-top: 1px solid var(--today-line) !important;
+    background: transparent !important; box-shadow: none !important;
+    padding: 18px 0 12px !important;
+  }
+  body.home-page .today-card header { margin-bottom: 12px; }
+  body.home-page .today-task-row { padding: 13px 0; }
+  body.home-page .today-quick-grid button {
+    border: 1px solid var(--today-line) !important;
+    background: transparent !important; border-radius: 12px !important;
+  }
+  body.home-page .today-ask-form {
+    border-radius: 14px !important; box-shadow: none !important;
+    background: var(--today-card) !important;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  body.home-page .content { max-width: none !important; width: 100% !important; }
+  body.home-page #page-content.content { margin: 0 !important; }
+  body.home-page .today-greeting { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  body.home-page .today-card { border: 0 !important; border-top: 1px solid var(--today-line) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+}
