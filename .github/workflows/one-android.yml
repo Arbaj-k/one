@@ -41,6 +41,8 @@ jobs:
           grep -q 'one://auth/callback' one-android/app/src/main/java/app/one/android/OneApi.kt
           grep -q 'android:scheme="one" android:host="auth" android:path="/callback"' one-android/app/src/main/AndroidManifest.xml
           ! grep -E 'TYPE_TEXT_VARIATION_PASSWORD|grant_type=password|signInWithPassword|hint = "Email"|hint = "Password"' one-android/app/src/main/java/app/one/android/MainActivity.kt one-android/app/src/main/java/app/one/android/OneApi.kt
+      - name: Verify standalone home-screen widgets
+        run: node tests/android-widget-guardrails.cjs
       - name: Build debug APK
         working-directory: one-android
         run: gradle --no-daemon :app:assembleDebug
