@@ -83,4 +83,14 @@ for (const required of [
   "t.projectId===p.id"
 ]) assert.ok(projectSource.includes(required), 'Missing project milestone capability: ' + required);
 
-console.log('Task management and project milestone regression checks passed.');
+for (const required of [
+  "p.targetDate===date",
+  "doc.expiresOn===date",
+  "data-action=\"open-vault-result\"",
+  "Project deadlines",
+  "Document expiries",
+  "projectRows.length",
+  "documentRows.length"
+]) assert.ok(projectSource.includes(required), 'Calendar must include linked planning event: ' + required);
+
+console.log('Task management, project milestone and unified calendar regression checks passed.');
