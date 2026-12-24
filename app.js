@@ -1080,7 +1080,7 @@ function overview(){
   <section class="today-card today-up-next home-coming-up">
    <header><h2>Up next</h2><span>${due.length} due</span></header>
    ${due.length?due.slice(0,3).map(t=>'<article class="today-task-row"><span class="today-task-check" aria-hidden="true">○</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">Nothing else scheduled.</p>'}
-   <button type="button" class="today-view-all" data-page="tasks">View all tasks →</button>
+   <button type="button" class="today-view-all" data-page="tasks">View schedule →</button>
   </section>
   <section class="today-card today-followups">
    <header><h2>Udhaar & repayments</h2><span>${followups.length} due soon</span></header>
