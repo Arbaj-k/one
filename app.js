@@ -2912,19 +2912,19 @@ function answerQuery(intent,query){
   else if(/\b(?:completed|complete|done|finished|ho gaya|kar diya)\b/.test(q))rows=rows.filter(item=>item.done);
   if(date)rows=rows.filter(item=>item.due===date);
   rows=askOneRelevant(rows,query,ASK_ONE_INTENT_MAP.tasks);
-  return {answer:rows.length?'Tasks:\n'+describe(rows,item=>(item.title||'Untitled task')+' — '+(item.done?'Completed':'Pending')+' · '+(item.due?dateFmt(item.due):'No due date')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Tasks & Planner']};
+  return {answer:rows.length?'Tasks:\n'+describe(rows,item=>(item.title||'Untitled task')+' — '+(item.done?'Completed':'Pending')+' · '+(item.due?dateFmt(item.due):'No due date')):"I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.",sources:['Tasks & Planner']};
  }
  if(intent==='notes'){
   const rows=askOneRelevant(data.notes||[],query,ASK_ONE_INTENT_MAP.notes);
-  return {answer:rows.length?'Matching notes:\n'+describe(rows,item=>(item.title||'Untitled note')+(item.subject?' · '+item.subject:'')+' — '+String(item.content||'').slice(0,420)):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Notes & Memory']};
+  return {answer:rows.length?'Matching notes:\n'+describe(rows,item=>(item.title||'Untitled note')+(item.subject?' · '+item.subject:'')+' — '+String(item.content||'').slice(0,420)):"I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.",sources:['Notes & Memory']};
  }
  if(intent==='projects'){
   const rows=askOneRelevant(data.projects||[],query,ASK_ONE_INTENT_MAP.projects);
-  return {answer:rows.length?'Projects:\n'+describe(rows,item=>(item.name||item.title||'Untitled project')+(item.description?' — '+String(item.description).slice(0,300):'')+(item.status?' · '+item.status:'')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Projects']};
+  return {answer:rows.length?'Projects:\n'+describe(rows,item=>(item.name||item.title||'Untitled project')+(item.description?' — '+String(item.description).slice(0,300):'')+(item.status?' · '+item.status:'')):"I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.",sources:['Projects']};
  }
  if(intent==='routines'){
   const rows=askOneRelevant(data.studySessions||[],query,ASK_ONE_INTENT_MAP.routines);
-  return {answer:rows.length?'Routine / activity records:\n'+describe(rows,item=>(item.title||item.name||item.subject||'Activity')+(item.date?' · '+dateFmt(item.date):'')+(item.duration?' · '+item.duration+' min':'')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Routines & Activity']};
+  return {answer:rows.length?'Routine / activity records:\n'+describe(rows,item=>(item.title||item.name||item.subject||'Activity')+(item.date?' · '+dateFmt(item.date):'')+(item.duration?' · '+item.duration+' min':'')):"I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.",sources:['Routines & Activity']};
  }
  if(intent==='files'){
   const rows=searchFiles(query);
@@ -2941,9 +2941,9 @@ function answerQuery(intent,query){
    return {answer:dateFmt(date)+' money summary:\nExpenses: '+money(expenses)+'\nIncome: '+money(income)+details,sources:['Money & Udhaar']};
   }
   const list=searchRows.length?searchRows:rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,8);
-  return {answer:list.length?'Money records:\n'+describe(list,item=>(item.description||item.category||item.kind||'Money record')+' — '+money(item.amount)+' · '+(item.date?dateFmt(item.date):'No date')+(item.person?' · '+item.person:'')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Money & Udhaar']};
+  return {answer:list.length?'Money records:\n'+describe(list,item=>(item.description||item.category||item.kind||'Money record')+' — '+money(item.amount)+' · '+(item.date?dateFmt(item.date):'No date')+(item.person?' · '+item.person:'')):"I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.",sources:['Money & Udhaar']};
  }
- return {answer:'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:[]};
+ return {answer:"I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.",sources:[]};
 }
 
 function aiAnswer(question){
