@@ -44,9 +44,9 @@
   const form=document.querySelector('#chat-form');if(!form||form.dataset.voiceBound)return;form.dataset.voiceBound='1';
   const mic=document.createElement('button');mic.type='button';mic.id='one-voice-mic';mic.className='btn chat-send';mic.textContent='🎙';mic.setAttribute('aria-label','Speak to One');mic.title='Speak to One';
   const status=document.createElement('span');status.id='one-voice-status';status.className='voice-status';status.setAttribute('role','status');
-  if(!SR){mic.disabled=true;mic.title='Voice input is not supported in this browser';status.textContent='Voice support nahi hai. Type karke bhejein.';form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);return}
+  if(!SR){mic.disabled=true;mic.title='Voice input is not supported in this browser';status.textContent='Voice input is not supported. Please type your message.';form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);return}
   form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);micNode=mic;
-  mic.onclick=()=>{const center=window.ensureOneCommandCenter?.();if(!center){status.textContent='Ask One load ho raha hai. Dobara try karein.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent='Mic start nahi hua. Permission check karein.'}};
+  mic.onclick=()=>{const center=window.ensureOneCommandCenter?.();if(!center){status.textContent='Ask One is loading. Please try again shortly.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent='The microphone couldn't start. Please check your browser permissions.'}};
  }
  window.startStudentBrainListening=()=>{
   if(!SR){toastVoiceFallback();return false}
@@ -57,7 +57,7 @@
   if(!center.startVoice()){closeOverlay();return false}
   return true;
  };
- function toastVoiceFallback(){const status=document.querySelector('#one-voice-status');if(status)status.textContent='Voice input supported nahi hai ya Ask One load ho raha hai. Type karke bhejein.';else window.dispatchEvent(new CustomEvent('one:voice-unavailable'))}
+ function toastVoiceFallback(){const status=document.querySelector('#one-voice-status');if(status)status.textContent='Voice input is unavailable or Ask One is still loading. Please type your message.';else window.dispatchEvent(new CustomEvent('one:voice-unavailable'))}
  window.isStudentBrainVoiceRepliesOn=()=>speakReplies;window.speakVoiceConfirmation=speak;window.submitStudentBrainVoiceText=raw=>{const q=String(raw||'').trim();if(!q||typeof sendChat!=='function')return false;sendChat(q);return true};
  const obs=new MutationObserver(attach);obs.observe(document.body,{childList:true,subtree:true});attach();
  document.addEventListener('change',e=>{if(e.target.id==='one-voice-language'){lang=e.target.value;window.OneCommandCenter?.setLanguage?.(lang);save()}if(e.target.id==='one-voice-speak'){speakReplies=e.target.checked;save()}});
