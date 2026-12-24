@@ -647,6 +647,16 @@ function dateFmt(d){if(!d)return 'No date';const match=/^(\d{4})-(\d{2})-(\d{2})
 function today(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:workspaceTimezone(),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const values=Object.fromEntries(parts.filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));return values.year+'-'+values.month+'-'+values.day}
 function showOneCommandUndo(){const t=document.querySelector('#toast');if(!t)return;t.innerHTML='Saved · <button type="button" id="one-command-undo" style="border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer">Undo</button>';t.classList.add('show');t.querySelector('#one-command-undo')?.addEventListener('click',()=>{window.OneCommandsUndo?.();t.classList.remove('show');toast('Action undone')},{once:true});clearTimeout(window._toast);window._toast=setTimeout(()=>t.classList.remove('show'),4000)}window.OneCommandsShowUndo=showOneCommandUndo;
 function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toast);window._toast=setTimeout(()=>t.classList.remove('show'),2300)}
+function friendlyAIError(error){
+ const raw=String(error?.message||error||'').toLowerCase();
+ if(/comment.{0,30}limit|rate.?limit|quota|too many requests|limit exceeded|429/.test(raw))return 'AI is busy right now. Please wait a little and try again. Your saved data is safe.';
+ if(/gemini|model|version|endpoint|not found|404/.test(raw))return 'The AI service is temporarily unavailable while it reconnects. Please try again shortly. Your saved data is safe.';
+ if(/api key|authentication|access was rejected|configuration|secret/.test(raw))return 'The AI service is temporarily unavailable. Please try again later. Your saved data is safe.';
+ if(/too large|size limit|processing limit|413/.test(raw))return 'This file or request is too large to process at once. Try a smaller file or a shorter question.';
+ if(/network|fetch|connection|timed out|timeout|http \d{3}/.test(raw))return 'Could not connect to the AI service. Check your internet and try again. Your saved data is safe.';
+ return 'Something went wrong while preparing the AI reply. Please try again. Your saved data is safe.';
+}
+
 function updateNotificationBell(){
  const badge=document.querySelector('#notification-unread-count');
  if(!badge)return;
@@ -1979,7 +1989,7 @@ async function convertDocumentToJSON(id){
   doc.extractedJson=payload.json;
   if(recoveredText){doc.extractedText=recoveredText;doc.chunks=splitDocumentIntoChunks(recoveredText);doc.ocrQuality=Math.round(documentTextQuality(recoveredText)*100);doc.ocrEngine='browser-text+structured-extraction';doc.ocrStatus='complete';}
   doc.jsonStatus='saved_to_knowledge';doc.jsonSavedToKnowledge=true;doc.jsonConvertedAt=Date.now();doc.jsonSavedAt=Date.now();doc.updated=Date.now();doc.structuredSearchText=JSON.stringify(payload.json);persist();if(doc.storagePath)syncCloudDocumentMetadata(doc);render();toast('Structured JSON saved to My Knowledge');
- }catch(error){doc.jsonStatus='error';doc.jsonError=String(error.message||'Conversion failed');persist();render();console.warn("Operation failed; diagnostic details redacted.");toast(error.message||'Could not convert document');}
+ }catch(error){doc.jsonStatus='error';doc.jsonError=friendlyAIError(error);persist();render();console.warn("Document conversion failed; diagnostic details redacted.");toast(doc.jsonError);}
 }
 function downloadDocumentJSON(id){
  const doc=(data.documents||[]).find(item=>item.id===id);if(!doc?.extractedJson){toast('Convert to JSON first');return}
@@ -3678,7 +3688,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   console.warn('Ask One reply failed:',error);
   const fallback=deterministicReminderRequest?{answer:'Reminder command process mein error aaya. Koi purana PDF/OCR result use nahi kiya gaya. Please retry karein.',sources:['Task Briefing']}:aiAnswer(query),hasFallback=Array.isArray(fallback.sources)&&fallback.sources.length>0;
   const signIn=!cloudUser?' Sign in for Gemini AI replies.':'';
-  reply({answer:(hasFallback?fallback.answer+'\n\n':'')+'AI unavailable: '+(error.message||'Unable to reach the AI service.')+(hasFallback?'\nShowing local results from your saved workspace.':'\nYour saved data remains available locally.')+signIn,sources:hasFallback?fallback.sources:[]});
+  reply({answer:(hasFallback?fallback.answer+'\n\n':'')+friendlyAIError(error)+(hasFallback?'\nI have shown results from your saved workspace instead.':'')+signIn,sources:hasFallback?fallback.sources:[]});
  }finally{
   if(activeAskTurnId===userMessage.id)activeAskTurnId=null;
   chatBusy=false;

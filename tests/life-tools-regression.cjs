@@ -29,3 +29,11 @@ console.log('One Life Tools and mobile layout regression checks passed.');
 assert.ok(source.includes('root.append(el)'), 'Home tools should follow the main Today dashboard, not appear above the greeting');
 assert.ok(!source.includes('root.prepend(el)'), 'Home tools must not push the Today greeting below the utility cards');
 for(const marker of ['.life-home-tools{','min-height:44px','life-tracker-form','@media(max-width:700px)','@media(max-width:360px)'])assert.ok(fs.readFileSync(path.join(__dirname,'..','one-life-tools.css'),'utf8').includes(marker),'Missing refreshed home tools styling: '+marker);
+
+
+// AI provider diagnostics must never leak raw model/version/quota errors into the UI.
+const appSource = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+assert.ok(appSource.includes('function friendlyAIError(error)'), 'AI errors should be mapped to friendly copy');
+assert.ok(appSource.includes('AI is busy right now.'), 'Quota/rate-limit errors should use calm user-facing copy');
+assert.ok(appSource.includes('temporarily unavailable while it reconnects'), 'Model/version errors should be hidden from users');
+assert.ok(appSource.includes('friendlyAIError(error)'), 'AI and document conversion flows should use friendly error copy');
