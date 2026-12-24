@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','one-life-tools.js'),'utf8');
 const mobileCss=fs.readFileSync(path.join(__dirname,'..','stitch-mobile-home.css'),'utf8');
 const listeners={};const document={readyState:'loading',addEventListener:(name,fn)=>{listeners[name]=fn}};
-const window={};vm.runInNewContext(source,{window,document,console,Intl,Date,Math,Number,String,Object,Array,RegExp});
+const window={};vm.runInNewContext(source,{window,document,console,Intl,Date,Math,Number,String,Object,Array,RegExp,FormData:class{get(name){return name==='content'?'A note that must survive reload':''}}});
 assert.equal(window.OneLifeTools.classifyCapture('https://example.com/article'),'bookmark');
 assert.equal(window.OneLifeTools.classifyCapture('Remind me to submit assignment'),'task');
 assert.equal(window.OneLifeTools.classifyCapture('An idea for later'),'note');
@@ -67,3 +67,27 @@ assert.ok(!loanSource.includes('shareLoanPersonWhatsApp'),'Friend WhatsApp loan 
 assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sharing action must not remain wired');
 for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
 assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
+
+assert.ok(appSource.includes('function saveQuickCapture(capture'), 'Quick Capture must have an independent IndexedDB save path');
+assert.ok(appSource.includes('function loadQuickCaptures('), 'Quick Capture must reload independently from the workspace snapshot');
+assert.ok(appSource.includes('function deleteQuickCapture('), 'Quick Capture deletion must target its independent IndexedDB record');
+assert.ok(appSource.includes('saveCapture:saveQuickCapture'), 'Life Tools must receive the dedicated capture storage adapter');
+assert.ok(source.includes('C.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
+assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence');
+(async()=>{
+ let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
+ const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
+ const form={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?button:status},reset(){}};
+ const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',saveCapture:async capture=>{savedCapture=capture;return capture},loadCaptures:async()=>[],deleteCapture:async()=>true,persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
+ window.OneLifeTools.enhance(context);
+ listeners.DOMContentLoaded();
+ assert.equal(typeof listeners.submit,'function','Scratchpad submit listener should be registered');
+ listeners.submit({target:form,preventDefault(){},stopPropagation(){}});
+ await new Promise(resolve=>setTimeout(resolve,20));
+ assert.equal(savedCapture.content,'A note that must survive reload','Note should be written to independent storage');
+ assert.equal(context.data.lifeTools.scratchpad[0].content,'A note that must survive reload','Saved note should appear in the capture list');
+ assert.equal(persistCalls,0,'Quick Capture must not invoke the quota-sensitive whole-workspace save');
+ assert.equal(renderCalls,1,'Successful save should refresh the visible workspace');
+ assert.match(toastMessage,/saved on this device/i);
+ console.log('Quick Capture independent-save regression checks passed.');
+})().catch(error=>{console.error(error);process.exitCode=1});
