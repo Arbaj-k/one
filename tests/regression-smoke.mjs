@@ -491,9 +491,9 @@ assert.ok(lifeToolsSource.includes('life-capture-status') && lifeToolsCss.includ
 assert.ok(lifeToolsCss.includes('body.kuro .life-scratch textarea:focus'), 'Quick Capture must provide a visible keyboard focus state.');
 
 // Android Universal Quick Capture share-target and voice entry points.
-assert.ok(app.includes("async function consumeOneShareInbox()") && app.includes("readOneShareInbox()"), 'Shared content must be consumed from the service-worker inbox.');
-assert.ok(app.includes("data.notes.unshift") && app.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
-assert.ok(app.includes("processUploadedDocuments([file])"), 'Shared PDFs and images must enter the existing Document Vault pipeline.');
+assert.ok(app.includes("async function consumeOneShareInbox()") && lifeToolsSource.includes('async function readOneShareInbox()'), 'Shared content must be consumed from the service-worker inbox.');
+assert.ok(lifeToolsSource.includes("workspace.notes.unshift") && lifeToolsSource.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
+assert.ok(lifeToolsSource.includes("C.processUploadedDocuments([file])"), 'Shared PDFs and images must enter the existing Document Vault pipeline.');
 assert.ok(app.includes('const receiptText=ocr||savedDocument?.extractedText') && app.includes("openForm('expense')"), 'Receipt screenshots must be identified and offered as prefilled expenses.');
 assert.ok(app.includes("function quickCaptureVoice()") && app.includes("sendChat(transcript)"), 'Voice capture must route speech into Ask One.');
 assert.ok(app.includes("switchAccountWorkspace(event.detail?.user||null).then(()=>consumeOneShareInbox())"), 'Share inbox must retry after account workspace activation.');
