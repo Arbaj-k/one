@@ -22,6 +22,6 @@ const checks=[
  ['friend-name normalization helper is available',/function normalizeLoanPerson\(value\)/,loanSharing],
  ['loan records can be shared with a friend over WhatsApp',/function shareLoanPersonWhatsApp\([\s\S]*wa\.me\/\?text=/,combined],
  ['loan form suggests saved friend names',/loan-person-suggestions/,app],
- ['loan share and split delete actions are wired',/loan-share-whatsapp[\s\S]*delete-split-bill/]
+ ['loan share and split delete actions are wired',/delete-split-bill[\s\S]*loan-share-whatsapp/]
 ];
 for(const [label,pattern,source=app] of checks){assert.match(source,pattern,label);console.log('PASS',label)}
