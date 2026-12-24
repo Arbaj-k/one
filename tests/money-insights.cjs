@@ -2,6 +2,8 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const app=fs.readFileSync('app.js','utf8');
+const loanSharing=fs.readFileSync('loan-sharing.js','utf8');
+const combined=app+'\\n'+loanSharing;
 const checks=[
  ['safe-to-spend settings are included in new workspaces',/moneySettings:\{currentBalance:null\}/],
  ['upcoming bills are included in new workspaces',/upcomingBills:\[\]/],
@@ -18,7 +20,7 @@ const checks=[
  ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/],
  ['loan history groups repeat entries by normalized friend name',/function normalizeLoanPerson\([\s\S]*normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/],
  ['loan records can be shared with a friend over WhatsApp',/function shareLoanPersonWhatsApp\([\s\S]*wa\.me\/\?text=/],
- ['loan form suggests saved friend names',/loan-person-suggestions/],
+ ['loan form suggests saved friend names',/loan-person-suggestions/,app],
  ['loan share and split delete actions are wired',/loan-share-whatsapp[\s\S]*delete-split-bill/]
 ];
-for(const [label,pattern] of checks){assert.match(app,pattern,label);console.log('PASS',label)}
+for(const [label,pattern,source=app] of checks){assert.match(source,pattern,label);console.log('PASS',label)}
