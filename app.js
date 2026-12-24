@@ -2488,7 +2488,7 @@ async function requestAskOneActionPlan(question){
  if(isAskOneReadOnlyQuestion(q)||asksAboutAttachedContent)return {kind:'none',sources:[]};
  const result=await requestStudentBrainAI(question,null,'action_plan');
  const writeLike=/^\s*(?:(?:please|kindly)\s+)?(?:add|create|make|save|record|log|schedule|set|remind|delete|remove|complete|finish|mark|update|change|pause|resume|spent|earned|received|lent|borrowed|repaid|remember|yaad)\b/i.test(q);
- const clarifyUnsafeWrite=()=>({answer:'I couldn't safely identify the action. Please specify what to create, update, or delete and include the required details. No data was changed.',sources:['Ask One']});
+ const clarifyUnsafeWrite=()=>({answer:"I couldn't safely identify the action. Please specify what to create, update, or delete and include the required details. No data was changed.",sources:['Ask One']});
  let plan;
  try{plan=JSON.parse(String(result.answer||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,''))}
  catch{return writeLike?clarifyUnsafeWrite():null}
