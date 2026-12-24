@@ -71,6 +71,8 @@ assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should sh
 assert.ok(appSource.includes('function saveQuickCapture(capture'), 'Quick Capture must have an independent IndexedDB save path');
 assert.ok(appSource.includes('function loadQuickCaptures('), 'Quick Capture must reload independently from the workspace snapshot');
 assert.ok(appSource.includes('function deleteQuickCapture('), 'Quick Capture deletion must target its independent IndexedDB record');
+assert.ok(appSource.includes('function markQuickCapturesMigrated('), 'Legacy captures must be migrated once so deleted notes do not reappear');
+assert.ok(source.includes('saved.migrationComplete'), 'Legacy capture migration must not resurrect deleted notes on reload');
 assert.ok(appSource.includes('saveCapture:saveQuickCapture'), 'Life Tools must receive the dedicated capture storage adapter');
 assert.ok(source.includes('C.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
 assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence');
@@ -78,7 +80,7 @@ assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depe
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
  const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
  const form={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?button:status},reset(){}};
- const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',saveCapture:async capture=>{savedCapture=capture;return capture},loadCaptures:async()=>[],deleteCapture:async()=>true,persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
+ const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',saveCapture:async capture=>{savedCapture=capture;return capture},loadCaptures:async()=>{const records=[];records.migrationComplete=true;return records},markCapturesMigrated:async()=>true,deleteCapture:async()=>true,persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
  window.OneLifeTools.enhance(context);
  listeners.DOMContentLoaded();
  assert.equal(typeof listeners.submit,'function','Scratchpad submit listener should be registered');
