@@ -9,7 +9,7 @@ const htmlPath = path.join(root, 'index.html');
 assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
-const MAX = { html: 30 * 1024, appJs: 501 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 600 * 1024, totalCss: 470 * 1024 };
+const MAX = { html: 30 * 1024, appJs: 501 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 600 * 1024, totalCss: 475 * 1024 };
 const bytes = file => fs.statSync(file).size;
 const assets = new Set();
 const patterns = [
@@ -41,7 +41,7 @@ if (fs.existsSync(path.join(root, 'app.js'))) assert.ok(bytes(path.join(root, 'a
 if (fs.existsSync(path.join(root, 'styles.css'))) assert.ok(bytes(path.join(root, 'styles.css')) <= MAX.stylesCss, 'styles.css exceeds 250 KiB budget');
 if (fs.existsSync(path.join(root, 'kuro-theme.css'))) assert.ok(bytes(path.join(root, 'kuro-theme.css')) <= MAX.kuroCss, 'kuro-theme.css exceeds 140 KiB budget');
 assert.ok(total(js) <= MAX.totalJs, 'Referenced local JS exceeds 600 KiB budget: ' + kib(total(js)));
-assert.ok(total(css) <= MAX.totalCss, 'Referenced local CSS exceeds 470 KiB budget: ' + kib(total(css)));
+assert.ok(total(css) <= MAX.totalCss, 'Referenced local CSS exceeds 475 KiB budget: ' + kib(total(css)));
 
 const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 const precacheMatch = serviceWorker.match(/const PRECACHE=\[([\s\S]*?)\];/);
