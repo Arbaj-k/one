@@ -510,7 +510,7 @@ assert.ok(app.includes('const ASK_ONE_INTENT_MAP={') && app.includes('function d
 assert.ok(app.includes('function askOneLevenshtein(a,b){') && app.includes('askOneLevenshtein(token,key)<=1'), 'Ask One must support one-edit fuzzy keyword matches.');
 assert.ok(app.includes("tasks:['task','tasks','todo','to do','kaam'") && app.includes("notes:['note','notes','likha'") && app.includes("projects:['project','projects','milestone'") && app.includes("routines:['routine','routines','habit'") && app.includes("money:['paisa','paise','kharcha'"), 'Ask One must include English and Hindi/Hinglish keywords for all five sections.');
 assert.ok(app.includes('winners.length===1?winners[0]:null') && app.includes('ambiguous:winners.length>1'), 'Ask One must leave zero-score and tied intent matches unclassified.');
-assert.ok(app.includes('Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.'), 'Ask One must show the friendly no-result fallback.');
+assert.ok(app.includes("I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money."), 'Ask One must show the friendly no-result fallback.');
 assert.ok(app.includes('if(detected.intent){') && app.includes('answerQuery(detected.intent,query)'), 'Ask One chat must route recognized queries to local saved-data answers.');
 assert.ok(app.includes("filter(item=>!item.done)"), 'Ask One task intent must filter pending tasks.');
 assert.ok(app.includes("data.notes||[],query,ASK_ONE_INTENT_MAP.notes"), 'Ask One note intent must search saved notes.');
