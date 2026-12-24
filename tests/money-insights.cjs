@@ -22,7 +22,7 @@ const checks=[
  ['friend-name normalization helper is available',/function normalizeLoanPerson\(value\)/,loanSharing],
  ['Udhaar cards show the complete per-friend transaction ledger',/\[\.\.\.p\.records\]\.sort[\s\S]*loan-record/,loanSharing],
  ['Udhaar history clearly labels lent and returned amounts',/You lent[\s\S]*Returned to you/,loanSharing],
- ['split bill deletion action remains wired',/delete-split-bill/]
+ ['split bill deletion action remains wired',/delete-split-bill/],
  ['loan form suggests saved friend names',/loan-person-suggestions/,app],
 ];
 for(const [label,pattern,source=app] of checks){assert.match(source,pattern,label);console.log('PASS',label)}
