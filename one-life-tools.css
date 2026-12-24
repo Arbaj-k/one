@@ -1,1 +1,64 @@
 .life-home-tools{display:grid;gap:14px;margin:0 0 18px}.life-home-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.life-card{background:var(--surface,#fff);border:1px solid var(--line,#e7ebf1);border-radius:16px;padding:16px;min-width:0}.life-card-head,.life-hub-head,.life-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.life-card h3,.life-hub h2{margin:5px 0;font-size:17px}.life-card p,.life-hub-head p{margin:4px 0 12px;color:var(--muted,#7a879a);font-size:12px;line-height:1.5}.life-eyebrow{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--blue,#4263eb)}.life-icon{font-size:22px}.life-scratch textarea,.life-item-form input,.life-item-form select,.life-item-form textarea,.life-modal-dialog form input,.life-modal-dialog form textarea{width:100%;border:1px solid var(--line,#e7ebf1);border-radius:10px;padding:11px;background:var(--bg,#f7f9fc);color:var(--ink,#17243a);font:inherit}.life-scratch textarea{resize:vertical;min-height:65px}.life-form-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.life-muted,.life-capture-list small,.life-item-list small{color:var(--muted,#7a879a);font-size:11px}.life-capture-list,.life-item-list{display:grid;gap:8px;margin-top:12px}.life-capture-list article,.life-item-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line,#e7ebf1);font-size:12px}.life-capture-list article>span{overflow-wrap:anywhere}.life-capture-list article div,.life-water-actions{display:flex;gap:8px;flex-shrink:0}.life-capture-list button,.life-item-list article>button,.life-type-actions button,.life-water-actions button{border:0;background:var(--bg,#f7f9fc);border-radius:8px;padding:7px 10px;color:var(--ink,#17243a)}.life-water{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px}.life-water>div:first-child{display:grid;gap:4px}.life-water small{color:var(--muted,#7a879a);font-size:11px}.life-water-actions button{font-size:20px;min-width:38px}.life-track{height:7px;background:var(--line,#e7ebf1);border-radius:99px;overflow:hidden;margin:10px 0}.life-track span{display:block;height:100%;background:var(--blue,#4263eb);border-radius:99px}.life-check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px}.life-recap{display:flex;flex-direction:column;align-items:flex-start;justify-content:center}.life-open-hub,.life-link{justify-self:start;border:0;background:transparent;color:var(--blue,#4263eb);font-weight:700;padding:8px 2px}.life-project-budget{border-top:1px solid var(--line,#e7ebf1);margin-top:14px;padding-top:12px}.life-project-budget .life-row{align-items:center}.life-project-budget .life-row>div{display:grid;gap:2px}.life-project-budget small{display:block;color:var(--muted,#7a879a);font-size:11px;margin-top:4px}.life-roommate-note{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:12px 0;border:1px solid var(--line,#e7ebf1);border-radius:12px;font-size:12px}.life-roommate-note span{color:var(--muted,#7a879a)}.life-modal-wrap:empty{display:none}.life-modal-wrap{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:18px}.life-modal-backdrop{position:absolute;inset:0;background:rgba(9,17,32,.55)}.life-modal-dialog{position:relative;width:min(720px,100%);max-height:min(88vh,900px);overflow:auto;background:var(--surface,#fff);color:var(--ink,#17243a);border-radius:20px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.25)}.life-modal-open{overflow:hidden}.life-hub{display:grid;gap:14px}.life-hub-head{align-items:center}.life-hub-head h2{font-size:23px;margin:3px 0}.life-close{border:0;border-radius:10px;background:var(--bg,#f7f9fc);font-size:22px;width:38px;height:38px}.life-modal-dialog form{display:grid;gap:12px}.life-modal-dialog form label{display:grid;gap:6px;font-size:12px;font-weight:650}.life-type-actions{display:flex;flex-wrap:wrap;gap:8px}@media(max-width:700px){.life-home-row{grid-template-columns:1fr}.life-card{padding:14px}.life-modal-wrap{padding:8px}.life-modal-dialog{padding:14px;border-radius:16px}}.life-tracker-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.life-tracker-form>label:not(.life-check){display:grid;gap:5px;font-size:11px;color:var(--muted,#7a879a)}.life-tracker-form input[type=number]{width:100%;min-width:0;border:1px solid var(--line,#e7ebf1);border-radius:9px;padding:9px;background:var(--bg,#f7f9fc);color:var(--ink,#17243a);font:inherit}.life-tracker-form .life-check{grid-column:span 3}.life-tracker-form button{justify-self:start}@media(max-width:700px){.life-tracker-form{grid-template-columns:repeat(2,minmax(0,1fr))}.life-tracker-form .life-check{grid-column:span 2}}.life-budget-overview{padding:14px 16px;margin:0 0 14px;border:1px solid var(--line,#e7ebf1);border-radius:15px;background:var(--surface,#fff)}.life-budget-overview-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.life-budget-overview-head>div{display:grid;gap:4px}.life-budget-metrics{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:11px;color:var(--muted,#7a879a)}.life-project-budget .life-link{display:block}
+
+/* Home tools refresh: calmer hierarchy, readable controls and thumb-friendly spacing. */
+body.kuro .life-home-tools{
+  width:100%;max-width:1160px;margin:24px auto 28px;padding:0;
+  gap:14px;color:var(--ui-text,var(--ink,#17243a));
+}
+body.kuro .life-home-row{grid-template-columns:minmax(0,1.25fr) minmax(250px,.75fr);gap:14px}
+body.kuro .life-card{
+  padding:20px;border:1px solid var(--ui-border,var(--line,#e7ebf1));
+  border-radius:18px;background:var(--ui-surface,var(--surface,#fff));
+  box-shadow:0 5px 18px rgba(24,34,48,.045);
+}
+body.kuro .life-card-head{align-items:center;margin-bottom:14px}
+body.kuro .life-card h3{font-size:18px;line-height:1.25;letter-spacing:-.025em;color:var(--ui-text,var(--ink,#17243a))}
+body.kuro .life-card p{font-size:13px;line-height:1.55;color:var(--ui-text-secondary,var(--muted,#7a879a));max-width:58ch}
+body.kuro .life-eyebrow{font-size:10px;letter-spacing:.13em;color:var(--ui-accent,var(--blue,#4263eb))}
+body.kuro .life-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:var(--ui-accent-soft,#eaf0ff);color:var(--ui-accent,#315fce)}
+body.kuro .life-scratch textarea{
+  min-height:92px;padding:13px 14px;border-radius:12px;
+  border-color:var(--ui-border-strong,var(--line,#e7ebf1));
+  background:var(--ui-surface-2,var(--bg,#f7f9fc));font-size:14px;line-height:1.5;
+}
+body.kuro .life-form-foot{margin-top:11px;flex-wrap:wrap}
+body.kuro .life-form-foot small{font-size:12px}
+body.kuro .life-home-tools .btn{min-height:42px;padding:10px 16px;border-radius:11px}
+body.kuro .life-home-tools .btn.primary{background:var(--ui-accent,#315fce);border-color:var(--ui-accent,#315fce);color:#fff}
+body.kuro .life-water{margin:16px 0 10px;padding:12px 13px;border:1px solid var(--ui-border,var(--line,#e7ebf1));border-radius:13px;background:var(--ui-surface-2,var(--bg,#f7f9fc))}
+body.kuro .life-water>div:first-child b{font-size:14px}
+body.kuro .life-water small{font-size:12px}
+body.kuro .life-water-actions button{width:42px;height:42px;border:1px solid var(--ui-border,var(--line,#e7ebf1));border-radius:12px;background:var(--ui-surface,var(--surface,#fff));font-size:20px}
+body.kuro .life-tracker-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+body.kuro .life-tracker-form>label:not(.life-check){gap:7px;font-size:12px;color:var(--ui-text-secondary,var(--muted,#7a879a))}
+body.kuro .life-tracker-form input[type=number]{min-height:44px;padding:10px 12px;border-radius:10px;background:var(--ui-surface,var(--surface,#fff));border-color:var(--ui-border-strong,var(--line,#e7ebf1));font-size:15px}
+body.kuro .life-tracker-form .life-check{
+  grid-column:span 2;min-height:46px;margin:0;padding:10px 12px;
+  border:1px solid var(--ui-border,var(--line,#e7ebf1));border-radius:11px;
+  background:var(--ui-surface-2,var(--bg,#f7f9fc));font-size:12px;color:var(--ui-text-secondary,var(--ink,#17243a));
+}
+body.kuro .life-tracker-form .life-check input{width:18px;height:18px;accent-color:var(--ui-accent,#315fce)}
+body.kuro .life-tracker-form button{min-height:44px}
+body.kuro .life-recap{gap:8px;align-items:flex-start;justify-content:center}
+body.kuro .life-open-hub{min-height:44px;padding:10px 4px;font-size:13px}
+body.kuro .life-home-tools button:focus-visible,body.kuro .life-home-tools textarea:focus-visible,body.kuro .life-home-tools input:focus-visible{outline:3px solid var(--ui-accent,#315fce);outline-offset:2px}
+@media(max-width:700px){
+ body.kuro .life-home-tools{margin:18px auto 24px;gap:12px}
+ body.kuro .life-home-row{grid-template-columns:minmax(0,1fr);gap:12px}
+ body.kuro .life-card{padding:16px;border-radius:16px}
+ body.kuro .life-card-head{gap:10px}
+ body.kuro .life-card h3{font-size:17px}
+ body.kuro .life-card p{font-size:12px;margin-bottom:10px}
+ body.kuro .life-scratch textarea{min-height:88px;font-size:16px}
+ body.kuro .life-form-foot{align-items:center}
+ body.kuro .life-form-foot .btn{min-width:116px}
+ body.kuro .life-tracker-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ body.kuro .life-tracker-form .life-check{grid-column:span 2}
+ body.kuro .life-recap{min-height:0}
+}
+@media(max-width:360px){
+ body.kuro .life-card{padding:14px}
+ body.kuro .life-form-foot{align-items:stretch;flex-direction:column}
+ body.kuro .life-form-foot .btn{width:100%}
+}
+html[data-kuro="dark"] body.kuro .life-card{box-shadow:none}
