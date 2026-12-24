@@ -46,7 +46,7 @@
   const status=document.createElement('span');status.id='one-voice-status';status.className='voice-status';status.setAttribute('role','status');
   if(!SR){mic.disabled=true;mic.title='Voice input is not supported in this browser';status.textContent='Voice input is not supported. Please type your message.';form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);return}
   form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);micNode=mic;
-  mic.onclick=()=>{const center=window.ensureOneCommandCenter?.();if(!center){status.textContent='Ask One is loading. Please try again shortly.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent='The microphone couldn't start. Please check your browser permissions.'}};
+  mic.onclick=()=>{const center=window.ensureOneCommandCenter?.();if(!center){status.textContent='Ask One is loading. Please try again shortly.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent="The microphone couldn't start. Please check your browser permissions."}};
  }
  window.startStudentBrainListening=()=>{
   if(!SR){toastVoiceFallback();return false}
