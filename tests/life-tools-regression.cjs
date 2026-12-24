@@ -80,7 +80,7 @@ assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depe
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
  const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
  const form={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?button:status},reset(){}};
- const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',saveCapture:async capture=>{savedCapture=capture;return capture},loadCaptures:async()=>{const records=[];records.migrationComplete=true;return records},markCapturesMigrated:async()=>true,deleteCapture:async()=>true,persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
+ const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',saveCapture:async capture=>{savedCapture=capture;return capture},loadCaptures:async()=>{const records=[];records.migrationComplete=true;return records},deleteCapture:async()=>true,persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
  window.OneLifeTools.enhance(context);
  listeners.DOMContentLoaded();
  assert.equal(typeof listeners.submit,'function','Scratchpad submit listener should be registered');
