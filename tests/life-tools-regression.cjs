@@ -37,3 +37,9 @@ assert.ok(appSource.includes('friendlyAIError(error)'), 'AI and document convers
 
 assert.ok(!source.includes('Your daily progress'), 'Daily micro-tracker feature should be removed from the home UI');
 assert.ok(!source.includes('function micro()'), 'Daily micro-tracker renderer should be removed');
+
+assert.ok(source.includes('function linkExamToTask(item)'), 'Exams should be linkable to existing Tasks');
+assert.ok(source.includes('studentWorkspaceItemId:item.id'), 'Exam tasks should retain their Student Workspace link');
+assert.ok(source.includes('name="addToTasks" checked'), 'Adding an exam should offer Tasks linking by default');
+assert.ok(source.includes('data-life-action="add-exam-task"'), 'Existing exams should have an Add to Tasks action');
+assert.ok(source.includes("C.openForm('task')"), 'Assignments should open the existing Tasks form');
