@@ -124,3 +124,15 @@
     touch-action: manipulation;
   }
 }
+
+
+/* Floto dashboard refinement: restore clear card boundaries for the daily feed sections. */
+body.kuro #page-content .today-mobile-dashboard > .today-card,
+body.kuro #page-content .today-mobile-dashboard > .today-followups {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ui-shadow-card, 0 2px 10px rgba(15,23,42,.05)) !important;
+  padding: 16px !important;
+  margin-block: 10px !important;
+}
