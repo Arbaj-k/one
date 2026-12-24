@@ -2528,7 +2528,7 @@ async function requestAskOneActionPlan(question){
     records.push({collection:'expenses',page:'expenses',record:{id:uid(),amount:String(amount),description,category:clean(item.category,60)||'Other',date,kind,created:now,updated:now},success:(kind==='income'?'Income':'Expense')+' ₹'+amount+' · '+description});
    }else if(type==='add_udhaar'){
     const amount=Number(item.amount),person=clean(item.person||item.target,100),kind=['lent','borrowed','lent_repayment','borrowed_repayment'].includes(item.udhaar_type)?item.udhaar_type:'lent';
-    if(!Number.isFinite(amount)||amount<=0||!person)return {answer:'A loan record needs an amount and a person's name. Nothing was saved.',sources:[source]};
+    if(!Number.isFinite(amount)||amount<=0||!person)return {answer:"A loan record needs an amount and a person's name. Nothing was saved.",sources:[source]};
     records.push({collection:'expenses',page:'expenses',record:{id:uid(),amount:String(amount),person,kind,description:'Udhaar · '+person,date:validDate(item.date)?item.date:today(),created:now,updated:now},success:'Udhaar ₹'+amount+' · '+person});
    }else if(type==='create_note'){
     const content=clean(item.content,4000);if(!content)return {answer:'Note content is missing. Nothing was saved.',sources:[source]};
