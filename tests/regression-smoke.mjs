@@ -494,7 +494,7 @@ assert.ok(lifeToolsCss.includes('body.kuro .life-scratch textarea:focus'), 'Quic
 assert.ok(app.includes("async function consumeOneShareInbox()") && lifeToolsSource.includes('async function readOneShareInbox()'), 'Shared content must be consumed from the service-worker inbox.');
 assert.ok(lifeToolsSource.includes("workspace.notes.unshift") && lifeToolsSource.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
 assert.ok(lifeToolsSource.includes("C.processUploadedDocuments([file])"), 'Shared PDFs and images must enter the existing Document Vault pipeline.');
-assert.ok(app.includes('const receiptText=ocr||savedDocument?.extractedText') && app.includes("openForm('expense')"), 'Receipt screenshots must be identified and offered as prefilled expenses.');
+assert.ok(lifeToolsSource.includes('const receiptText=ocr||savedDocument?.extractedText') && lifeToolsSource.includes("C.openForm('expense')"), 'Receipt screenshots must be identified and offered as prefilled expenses.');
 assert.ok(app.includes("function quickCaptureVoice()") && app.includes("sendChat(transcript)"), 'Voice capture must route speech into Ask One.');
 assert.ok(app.includes("switchAccountWorkspace(event.detail?.user||null).then(()=>consumeOneShareInbox())"), 'Share inbox must retry after account workspace activation.');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
