@@ -59,3 +59,11 @@ assert.equal(migrationData.tasks[0].notes,'Chapters 1-5');
 assert.equal(migrationSaves,1,'Migration should persist exactly once');
 window.OneLifeTools.enhance({root:migrationRoot,page:'settings',data:migrationData,persist:()=>migrationSaves++,toast:()=>{}});
 assert.equal(migrationData.tasks.length,1,'Repeated rendering must not duplicate migrated exam Tasks');
+
+const loanSource=fs.readFileSync(path.join(__dirname,'..','loan-sharing.js'),'utf8');
+const appSourceForLoans=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
+assert.ok(!loanSource.includes('Share with friend'),'Udhaar person cards should not offer friend sharing');
+assert.ok(!loanSource.includes('shareLoanPersonWhatsApp'),'Friend WhatsApp loan sharing should be removed');
+assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sharing action must not remain wired');
+for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
+assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
