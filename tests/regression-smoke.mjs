@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const loanSharing = readFileSync(new URL('../loan-sharing.js', import.meta.url), 'utf8');
 assert.match(app, /function workspaceTimezone\(\)\{try\{return Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone\|\|'UTC'\}/, 'Workspace dates must follow the device IANA timezone.');
 assert.ok(app.includes('timeZone:workspaceTimezone()'), 'Today and local reminder day checks must use the workspace timezone.');
 assert.ok(app.includes("today|today'?s|aaj|aaj\\s+ka|aaj\\s+ki|aaj\\s+ke"), 'Explicit today/aaj wording must override ambiguous kal/yesterday matching.');
@@ -398,13 +399,13 @@ assert.match(app, /Saved '\+category\+' '\+amountLabel/,'Voice money success con
 // One quick capture and consolidated Money Spending regressions.
 assert.ok(!app.includes('id="home-quick-note-form"'), 'Quick note capture widget must stay off the Today dashboard.');
 assert.ok(app.includes("if(e.target.id==='home-quick-note-form')"), 'Quick notes must save through the workspace data model.');
-assert.ok(app.includes('function loanTracker(){'), 'Udhaar tracker must remain available inside Money Spending.');
+assert.ok(loanSharing.includes('function loanTracker(){'), 'Udhaar tracker must remain available inside Money Spending.');
 assert.ok(app.includes('function moneyTabs(active){'), 'Money Spending must expose consolidated tabs.');
 assert.ok(app.includes("['udhaar','Udhaar']"), 'Udhaar must be a Money Spending tab.');
 assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Legacy loan links must redirect into Money Spending.');
 assert.ok(app.includes("field('Due date (udhaar)','dueDate'"), 'Udhaar entries must support due dates.');
 assert.ok(app.includes("'loan-repayment':()=>"), 'Loan tracker must support repayment entry.');
-assert.ok(app.includes('window.loanPersonFilter'), 'Loan history must be filterable by person.');
+assert.ok(loanSharing.includes('window.loanPersonFilter'), 'Loan history must be filterable by person.');
 assert.ok(html.includes('data-page="expenses"') && !html.includes('data-page="loans"'), 'Money Spending must be accessible from the unified workspace navigation without a duplicate Loans page.');
 assert.ok(app.includes("projects,expenses,loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Money Spending page must remain available internally after navigation cleanup.');
 assert.ok(app.includes('save-money-budget') && app.includes('moneyBudgets'), 'Monthly budgets must persist in workspace data.');
