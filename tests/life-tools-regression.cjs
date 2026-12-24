@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'..','one-life-tools.js'),'utf8');
+const listeners={};const document={readyState:'loading',addEventListener:(name,fn)=>{listeners[name]=fn}};
+const window={};vm.runInNewContext(source,{window,document,console,Intl,Date,Math,Number,String,Object,Array,RegExp});
+assert.equal(window.OneLifeTools.classifyCapture('https://example.com/article'),'bookmark');
+assert.equal(window.OneLifeTools.classifyCapture('Remind me to submit assignment'),'task');
+assert.equal(window.OneLifeTools.classifyCapture('An idea for later'),'note');
+const summary=window.OneLifeTools.budgetSummary({id:'p1',budgetAmount:1000},[{projectId:'p1',amount:250},{projectId:'p1',amount:125,kind:'income'},{projectId:'p2',amount:500}]);
+assert.deepEqual(JSON.parse(JSON.stringify(summary)),{budget:1000,spent:250,remaining:750,over:0,percent:25});
+const over=window.OneLifeTools.budgetSummary({id:'p1',budgetAmount:100},[{projectId:'p1',amount:140}]);
+assert.equal(over.over,40);assert.equal(over.percent,100);
+for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','No-junk-food check-in','Open Split bills'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
+console.log('One Life Tools regression checks passed.');
