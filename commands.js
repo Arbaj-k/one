@@ -317,7 +317,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
  if(p.action==='summary'&&p.summary==='today-spending'){
   const date=today(),rows=(data.expenses||[]).filter(x=>(x.date||'')===date&&(x.kind||'expense')==='expense');
   const total=rows.reduce((n,x)=>n+Number(x.amount||0),0);
-  return answer("Today's spending: '+money(total)+(rows.length?'\n'+rows.map(x=>(x.description||'Expense')+' · '+money(x.amount)).join('\n'):'\nNo expense records found for today.'),'Money');
+  return answer("Today's spending: "+money(total)+(rows.length?'\n'+rows.map(x=>(x.description||'Expense')+' · '+money(x.amount)).join('\n'):'\nNo expense records found for today.'),'Money');
  }
  if(p.action==='summary'&&p.summary==='week-spending'){
   const [yy,mm,dd]=today().split('-').map(Number);const end=new Date(Date.UTC(yy,mm-1,dd));const start=new Date(end);start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));const from=start.toISOString().slice(0,10),to=today();
@@ -326,7 +326,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   const income=entries.filter(x=>x.kind==='income').reduce((n,x)=>n+Number(x.amount||0),0);
   const categories={};entries.filter(x=>(x.kind||'expense')==='expense').forEach(x=>{const k=x.category||'Other';categories[k]=(categories[k]||0)+Number(x.amount||0)});
   const breakdown=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+': '+money(v)).join(' · ');
-  return answer("This week's spending ('+dateFmt(from)+' – '+dateFmt(to)+'): '+money(spent)+'. Income: '+money(income)+(breakdown?'. Categories: '+breakdown:''),'Money summary');
+  return answer("This week's spending ("+dateFmt(from)+' – '+dateFmt(to)+'): '+money(spent)+'. Income: '+money(income)+(breakdown?'. Categories: '+breakdown:''),'Money summary');
  }
  if(p.action==='summary'&&p.summary==='category-spending'){
   const category=String((q.match(/\b(?:on|for|category)\s+(food|travel|shopping|bills|other|health)\b/i)||[])[1]||'').toLowerCase();
@@ -349,7 +349,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   const date=today(),pending=(data.tasks||[]).filter(x=>!x.done&&x.due&&x.due<=date).sort((a,b)=>String(a.reminderTime||'99:99').localeCompare(String(b.reminderTime||'99:99')));
   const weekday=new Date(date+'T12:00:00').getDay();const routineRows=(data.routines||[]).filter(x=>(x.frequency==='daily'||x.repeatRule==='daily'||(x.repeatRule==='weekly'&&Number(x.repeatDay)===weekday))&&!(Array.isArray(x.doneDates)&&x.doneDates.includes(date)));
   const lines=[...pending.map(x=>(x.due<date?'Overdue':'Today')+' · '+(x.reminderTime||'No time')+' · '+x.title),...routineRows.map(x=>(x.time||'Routine')+' · '+x.title)];
-  return answer("Today's plan:\n'+(lines.length?lines.join('\n'):'No tasks or routines are scheduled for today.')+'\nPending tasks: '+(data.tasks||[]).filter(x=>!x.done).length,'Today plan');
+  return answer("Today's plan:\n"+(lines.length?lines.join('\n'):'No tasks or routines are scheduled for today.')+'\nPending tasks: '+(data.tasks||[]).filter(x=>!x.done).length,'Today plan');
  }
  if(p.action==='show'&&s==='tasks'&&(statusCompleted||statusPending||statusToday||statusOverdue)){return answer(rows.length?rows.map((x,i)=>(i+1)+'. '+x.title+(x.due?' · '+dateFmt(x.due):'')+(isDoneRow(x)?' · Completed':'')).join('\\n'):'No tasks match this filter.','Tasks')}
  if(p.action==='show'&&s==='reminders'&&statusToday){const a=rows.filter(x=>!x.done&&!x.paused);return answer(a.length?a.map((x,i)=>(i+1)+'. '+x.title+(x.due?' · '+dateFmt(x.due):'')+' · '+(x.reminderTime||'09:00')).join('\\n'):'There are no reminders for today.','Reminders')}
