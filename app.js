@@ -45,7 +45,7 @@
 let oneLifeToolsLoad=null;
 function ensureOneLifeTools(context){
  if(window.OneLifeTools){window.OneLifeTools.enhance?.(context);return Promise.resolve(true)}
- if(!oneLifeToolsLoad)oneLifeToolsLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261225-scratchpad-live-data1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
+ if(!oneLifeToolsLoad)oneLifeToolsLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261225-persistent-capture2';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
  return oneLifeToolsLoad;
 }
 let oneUpgradesLoad=null,oneUpgradesContext=null,askCommandUiLoad=null;
@@ -405,34 +405,34 @@ function persist(){
   let previousRaw=null;try{previousRaw=localStorage.getItem(workspaceStorageKey())}catch(_){}
   data=trackWorkspaceDeletionTombstones(previousRaw,data);
   const snapshot=JSON.stringify(data);
-  let localSaved=false;
+  let localSaved=false,storageError=null;
   try{
    localStorage.setItem(workspaceStorageKey(),snapshot);
-   localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot);
    localSaved=true;
+   try{localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot)}catch(_){try{localStorage.removeItem(workspaceStorageKey()+'-last-good')}catch(__){}}
   }catch(firstError){
-   // The duplicate recovery snapshot can consume almost as much space as the
-   // live workspace. If quota is exhausted, discard only that duplicate and
-   // retry the primary save before reporting a failure.
+   storageError=firstError;
    try{
     localStorage.removeItem(workspaceStorageKey()+'-last-good');
     localStorage.setItem(workspaceStorageKey(),snapshot);
-    localSaved=true;
-   }catch(retryError){
-    console.warn("Operation failed; diagnostic details redacted.");
-    setCloudMode('error',retryError.message||firstError.message);
-    toast('Browser storage is full. Your note was not saved; export a backup or free site storage, then try again.');
-   }
+    localSaved=true;storageError=null;
+   }catch(retryError){storageError=retryError}
   }
   if(localSaved){
    if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
    else setCloudMode('offline','Saved on this device. Recovery copy may need refreshing.');
+  }else{
+   console.warn("Operation failed; diagnostic details redacted.");
+   setCloudMode('error',storageError&&storageError.message||'Browser storage is unavailable.');
+   toast('Browser storage is full or unavailable. Your note was not saved; export a backup or free site storage, then try again.');
   }
-  saveWorkspaceSnapshot(data).catch(err=>{
+  const indexedDbSave=saveWorkspaceSnapshot(data).then(()=>true).catch(err=>{
    console.warn("Operation failed; diagnostic details redacted.");
    window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB copy failed'};
+   return false;
   });
   if(cloudReady&&cloudUser)queueCloudSave();
+  return indexedDbSave.then(indexedDbSaved=>({localSaved,indexedDbSaved}));
 }
 function queueCloudSave(){
  if(!cloudReady||!cloudUser||!cloudClient)return Promise.resolve();
