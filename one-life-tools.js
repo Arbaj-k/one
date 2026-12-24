@@ -46,7 +46,7 @@ async function markCaptureMigrationComplete(){
   tx.onabort=function(){var error=tx.error||new Error('Capture migration status was cancelled.');database.close();reject(error)};
  });
 }
-async function window.OneLifeTools.deleteCapture(id){
+async function deleteCaptureRecord(id){
  var database=await openCaptureDatabase();
  return new Promise(function(resolve,reject){
   var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').delete(captureStorageKey(id))}catch(error){database.close();reject(error);return}
