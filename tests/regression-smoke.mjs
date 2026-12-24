@@ -483,7 +483,7 @@ assert.ok(lifeToolsSource.includes('async function saveCaptureRecord('), 'Quick 
 assert.ok(lifeToolsSource.includes('async function loadCaptureRecords('), 'Quick Capture must reload its independent IndexedDB records.');
 assert.ok(lifeToolsSource.includes('async function deleteCaptureRecord('), 'Quick Capture must delete its independent IndexedDB record.');
 assert.ok(lifeToolsSource.includes('async function markCaptureMigrationComplete('), 'Legacy captures must be marked migrated once.');
-assert.ok(lifeToolsSource.includes('saveCaptureRecord(capture)'), 'Scratchpad submit must call the dedicated capture save.');
+assert.ok(lifeToolsSource.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must call the dedicated capture save.');
 assert.ok(!lifeToolsSource.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence.');
 assert.ok(lifeToolsSource.includes('saved.migrationComplete'), 'Deleted captures must not be restored from stale legacy workspace data.');
 assert.ok(lifeToolsSource.includes('Saved captures could not be loaded'), 'Capture loading errors must be shown without clearing the draft.');
