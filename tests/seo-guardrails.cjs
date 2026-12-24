@@ -123,8 +123,8 @@ for (const [urlPath, filePath] of publicPages) {
   const relativeLink = urlPath === '' ? 'href="./"' : 'href="' + urlPath + '"';
   assert.ok(files.sitemapHtml.includes(relativeLink), 'missing public URL in HTML sitemap: ' + canonical);
 }
-assert.ok(!xmlUrls.some(url => /google[0-9a-f]+\\.html|404\\.html/i.test(url)), 'verification and error pages must not be in sitemap');
-assert.ok(files.robots.includes('User-agent: *\\nAllow: /'), 'public pages must remain crawlable');
+assert.ok(!xmlUrls.some(url => /google[0-9a-f]+\.html|404\.html/i.test(url)), 'verification and error pages must not be in sitemap');
+assert.ok(files.robots.includes('User-agent: *\nAllow: /'), 'public pages must remain crawlable');
 
 assert.ok(!Object.values(files).some(x=>x.includes('arbaj-k.github.io/student-brain')));
 console.log('SEO, AI crawler policy, structured data, landing pages, internal links and sitemap guardrails passed.');
