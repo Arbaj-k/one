@@ -53,6 +53,8 @@ jobs:
         run: node --check workspace-upgrades.js && node --check workspace-upgrades-core.js
       - name: Run workspace upgrades guardrails
         run: node tests/workspace-upgrades.cjs
+      - name: Run One Life Tools regression checks
+        run: node tests/life-tools-regression.cjs
       - name: Install Playwright and Chromium
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Run browser regression tests
