@@ -179,8 +179,7 @@ async function getOriginalDocument(id){
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(record.iv||[])},key,await record.blob.arrayBuffer());
   return {...record,blob:new Blob([plain],{type:record.type||''})};
  }
- // One-time migration for existing plaintext IndexedDB records.
- const legacyBlob=record.blob;
+  const legacyBlob=record.blob;
  await saveOriginalDocument(id,new File([legacyBlob],record.name||'document',{type:record.type||''}));
  return {...record,encrypted:true,blob:legacyBlob};
 }
