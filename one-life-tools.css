@@ -65,3 +65,50 @@ html[data-kuro="dark"] body.kuro .life-card{box-shadow:none}
 
 body.kuro #page-content .life-scratch .life-form-foot>button.btn.primary,body:not(.kuro) #page-content .life-scratch .life-form-foot>button.btn.primary{background:transparent!important;color:var(--ui-text,var(--ink,#17243a))!important;border:1px solid var(--ui-border,var(--line,#e7ebf1))!important;border-radius:999px!important;box-shadow:none!important;font-weight:650}
 body.kuro #page-content .life-scratch .life-form-foot>button.btn.primary:hover,body:not(.kuro) #page-content .life-scratch .life-form-foot>button.btn.primary:hover{background:var(--ui-surface-2,#f7f9fc)!important}
+
+/* Quick Capture: clear writing surface, visible save feedback and compact saved list. */
+body.kuro .life-scratch{
+  padding:clamp(18px,2.4vw,26px);
+  border:1px solid var(--ui-border,var(--line,#e7ebf1));
+  border-radius:20px;
+  background:var(--ui-panel,var(--surface,#fff));
+  box-shadow:0 8px 28px rgba(24,39,75,.045);
+}
+body.kuro .life-scratch .life-card-head{align-items:center;margin-bottom:18px}
+body.kuro .life-scratch .life-card-head h2{font-size:clamp(20px,2vw,24px);letter-spacing:-.025em;margin:6px 0}
+body.kuro .life-scratch .life-card-head p{max-width:580px;font-size:13px;line-height:1.6;margin:5px 0 0}
+body.kuro .life-scratch .life-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--ui-soft,var(--bg,#f7f9fc));color:var(--ui-accent,var(--blue,#4263eb))}
+body.kuro .life-scratch-label{display:block;margin:0 0 7px;font-size:12px;font-weight:750;color:var(--ui-text,var(--ink,#17243a))}
+body.kuro .life-scratch textarea{
+  display:block;min-height:104px;padding:14px 15px;border:1px solid var(--ui-border,var(--line,#e7ebf1));
+  border-radius:13px;background:var(--ui-input,var(--bg,#f7f9fc));font-size:14px;line-height:1.6;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+body.kuro .life-scratch textarea:focus{outline:none;border-color:var(--ui-accent,var(--blue,#4263eb));box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-accent,var(--blue,#4263eb)) 16%,transparent);background:var(--ui-panel,var(--surface,#fff))}
+body.kuro .life-scratch .life-form-foot{margin-top:12px;align-items:center}
+body.kuro .life-scratch .life-form-foot small{display:flex;align-items:center;gap:7px;font-size:11px;line-height:1.5}
+body.kuro .life-save-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#16a36a}
+body.kuro .life-scratch .life-form-foot button{min-height:40px;padding:0 17px;border-radius:11px;font-weight:750;white-space:nowrap}
+body.kuro .life-scratch .life-form-foot button:disabled{opacity:.65;cursor:wait}
+body.kuro .life-capture-status{display:none;margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5}
+body.kuro .life-capture-status.is-saving,body.kuro .life-capture-status.is-error{display:block}
+body.kuro .life-capture-status.is-saving{background:var(--ui-soft,var(--bg,#f7f9fc));color:var(--ui-text,var(--ink,#17243a))}
+body.kuro .life-capture-status.is-error{background:color-mix(in srgb,#d94848 9%,var(--ui-panel,var(--surface,#fff)));color:var(--ui-danger,#b42318);border:1px solid color-mix(in srgb,#d94848 22%,transparent)}
+body.kuro .life-capture-help{margin:17px 0 13px;padding:12px 14px;border-radius:12px;background:var(--ui-soft,var(--bg,#f7f9fc));font-size:11px;line-height:1.65;color:var(--ui-muted,var(--muted,#7a879a))}
+body.kuro .life-capture-help b{display:block;margin-bottom:2px;color:var(--ui-text,var(--ink,#17243a));font-size:11px}
+body.kuro .life-capture-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:3px}
+body.kuro .life-capture-heading b{font-size:13px}
+body.kuro .life-capture-heading span{display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:99px;background:var(--ui-soft,var(--bg,#f7f9fc));font-size:11px;font-weight:750}
+body.kuro .life-capture-list{gap:0;margin-top:8px}
+body.kuro .life-capture-list article{padding:12px 0;border-top:1px solid var(--ui-border,var(--line,#e7ebf1))}
+body.kuro .life-capture-list article>span{font-size:13px;line-height:1.5}
+body.kuro .life-capture-list button{min-height:34px;border:1px solid var(--ui-border,var(--line,#e7ebf1));background:var(--ui-panel,var(--surface,#fff));font-size:11px;font-weight:650}
+body.kuro .life-capture-empty{padding:14px 0 2px;font-size:12px}
+@media(max-width:700px){
+  body.kuro .life-scratch{padding:16px;border-radius:16px}
+  body.kuro .life-scratch .life-form-foot{align-items:stretch;flex-direction:column}
+  body.kuro .life-scratch .life-form-foot button{width:100%;min-height:44px}
+  body.kuro .life-capture-list article{align-items:flex-start;flex-direction:column}
+  body.kuro .life-capture-list article div{width:100%}
+}
+@media(prefers-reduced-motion:reduce){body.kuro .life-scratch textarea{transition:none}}
