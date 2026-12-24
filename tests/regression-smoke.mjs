@@ -479,6 +479,19 @@ const lifeTools = readFileSync(new URL('../one-life-tools.js', import.meta.url),
 assert.ok(app.includes('getData:()=>data'), 'Life tools must be able to read the latest workspace object after persistence.');
 assert.ok(lifeTools.includes("C.persist();if(typeof C.getData==='function')C.data=C.getData();"), 'Scratchpad must refresh its workspace reference before verifying and rendering a saved capture.');
 
+// Quick Capture persistence must confirm either localStorage or the IndexedDB workspace snapshot.
+const lifeToolsSource = readFileSync(new URL('../one-life-tools.js', import.meta.url), 'utf8');
+const lifeToolsCss = readFileSync(new URL('../one-life-tools.css', import.meta.url), 'utf8');
+const persistStart = app.indexOf('function persist(){');
+const persistEnd = app.indexOf('function queueCloudSave(){', persistStart);
+const persistSource = app.slice(persistStart, persistEnd);
+assert.ok(app.includes('getData:()=>data'), 'Life Tools must receive the current workspace object after persistence.');
+assert.ok(persistSource.includes('return indexedDbSave.then(indexedDbSaved=>({localSaved,indexedDbSaved}))'), 'Workspace persistence must report localStorage and IndexedDB outcomes.');
+assert.ok(lifeToolsSource.includes('result.localSaved||result.indexedDbSaved'), 'Quick Capture must accept a confirmed durable local or IndexedDB save.');
+assert.ok(lifeToolsSource.includes('Your note is still in the box'), 'Quick Capture must preserve the draft when durable storage fails.');
+assert.ok(lifeToolsSource.includes('life-capture-status') && lifeToolsCss.includes('.life-capture-status.is-error'), 'Quick Capture must show accessible inline save feedback.');
+assert.ok(lifeToolsCss.includes('body.kuro .life-scratch textarea:focus'), 'Quick Capture must provide a visible keyboard focus state.');
+
 // Android Universal Quick Capture share-target and voice entry points.
 assert.ok(app.includes("async function consumeOneShareInbox()") && app.includes("readOneShareInbox()"), 'Shared content must be consumed from the service-worker inbox.');
 assert.ok(app.includes("data.notes.unshift") && app.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
