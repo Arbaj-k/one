@@ -38,8 +38,24 @@ assert.ok(appSource.includes('friendlyAIError(error)'), 'AI and document convers
 assert.ok(!source.includes('Your daily progress'), 'Daily micro-tracker feature should be removed from the home UI');
 assert.ok(!source.includes('function micro()'), 'Daily micro-tracker renderer should be removed');
 
-assert.ok(source.includes('function linkExamToTask(item)'), 'Exams should be linkable to existing Tasks');
-assert.ok(source.includes('studentWorkspaceItemId:item.id'), 'Exam tasks should retain their Student Workspace link');
-assert.ok(source.includes('name="addToTasks" checked'), 'Adding an exam should offer Tasks linking by default');
-assert.ok(source.includes('data-life-action="add-exam-task"'), 'Existing exams should have an Add to Tasks action');
-assert.ok(source.includes("C.openForm('task')"), 'Assignments should open the existing Tasks form');
+assert.ok(source.includes('function migrateLegacyExamsToTasks()'), 'Saved exams should migrate into the existing Tasks list');
+assert.ok(source.includes("category:'Exam'"), 'Migrated exam tasks should retain an Exam category');
+assert.ok(source.includes('legacyExamId:exam.id'), 'Exam migration should be idempotent and preserve its source link');
+assert.ok(!source.includes('STUDENT WORKSPACE'), 'The duplicate Student Workspace section should be removed');
+assert.ok(!source.includes('data-type="exam"'), 'New exams should be created through the existing Tasks flow, not a duplicate form');
+assert.ok(!source.includes('name="addToTasks"'), 'The redundant add-to-Tasks checkbox should be removed');
+assert.ok(source.includes("C.openForm('task')")===false, 'Student assignment shortcut should not remain in Life Tools');
+
+const migrationData={lifeTools:{scratchpad:[],items:[{id:'exam-old-1',type:'exam',title:'Math final',date:'2027-01-20',notes:'Chapters 1-5',created:123}],daily:{}},tasks:[]};
+let migrationSaves=0;
+const migrationRoot={querySelector:()=>null,querySelectorAll:()=>[]};
+window.OneLifeTools.enhance({root:migrationRoot,page:'settings',data:migrationData,persist:()=>migrationSaves++,toast:()=>{}});
+assert.equal(migrationData.lifeTools.items.length,0,'Legacy exam cards should be removed after migration');
+assert.equal(migrationData.tasks.length,1,'Each saved exam should become one Task');
+assert.equal(migrationData.tasks[0].title,'Exam: Math final');
+assert.equal(migrationData.tasks[0].category,'Exam');
+assert.equal(migrationData.tasks[0].due,'2027-01-20');
+assert.equal(migrationData.tasks[0].notes,'Chapters 1-5');
+assert.equal(migrationSaves,1,'Migration should persist exactly once');
+window.OneLifeTools.enhance({root:migrationRoot,page:'settings',data:migrationData,persist:()=>migrationSaves++,toast:()=>{}});
+assert.equal(migrationData.tasks.length,1,'Repeated rendering must not duplicate migrated exam Tasks');
