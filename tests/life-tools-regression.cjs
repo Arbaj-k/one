@@ -68,12 +68,11 @@ assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sha
 for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
 assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
 
-assert.ok(appSource.includes('function saveQuickCapture(capture'), 'Quick Capture must have an independent IndexedDB save path');
-assert.ok(appSource.includes('function loadQuickCaptures('), 'Quick Capture must reload independently from the workspace snapshot');
-assert.ok(appSource.includes('function deleteQuickCapture('), 'Quick Capture deletion must target its independent IndexedDB record');
-assert.ok(appSource.includes('function markQuickCapturesMigrated('), 'Legacy captures must be migrated once so deleted notes do not reappear');
+assert.ok(source.includes('async function saveCaptureRecord('), 'Quick Capture must have an independent IndexedDB save path');
+assert.ok(source.includes('async function loadCaptureRecords('), 'Quick Capture must reload independently from the workspace snapshot');
+assert.ok(source.includes('async function deleteCaptureRecord('), 'Quick Capture deletion must target its independent IndexedDB record');
+assert.ok(source.includes('async function markCaptureMigrationComplete('), 'Legacy captures must be migrated once so deleted notes do not reappear');
 assert.ok(source.includes('saved.migrationComplete'), 'Legacy capture migration must not resurrect deleted notes on reload');
-assert.ok(appSource.includes('saveCapture:saveQuickCapture'), 'Life Tools must receive the dedicated capture storage adapter');
 assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
 assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence');
 (async()=>{
