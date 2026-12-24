@@ -126,9 +126,8 @@ Deno.serve(async (req: Request) => {
     if (error || !auth.user) return json(req, { error: "Assistant session is invalid. Refresh and retry." }, 401);
     const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!service)return json(req, {error:"Document security service is unavailable."},503);
     const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-    const {data:allowed,error:limitError}=await admin.rpc("one_consume_rate_limit",{p_bucket_key:"document-json:"+auth.user.id,p_limit:8,p_window_seconds:3600});
-    if(limitError)return json(req, {error:"Document processing security check unavailable."},503);
-    if(allowed!==true)return json(req, {error:"Document conversion limit reached. Try again later."},429);
+    // Validate the request before consuming the hourly AI budget.
+    // Malformed or unsupported uploads must not burn a user's conversion quota.
     const body = await readJsonBody(req, 6_000_000);
     const name = textValue(body?.name, 180) || "Untitled document";
     const mimeType = textValue(body?.mimeType, 80);
@@ -255,6 +254,15 @@ Deno.serve(async (req: Request) => {
     sourceText = sourceText.slice(0, 180000);
     if (!sourceText && !visualFiles.length) return json(req, { error: "No readable text or original file is available. Re-upload the file and retry." }, 400);
     if (sourceText.length < 20 && !visualFiles.length) return json(req, { error: "Not enough readable text. Re-upload the original PDF/image for visual extraction." }, 422);
+
+    // Keep the per-user hourly cap, but only charge a valid, usable conversion.
+    const {data:allowed,error:limitError}=await admin.rpc("one_consume_rate_limit",{
+      p_bucket_key:"document-json:"+auth.user.id,
+      p_limit:8,
+      p_window_seconds:3600
+    });
+    if(limitError)return json(req, {error:"Document processing security check unavailable."},503);
+    if(allowed!==true)return json(req, {error:"Document conversion limit reached. Try again later."},429);
 
     const basePrompt = `You are a multilingual document extraction and structuring engine. The supplied text may contain English, Hindi (Devanagari), or mixed Hindi-English/Hinglish. Read and interpret all of these accurately. Preserve original-language names, labels, spellings, dates, amounts, units and wording; do not silently translate or normalize away important details. Use ONLY evidence in the supplied OCR text and the attached original PDF/image when provided. Preserve the original wording, page boundaries and relationships; do not invent unreadable values.
 Identify the document type and choose a meaningful type-specific schema (examples: timetable, university_notice, hostel_menu, academic_calendar, general_document). Do not force every document into one fixed schema.
