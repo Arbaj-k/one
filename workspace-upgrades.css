@@ -39,3 +39,15 @@
  .up-habit-dots{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
  .up-dot-btn{width:100%;height:32px;border-radius:9px;font-size:11px}
 }
+
+
+/* Floto: keep the follow-ups empty state compact and intentional. */
+body.kuro #page-content .one-intel .list > .empty {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  padding: 12px 10px;
+  margin: 0;
+  text-align: center;
+}
+body.kuro #page-content .one-intel .list { min-height: 0; }
