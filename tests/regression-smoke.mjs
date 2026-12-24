@@ -474,6 +474,11 @@ assert.ok(push.includes('notification_type:"daily_digest"') && push.includes('Yo
 assert.ok(push.includes('doc.expiresOn<=addLocalDays(date,7)') && push.includes('Document expiry:'), 'Daily digest must include upcoming and overdue document expiry reminders.');
 assert.ok(push.includes('const loans=expenses.filter') && push.includes('Collect from ') && push.includes('Repay '), 'Daily digest must include outstanding Udhaar due reminders.');
 
+// Quick Capture must refresh its data reference after persist() replaces the workspace snapshot.
+const lifeTools = readFileSync(new URL('../one-life-tools.js', import.meta.url), 'utf8');
+assert.ok(app.includes('getData:()=>data'), 'Life tools must be able to read the latest workspace object after persistence.');
+assert.ok(lifeTools.includes("C.persist();if(typeof C.getData==='function')C.data=C.getData();"), 'Scratchpad must refresh its workspace reference before verifying and rendering a saved capture.');
+
 // Android Universal Quick Capture share-target and voice entry points.
 assert.ok(app.includes("async function consumeOneShareInbox()") && app.includes("readOneShareInbox()"), 'Shared content must be consumed from the service-worker inbox.');
 assert.ok(app.includes("data.notes.unshift") && app.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
