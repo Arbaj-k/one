@@ -84,5 +84,46 @@ assert.ok(files.sitemap.includes(base+'guides/'));
 for (const path of ['', 'about.html', 'features/ai-task-manager/', 'features/notes-and-memory/', 'features/expense-tracker/', 'features/personal-ai-assistant/', 'features/project-organizer/', 'features/document-organizer/', 'guides/', 'guides/daily-planning-system/', 'guides/personal-knowledge-management/', 'guides/expense-tracking-basics/', 'terms.html']) {
  assert.ok(files.sitemap.includes('<loc>'+base+path+'</loc>'),'missing sitemap URL '+path);
 }
+
+const publicPages = [
+  ['', 'index.html'],
+  ['about.html', 'about.html'],
+  ['sitemap.html', 'sitemap.html'],
+  ['privacy.html', 'privacy.html'],
+  ['terms.html', 'terms.html'],
+  ['features/ai-task-manager/', 'features/ai-task-manager/index.html'],
+  ['features/notes-and-memory/', 'features/notes-and-memory/index.html'],
+  ['features/expense-tracker/', 'features/expense-tracker/index.html'],
+  ['features/personal-ai-assistant/', 'features/personal-ai-assistant/index.html'],
+  ['features/project-organizer/', 'features/project-organizer/index.html'],
+  ['features/document-organizer/', 'features/document-organizer/index.html'],
+  ['guides/', 'guides/index.html'],
+  ['guides/ai-task-management/', 'guides/ai-task-management/index.html'],
+  ['guides/daily-planner-app/', 'guides/daily-planner-app/index.html'],
+  ['guides/daily-planning-system/', 'guides/daily-planning-system/index.html'],
+  ['guides/notes-and-knowledge-system/', 'guides/notes-and-knowledge-system/index.html'],
+  ['guides/personal-knowledge-management/', 'guides/personal-knowledge-management/index.html'],
+  ['guides/expense-tracking-basics/', 'guides/expense-tracking-basics/index.html'],
+  ['compare/', 'compare/index.html'],
+  ['compare/one-vs-google-keep/', 'compare/one-vs-google-keep/index.html'],
+  ['compare/one-vs-notion/', 'compare/one-vs-notion/index.html'],
+  ['compare/one-vs-todoist/', 'compare/one-vs-todoist/index.html']
+];
+const xmlUrls = [...files.sitemap.matchAll(/<loc>(.*?)<\\/loc>/g)].map(match => match[1]);
+assert.equal(xmlUrls.length, publicPages.length, 'sitemap should contain exactly the known public HTML pages');
+for (const [urlPath, filePath] of publicPages) {
+  const page = fs.readFileSync(filePath, 'utf8');
+  const canonical = base + urlPath;
+  assert.ok(page.includes('<title>') && page.includes('</title>'), filePath + ' title');
+  assert.match(page, /<meta[^>]+name=["']description["']/i, filePath + ' description');
+  assert.match(page, /<meta[^>]+name=["']robots["'][^>]*content=["']index[, ]*follow/i, filePath + ' must be indexable');
+  assert.ok(page.includes('rel="canonical" href="' + canonical + '"'), filePath + ' self canonical');
+  assert.ok(xmlUrls.includes(canonical), 'missing public URL in XML sitemap: ' + canonical);
+  const relativeLink = urlPath === '' ? 'href="./"' : 'href="' + urlPath + '"';
+  assert.ok(files.sitemapHtml.includes(relativeLink), 'missing public URL in HTML sitemap: ' + canonical);
+}
+assert.ok(!xmlUrls.some(url => /google[0-9a-f]+\\.html|404\\.html/i.test(url)), 'verification and error pages must not be in sitemap');
+assert.ok(files.robots.includes('User-agent: *\\nAllow: /'), 'public pages must remain crawlable');
+
 assert.ok(!Object.values(files).some(x=>x.includes('arbaj-k.github.io/student-brain')));
 console.log('SEO, AI crawler policy, structured data, landing pages, internal links and sitemap guardrails passed.');
