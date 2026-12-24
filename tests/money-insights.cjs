@@ -20,8 +20,11 @@ const checks=[
  ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/,combined],
  ['loan history groups repeat entries by normalized friend name',/normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/,loanSharing],
  ['friend-name normalization helper is available',/function normalizeLoanPerson\(value\)/,loanSharing],
- ['loan records can be shared with a friend over WhatsApp',/function shareLoanPersonWhatsApp\([\s\S]*wa\.me\/\?text=/,combined],
+ ['Udhaar cards show the complete per-friend transaction ledger',/\[\.\.\.p\.records\]\.sort[\s\S]*loan-record/,loanSharing],
+ ['Udhaar history clearly labels lent and returned amounts',/You lent[\s\S]*Returned to you/,loanSharing],
+ ['split bill deletion action remains wired',/delete-split-bill/]
  ['loan form suggests saved friend names',/loan-person-suggestions/,app],
- ['loan share and split delete actions are wired',/delete-split-bill[\s\S]*loan-share-whatsapp/]
 ];
 for(const [label,pattern,source=app] of checks){assert.match(source,pattern,label);console.log('PASS',label)}
+
+assert.doesNotMatch(combined,/Share with friend|shareLoanPersonWhatsApp|loan-share-whatsapp/,'Udhaar friend-sharing action should be removed');
