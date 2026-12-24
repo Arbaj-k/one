@@ -45,7 +45,7 @@
 let oneLifeToolsLoad=null;
 function ensureOneLifeTools(context){
  if(window.OneLifeTools){window.OneLifeTools.enhance?.(context);return Promise.resolve(true)}
- if(!oneLifeToolsLoad)oneLifeToolsLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261224-no-student-workspace1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
+ if(!oneLifeToolsLoad)oneLifeToolsLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261224-floto-a11y1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
  return oneLifeToolsLoad;
 }
 let oneUpgradesLoad=null,oneUpgradesContext=null,askCommandUiLoad=null;
@@ -1061,7 +1061,7 @@ function overview(){
    <button type="button" class="today-view-all" data-action="open-notifications">View notifications →</button>
   </section>
   <section class="today-ask" aria-label="Ask One">
-   <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask One or log ₹…" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
+   <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask a question or type 'Spent ₹50 on coffee'" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
 
   </section>
   <section class="today-quick-grid" aria-label="Quick capture">
@@ -1079,7 +1079,7 @@ function overview(){
   </section>
   <section class="today-card today-up-next home-coming-up">
    <header><h2>Up next</h2><span>${due.length} due</span></header>
-   ${due.length?due.slice(0,3).map(t=>'<article class="today-task-row"><span class="today-task-check" aria-hidden="true">○</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">Nothing else scheduled.</p>'}
+   ${due.length?due.slice(0,3).map(t=>'<article class="today-task-row"><span class="today-task-check" aria-hidden="true">○</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">No upcoming events. Add a meeting or reminder to your schedule.</p>'}
    <button type="button" class="today-view-all" data-page="tasks">View schedule →</button>
   </section>
   <section class="today-card today-followups">
