@@ -65,6 +65,7 @@ const contrastCss = fs.readFileSync('theme-contrast.css', 'utf8');
 assert.ok(/--ui-on-accent:#(?:fff|ffffff)/.test(contrastCss), 'Light theme must define readable primary button text');
 assert.ok(contrastCss.includes('html[data-kuro="dark"] body.kuro'), 'Dark theme must define its own readable button contrast');
 assert.match(contrastCss, /::placeholder/, 'Input placeholders must remain readable in both themes');
+assert.ok(uiSystemCss.includes('--ui-muted:#626f80;--ui-placeholder:#626f80;'), 'Light theme muted and placeholder text must meet readable contrast on the app background');
 assert.match(contrastCss, /:focus-visible/, 'Contrast layer must preserve visible keyboard focus');
 
 assert.ok(/topbar-right[\s\S]*overflow-x:auto/.test(uiSystemCss), 'Mobile toolbar must remain horizontally reachable without widening the page');
