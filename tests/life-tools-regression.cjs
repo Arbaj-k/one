@@ -74,13 +74,17 @@ assert.ok(appSource.includes('function deleteQuickCapture('), 'Quick Capture del
 assert.ok(appSource.includes('function markQuickCapturesMigrated('), 'Legacy captures must be migrated once so deleted notes do not reappear');
 assert.ok(source.includes('saved.migrationComplete'), 'Legacy capture migration must not resurrect deleted notes on reload');
 assert.ok(appSource.includes('saveCapture:saveQuickCapture'), 'Life Tools must receive the dedicated capture storage adapter');
-assert.ok(source.includes('C.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
+assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
 assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence');
 (async()=>{
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
  const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
  const form={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?button:status},reset(){}};
- const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',saveCapture:async capture=>{savedCapture=capture;return capture},loadCaptures:async()=>{const records=[];records.migrationComplete=true;return records},deleteCapture:async()=>true,persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
+ const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
+ window.OneLifeTools.saveCapture=async capture=>{savedCapture=capture;return capture};
+ window.OneLifeTools.loadCaptures=async()=>{const records=[];records.migrationComplete=true;return records};
+ window.OneLifeTools.markCapturesMigrated=async()=>true;
+ window.OneLifeTools.deleteCapture=async()=>true;
  window.OneLifeTools.enhance(context);
  listeners.DOMContentLoaded();
  assert.equal(typeof listeners.submit,'function','Scratchpad submit listener should be registered');
