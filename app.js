@@ -405,21 +405,34 @@ function persist(){
   let previousRaw=null;try{previousRaw=localStorage.getItem(workspaceStorageKey())}catch(_){}
   data=trackWorkspaceDeletionTombstones(previousRaw,data);
   const snapshot=JSON.stringify(data);
- try{
-  localStorage.setItem(workspaceStorageKey(),snapshot);
-  localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot);
-  if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
-  else setCloudMode('offline','Guest data is saved on this device. Sign in to sync across devices.');
- }catch(err){
-  console.warn("Operation failed; diagnostic details redacted.");
-  setCloudMode('error',err.message);
-  toast('Local save failed. Export a backup and free storage.');
- }
- saveWorkspaceSnapshot(data).catch(err=>{
-  console.warn("Operation failed; diagnostic details redacted.");
-  window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB copy failed'};
- });
- if(cloudReady&&cloudUser)queueCloudSave();
+  let localSaved=false;
+  try{
+   localStorage.setItem(workspaceStorageKey(),snapshot);
+   localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot);
+   localSaved=true;
+  }catch(firstError){
+   // The duplicate recovery snapshot can consume almost as much space as the
+   // live workspace. If quota is exhausted, discard only that duplicate and
+   // retry the primary save before reporting a failure.
+   try{
+    localStorage.removeItem(workspaceStorageKey()+'-last-good');
+    localStorage.setItem(workspaceStorageKey(),snapshot);
+    localSaved=true;
+   }catch(retryError){
+    console.warn("Operation failed; diagnostic details redacted.");
+    setCloudMode('error',retryError.message||firstError.message);
+    toast('Browser storage is full. Your note was not saved; export a backup or free site storage, then try again.');
+   }
+  }
+  if(localSaved){
+   if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
+   else setCloudMode('offline','Saved on this device. Recovery copy may need refreshing.');
+  }
+  saveWorkspaceSnapshot(data).catch(err=>{
+   console.warn("Operation failed; diagnostic details redacted.");
+   window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB copy failed'};
+  });
+  if(cloudReady&&cloudUser)queueCloudSave();
 }
 function queueCloudSave(){
  if(!cloudReady||!cloudUser||!cloudClient)return Promise.resolve();

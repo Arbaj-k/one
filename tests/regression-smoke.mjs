@@ -463,7 +463,7 @@ const batchRouteIndex=app.indexOf("if(Array.isArray(plan.actions)&&plan.actions.
 const singleActionIndex=app.indexOf("const action=clean(plan.action,40);");
 assert.ok(batchRouteIndex>0&&singleActionIndex>batchRouteIndex, 'Ask One must route multi-action batches before single-action handlers.');
 assert.ok(app.includes("type==='create_reminder'")&&app.includes("type==='create_project'"), 'Multi-action batches must support reminders and project creation.');
-assert.ok(app.includes('if(!title||!due||!')&&app.includes('test(clock))return {answer:\'Reminder'), 'Multi-action reminders must validate title, date and time before confirmation.');
+assert.ok(app.includes('if(!title||!due||!/^')&&app.includes('test(clock))return {answer:\'A reminder needs a title, a valid date, and a time.'), 'Multi-action reminders must validate title, date and time before confirmation.');
 const push = readFileSync(new URL('../supabase/functions/one-push/index.ts', import.meta.url), 'utf8');
 assert.ok(push.includes('repeatRule') && push.includes('notifyBeforeMinutes') && push.includes('snoozedUntil'), 'Background push dispatcher must support recurrence, advance notices and snoozes.');
 assert.ok(push.includes('relatedNoteId') && push.includes('relatedDocumentId'), 'Background push messages must include linked note/document context.');
@@ -515,7 +515,7 @@ assert.ok(app.includes('const ASK_ONE_INTENT_MAP={') && app.includes('function d
 assert.ok(app.includes('function askOneLevenshtein(a,b){') && app.includes('askOneLevenshtein(token,key)<=1'), 'Ask One must support one-edit fuzzy keyword matches.');
 assert.ok(app.includes("tasks:['task','tasks','todo','to do','kaam'") && app.includes("notes:['note','notes','likha'") && app.includes("projects:['project','projects','milestone'") && app.includes("routines:['routine','routines','habit'") && app.includes("money:['paisa','paise','kharcha'"), 'Ask One must include English and Hindi/Hinglish keywords for all five sections.');
 assert.ok(app.includes('winners.length===1?winners[0]:null') && app.includes('ambiguous:winners.length>1'), 'Ask One must leave zero-score and tied intent matches unclassified.');
-assert.ok(app.includes('Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.'), 'Ask One must show the friendly no-result fallback.');
+assert.ok(app.includes("I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money."), 'Ask One must show the friendly no-result fallback.');
 assert.ok(app.includes('if(detected.intent){') && app.includes('answerQuery(detected.intent,query)'), 'Ask One chat must route recognized queries to local saved-data answers.');
 assert.ok(app.includes("filter(item=>!item.done)"), 'Ask One task intent must filter pending tasks.');
 assert.ok(app.includes("data.notes||[],query,ASK_ONE_INTENT_MAP.notes"), 'Ask One note intent must search saved notes.');
@@ -531,7 +531,7 @@ assert.ok(app.includes('await saveOriginalDocument(id,file)') && app.includes('d
 assert.ok(app.includes("data-action=\"open-uploaded-file\"") && app.includes("data-action=\"download-uploaded-file\"") && app.includes("data-action=\"rename-uploaded-file\""), 'Uploaded files must expose view, download and rename actions.');
 assert.ok(app.includes('function openUploadedFile(id,download=false){') && app.includes('function searchFiles(query){'), 'Files must be viewable and searchable.');
 assert.ok(app.includes("if(intent==='files')") && app.includes('fileResults:rows.map(file=>({id:file.id,name:file.name,type:file.type,tags:file.tags||[]}))'), 'Ask One must return file search results with stable file IDs.');
-assert.ok(app.includes('Is naam ki koi file nahi mili.'), 'Ask One must return the requested file-not-found message.');
+assert.ok(app.includes("No file was found with that name."), 'Ask One must return the current file-not-found message.');
 
 assert.ok(app.includes('class="document-more-menu"') && app.includes('>Download</button>') && app.includes('data-action="open-uploaded-file"'), 'Download must be tucked into the file overflow menu while View stays primary.');
 assert.ok(app.includes('class="document-advanced-menu"') && app.includes('Refresh AI summary') && app.includes('data-action="retry-document-ocr"'), 'Manual summary refresh and OCR retry must live in advanced options.');
