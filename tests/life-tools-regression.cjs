@@ -19,7 +19,7 @@ assert.equal(over.over,40);assert.equal(over.percent,100);
 const portfolio=window.OneLifeTools.budgetPortfolio([{id:'p1',name:'Project A',budgetAmount:1000},{id:'p2',name:'Project B',budgetAmount:500},{id:'p3',name:'No budget'}],[{projectId:'p1',amount:850},{projectId:'p2',amount:600}]);
 assert.deepEqual(JSON.parse(JSON.stringify(portfolio)),{projects:2,budget:1500,spent:1450,remaining:50,over:100,overCount:1,watchCount:1,percent:97});
 for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','data-life-action="edit-item"','Save changes','Open Split bills'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
-for(const marker of ['.life-home-tools','life-recap','@media(max-width:700px)','@media(max-width:360px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
+for(const marker of ['.life-home-tools','life-recap','@media (max-width: 700px)','@media (max-width: 380px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
 console.log('One Life Tools and mobile layout regression checks passed.');
 
 assert.ok(source.includes('root.append(el)'), 'Home tools should follow the main Today dashboard, not appear above the greeting');
