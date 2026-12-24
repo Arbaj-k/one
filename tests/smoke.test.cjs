@@ -13,6 +13,11 @@ const analyticsSource = fs.readFileSync('analytics.js', 'utf8');
 const authSource = fs.readFileSync('auth.js', 'utf8');
 assert.ok(authSource.includes(".from('profiles').upsert(profile,{onConflict:'id'})"), 'Auth profile persistence must target the deployed public.profiles table');
 assert.ok(!authSource.includes(".from('user_profiles')"), 'Auth must not write to the nonexistent user_profiles table');
+const uiSystemCss = fs.readFileSync('ui-ux-system.css', 'utf8');
+assert.match(html, /class="one-more-feature" data-page="profile"[\s\S]*?<b>My profile<\/b>/, 'Mobile More menu must provide a direct My profile route');
+assert.match(uiSystemCss, /@media \(max-width: 760px\)[\s\S]*?\.one-account-menu > div#one-account-pop:not\(\[hidden\]\)[\s\S]*?position: fixed/, 'Mobile account popover must escape the horizontally scrolling topbar clipping context');
+assert.match(uiSystemCss, /max-height: calc\(100dvh[\s\S]*?overflow-y: auto/, 'Mobile profile menu must remain scrollable on short screens');
+
 
 
 // Personal analytics metrics are counts, not arrays; keep the dashboard from rendering "undefined".

@@ -101,3 +101,26 @@
     width: 100% !important;
   }
 }
+
+
+/* Keep the account popover out of the horizontally scrolling mobile topbar.
+   A fixed popover remains fully tappable instead of being clipped by overflow-y. */
+@media (max-width: 760px) {
+  body.kuro .one-account-menu > div#one-account-pop:not([hidden]) {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 62px) !important;
+    right: 12px !important;
+    left: auto !important;
+    width: min(260px, calc(100vw - 24px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 82px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    z-index: 1000 !important;
+  }
+  body.kuro .one-account-menu > div#one-account-pop button {
+    min-height: 44px !important;
+    touch-action: manipulation;
+  }
+}
