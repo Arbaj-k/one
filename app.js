@@ -332,10 +332,11 @@ function restoreSyncMeta(ownerId=cloudUser?.id){try{const meta=JSON.parse(localS
 function cloudStatus(message){
  const el=document.querySelector('#cloud-status');
  if(el){
-  const label=cloudMode==='synced'?'Synced':cloudMode==='offline'?'Offline':cloudMode==='error'?'Sync issue':cloudMode==='syncing'?'Syncing…':cloudMode==='loading'?'Restoring…':'Saved locally';
+  const label=cloudMode==='synced'?'Synced':cloudMode==='offline'?(cloudReady&&cloudUser?'Pending sync':'Saved locally'):cloudMode==='error'?'Sync issue':cloudMode==='syncing'?'Syncing…':cloudMode==='loading'?'Restoring…':'Saved locally';
   const time=lastSyncedAt?' · '+new Date(lastSyncedAt).toLocaleString():'';
-  el.textContent=label+time+(cloudReady&&cloudUser&&cloudMode!=='synced'?' · Changes waiting to sync':'');
-  el.title=cloudLastError||message||'Signed-in workspaces sync securely across devices. Guest data stays on this device.';
+  const waiting=cloudReady&&cloudUser&&cloudMode!=='synced'&&cloudMode!=='offline'?' · Changes waiting to sync':'';
+  el.textContent=label+time+waiting;
+  el.title=cloudMode==='offline'?(cloudReady&&cloudUser?'Your entries are saved on this device and waiting to sync when you are back online.':'Your entries are saved locally on this device. Sign in to sync across devices.'):(cloudLastError||message||'Signed-in workspaces sync securely across devices. Guest data stays on this device.');
   el.dataset.state=cloudMode;
  }
 }
