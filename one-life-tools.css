@@ -63,19 +63,3 @@ body.kuro .life-home-tools button:focus-visible,body.kuro .life-home-tools texta
 }
 html[data-kuro="dark"] body.kuro .life-card{box-shadow:none}
 
-/* Daily progress: make each check-in actionable and show a clear target. */
-body.kuro .life-micro .life-goal-summary{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px;padding:12px 14px;margin:0 0 8px;border-radius:13px;background:var(--ui-surface-2,var(--bg,#f7f9fc))}
-body.kuro .life-goal-summary>b{font-size:24px;line-height:1}
-body.kuro .life-goal-summary>span{font-size:12px;color:var(--ui-text-secondary,var(--muted,#7a879a))}
-body.kuro .life-goal-summary .life-track{grid-column:1/-1;margin:7px 0 0}
-body.kuro .life-goal-row{padding:12px 0;border-bottom:1px solid var(--ui-border,var(--line,#e7ebf1))}
-body.kuro .life-goal-copy{display:flex;justify-content:space-between;align-items:center;gap:8px}
-body.kuro .life-goal-copy>div{display:grid;gap:3px}
-body.kuro .life-goal-copy b{font-size:13px}
-body.kuro .life-goal-copy small,.life-goal-state{font-size:11px;color:var(--ui-text-secondary,var(--muted,#7a879a))}
-body.kuro .life-goal-state{font-weight:650}
-body.kuro .life-goal-row .life-track{margin:8px 0}
-body.kuro .life-goal-actions,.life-goal-inline{display:flex;align-items:center;gap:8px}
-body.kuro .life-goal-actions button{min-height:36px;padding:7px 12px;border:1px solid var(--ui-border,var(--line,#e7ebf1));border-radius:10px;background:var(--ui-surface-2,var(--bg,#f7f9fc));color:var(--ui-text,var(--ink,#17243a));font-size:12px;font-weight:650}
-body.kuro .life-goal-inline input{width:86px;min-height:36px;border:1px solid var(--ui-border,var(--line,#e7ebf1));border-radius:9px;padding:7px 9px;background:var(--ui-surface,var(--surface,#fff));color:var(--ui-text,var(--ink,#17243a))}
-body.kuro .life-positive-check{margin-top:12px}

@@ -8,10 +8,6 @@ const window={};vm.runInNewContext(source,{window,document,console,Intl,Date,Mat
 assert.equal(window.OneLifeTools.classifyCapture('https://example.com/article'),'bookmark');
 assert.equal(window.OneLifeTools.classifyCapture('Remind me to submit assignment'),'task');
 assert.equal(window.OneLifeTools.classifyCapture('An idea for later'),'note');
-const tracker=window.OneLifeTools.trackerSummary({water:4,sleepHours:7.5,readingMinutes:30,focusMinutes:90,exercise:true});
-assert.deepEqual(JSON.parse(JSON.stringify(tracker)),{water:4,sleepHours:7.5,readingMinutes:30,focusMinutes:90,exercise:true});
-const bounded=window.OneLifeTools.trackerSummary({water:12,sleepHours:30,readingMinutes:-5,focusMinutes:900});
-assert.deepEqual(JSON.parse(JSON.stringify(bounded)),{water:8,sleepHours:24,readingMinutes:0,focusMinutes:600,exercise:false});
 const added=window.OneLifeTools.upsertItem([],{type:'application',title:'Frontend internship',date:'2027-01-10',status:'Applied',amount:'1200',notes:'Remote role'},'job-1');
 assert.equal(added.length,1);assert.equal(added[0].title,'Frontend internship');
 const edited=window.OneLifeTools.upsertItem(added,{type:'application',title:'Frontend internship',date:'2027-01-12',status:'Interview',amount:'1200',notes:'Technical round'},'job-1');
@@ -22,7 +18,7 @@ const over=window.OneLifeTools.budgetSummary({id:'p1',budgetAmount:100},[{projec
 assert.equal(over.over,40);assert.equal(over.percent,100);
 const portfolio=window.OneLifeTools.budgetPortfolio([{id:'p1',name:'Project A',budgetAmount:1000},{id:'p2',name:'Project B',budgetAmount:500},{id:'p3',name:'No budget'}],[{projectId:'p1',amount:850},{projectId:'p2',amount:600}]);
 assert.deepEqual(JSON.parse(JSON.stringify(portfolio)),{projects:2,budget:1500,spent:1450,remaining:50,over:100,overCount:1,watchCount:1,percent:97});
-for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','data-life-action="edit-item"','Save changes','I made a balanced food choice today','Open Split bills','Focused work','Read a little','Sleep well','Move your body','data-life-form="trackers"','Your daily progress','Five realistic targets','reading-add','focus-add','movement-toggle','life-goal-summary'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
+for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','data-life-action="edit-item"','Save changes','I made a balanced food choice today','Open Split bills','Focused work','Read a little','Sleep well','Move your body','data-life-form="trackers"'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
 for(const marker of ['.life-home-tools','life-tracker-form','life-recap','@media (max-width: 700px)','@media (max-width: 380px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
 console.log('One Life Tools and mobile layout regression checks passed.');
 
@@ -38,8 +34,6 @@ assert.ok(appSource.includes('AI is busy right now.'), 'Quota/rate-limit errors 
 assert.ok(appSource.includes('temporarily unavailable while it reconnects'), 'Model/version errors should be hidden from users');
 assert.ok(appSource.includes('friendlyAIError(error)'), 'AI and document conversion flows should use friendly error copy');
 
-assert.ok(source.includes("v.readingMinutes,20,'minutes'"), 'Reading should have a clear achievable daily target');
-assert.ok(source.includes("v.focusMinutes,60,'minutes'"), 'Focused work should have a clear daily target');
-assert.ok(source.includes("Math.min(600,(Number(r.readingMinutes)||0)+10)"), 'Reading quick action should add a small session');
-assert.ok(source.includes("Math.min(600,(Number(r.focusMinutes)||0)+25)"), 'Focus quick action should add a bounded session');
-assert.ok(source.includes("completed+'/5'"), 'Daily progress should show completed goals');
+
+assert.ok(!source.includes('Your daily progress'), 'Daily micro-tracker feature should be removed from the home UI');
+assert.ok(!source.includes('function micro()'), 'Daily micro-tracker renderer should be removed');
