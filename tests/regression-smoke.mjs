@@ -477,7 +477,7 @@ assert.ok(push.includes('const loans=expenses.filter') && push.includes('Collect
 // Quick Capture must refresh its data reference after persist() replaces the workspace snapshot.
 const lifeTools = readFileSync(new URL('../one-life-tools.js', import.meta.url), 'utf8');
 assert.ok(app.includes('getData:()=>data'), 'Life tools must be able to read the latest workspace object after persistence.');
-assert.ok(lifeTools.includes("C.persist();if(typeof C.getData==='function')C.data=C.getData();"), 'Scratchpad must refresh its workspace reference before verifying and rendering a saved capture.');
+assert.ok(lifeTools.includes('return C.persist()') && lifeTools.includes("if(typeof C.getData==='function')C.data=C.getData();"), 'Scratchpad must await persistence and refresh its workspace reference before verifying and rendering a saved capture.');
 
 // Quick Capture persistence must confirm either localStorage or the IndexedDB workspace snapshot.
 const lifeToolsSource = readFileSync(new URL('../one-life-tools.js', import.meta.url), 'utf8');
