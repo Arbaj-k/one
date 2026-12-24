@@ -166,7 +166,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   const list=all.length?all.map((item,index)=>{
    const status=item.done||item.completed?'Completed':item.paused?'Paused':'Active';
    return (index+1)+'. '+(item.title||'Untitled reminder')+' · '+(item.due?dateFmt(item.due):'Date not set')+' at '+(item.reminderTime||'09:00')+((item.repeatRule&&item.repeatRule!=='none')?' · '+item.repeatRule:'')+' · '+status;
-  }).join('\\n'):'You don't have any saved reminders yet. Tasks and reminders are kept separate.';
+  }).join('\\n'):"You don't have any saved reminders yet. Tasks and reminders are kept separate.";
   return answer('Your saved reminders ('+all.length+'):\\n'+list,'Reminders');
  }
  const reminderCue=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena|rakhna)|set\s+(?:a\s+)?reminder|reminder\s+(?:set|laga)|briefing)\b/i.test(q);
