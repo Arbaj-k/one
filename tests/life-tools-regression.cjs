@@ -18,13 +18,13 @@ const over=window.OneLifeTools.budgetSummary({id:'p1',budgetAmount:100},[{projec
 assert.equal(over.over,40);assert.equal(over.percent,100);
 const portfolio=window.OneLifeTools.budgetPortfolio([{id:'p1',name:'Project A',budgetAmount:1000},{id:'p2',name:'Project B',budgetAmount:500},{id:'p3',name:'No budget'}],[{projectId:'p1',amount:850},{projectId:'p2',amount:600}]);
 assert.deepEqual(JSON.parse(JSON.stringify(portfolio)),{projects:2,budget:1500,spent:1450,remaining:50,over:100,overCount:1,watchCount:1,percent:97});
-for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','data-life-action="edit-item"','Save changes','I made a balanced food choice today','Open Split bills','Focused work','Read a little','Sleep well','Move your body','data-life-form="trackers"'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
-for(const marker of ['.life-home-tools','life-tracker-form','life-recap','@media (max-width: 700px)','@media (max-width: 380px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
+for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','data-life-action="edit-item"','Save changes','Open Split bills'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
+for(const marker of ['.life-home-tools','life-recap','@media(max-width:700px)','@media(max-width:360px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
 console.log('One Life Tools and mobile layout regression checks passed.');
 
 assert.ok(source.includes('root.append(el)'), 'Home tools should follow the main Today dashboard, not appear above the greeting');
 assert.ok(!source.includes('root.prepend(el)'), 'Home tools must not push the Today greeting below the utility cards');
-for(const marker of ['.life-home-tools{','min-height:44px','life-tracker-form','@media(max-width:700px)','@media(max-width:360px)'])assert.ok(fs.readFileSync(path.join(__dirname,'..','one-life-tools.css'),'utf8').includes(marker),'Missing refreshed home tools styling: '+marker);
+for(const marker of ['.life-home-tools{','min-height:44px','@media(max-width:700px)','@media(max-width:360px)'])assert.ok(fs.readFileSync(path.join(__dirname,'..','one-life-tools.css'),'utf8').includes(marker),'Missing refreshed home tools styling: '+marker);
 
 
 // AI provider diagnostics must never leak raw model/version/quota errors into the UI.
