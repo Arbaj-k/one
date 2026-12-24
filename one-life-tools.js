@@ -5,6 +5,7 @@ var esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 var money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
 var uid=()=> 'life-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
 var day=()=>C&&C.today?C.today():new Date().toLocaleDateString('en-CA');
+function getWorkspaceData(){return C&&typeof C.getData==='function'?C.getData():C.data}
 function db(){var d=C.data.lifeTools;if(!d||typeof d!=='object')d=C.data.lifeTools={scratchpad:[],items:[],daily:{}};d.scratchpad=Array.isArray(d.scratchpad)?d.scratchpad:[];d.items=Array.isArray(d.items)?d.items:[];d.daily=d.daily&&typeof d.daily==='object'?d.daily:{};return d}
 function captureStorageKey(id){return 'quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':'+String(id||'')}
 function openCaptureDatabase(){
@@ -55,6 +56,59 @@ async function deleteCaptureRecord(id){
   tx.onabort=function(){var error=tx.error||new Error('Capture deletion was cancelled.');database.close();reject(error)};
  });
 }
+async function readOneShareInbox(){
+ return await new Promise((resolve,reject)=>{
+  const request=indexedDB.open('one-share-inbox',1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('captures'))request.result.createObjectStore('captures',{keyPath:'id'})};
+  request.onerror=()=>reject(request.error);
+  request.onsuccess=()=>{const db=request.result,tx=db.transaction('captures','readonly'),get=tx.objectStore('captures').getAll();get.onsuccess=()=>{resolve(get.result||[]);db.close()};get.onerror=()=>{reject(get.error);db.close()}};
+ });
+}
+async function removeOneSharedCapture(id){
+ return await new Promise(resolve=>{const request=indexedDB.open('one-share-inbox',1);request.onsuccess=()=>{const db=request.result,tx=db.transaction('captures','readwrite');tx.objectStore('captures').delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();resolve(false)}};request.onerror=()=>resolve(false)});
+}
+async function handleSharedCapture(capture){
+ const text=String(capture.text||'').slice(0,12000).trim(),url=window.OneSafeUrl?.(capture.url)||'',title=String(capture.title||'').slice(0,300).trim(),files=Array.isArray(capture.files)?capture.files:[];
+ if(files.length){
+  for(const item of files){
+   if(!item?.blob||item.size>12*1024*1024){C.toast('Shared file is empty or over 12 MB');continue}
+   const file=new File([item.blob],item.name||'Shared file',{type:item.type||item.blob.type||'application/octet-stream'});
+   const isImage=file.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(file.name);
+   let ocr='';
+   if(isImage&&window.Tesseract){try{ocr=await C.runImageOCR(file)}catch(error){console.warn("Operation failed; diagnostic details redacted.")}}
+   await C.processUploadedDocuments([file]);
+   const savedDocument=[...(getWorkspaceData().documents||[])].reverse().find(doc=>doc.name===file.name);
+   const receiptText=ocr||savedDocument?.extractedText||'';
+   const receipt=/(tax invoice|invoice|receipt|total amount|grand total|amount paid|gstin|cashier|subtotal)/i.test(receiptText)&&/\b(?:total|amount|paid|rs\.?|inr|₹)\b/i.test(receiptText);
+   if(receipt){
+    const amounts=[...receiptText.matchAll(/(?:grand\s+total|total\s+amount|amount\s+paid|total|₹|rs\.?|inr)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)/gi)].map(x=>Number(x[1].replace(/,/g,''))).filter(x=>x>0&&x<10000000);
+    const amount=amounts.length?amounts[amounts.length-1]:'';
+    const vendor=receiptText.split(/\r?\n/).map(x=>x.trim()).find(x=>x.length>2&&x.length<65&&!/invoice|receipt|gstin|phone|date|total|cashier/i.test(x))||file.name.replace(/\.[^.]+$/,'');
+    C.openForm('expense');const form=document.querySelector('#edit-form');
+    if(form){form.elements.description.value=vendor;form.elements.amount.value=amount;form.elements.category.value='Other';}
+    C.toast(amount?'Receipt saved to Document Vault. Check the expense details.':'Receipt saved to Document Vault. Enter its amount to finish.');
+   }else C.toast(file.type==='application/pdf'?'PDF added to Document Vault':'Image added to Document Vault');
+  }
+ }
+ if(text||url){
+  const command=/\b(remind me|set (?:a )?reminder|reminder laga|yaad dila|add (?:a )?task|create (?:a )?task|task bana|task add)\b/i.test(text);
+  if(command){C.navigate('ask');await C.sendChat(text);return}
+  const content=[text,url?'Shared link: '+url:''].filter(Boolean).join('\n\n');
+  var workspace=getWorkspaceData();workspace.notes.unshift({id:C.uid(),title:title||'Shared from another app',content,subject:'Quick capture',tags:'shared quick capture',created:Date.now(),updated:Date.now()});
+  await C.persist();C.data=getWorkspaceData();C.toast('Shared text saved as a note');
+ }
+}
+async function consumeOneShareInbox(){
+ const params=new URLSearchParams(location.search);if(params.get('shared')!=='1')return;
+ history.replaceState(history.state||{sbPage:page},'',location.pathname);
+ try{
+  const captures=await readOneShareInbox();
+  for(const capture of captures){await handleOneSharedCapture(capture);await removeOneSharedCapture(capture.id)}
+  if(!captures.length)toast('No shared item was found. Please share it again.');
+ }catch(error){console.warn("Operation failed; diagnostic details redacted.");toast('Could not open the shared item. Try sharing again.')}
+}
+
+async function consumeShareInbox(){try{var captures=await readOneShareInbox();for(var capture of captures){await handleSharedCapture(capture);await removeOneSharedCapture(capture.id)}if(!captures.length&&C)C.toast('No shared item was found. Please share it again.')}catch(error){console.warn("Operation failed; diagnostic details redacted.");if(C)C.toast('Could not open the shared item. Try sharing again.')}}
 var captureLoadPromise=null,captureLoadWorkspace='';
 function loadCaptures(){
  if(!C)return Promise.resolve([]);
@@ -102,7 +156,7 @@ function enhance(ctx){if(!ctx||!ctx.root||!ctx.data)return;C=ctx;db();migrateLeg
 function click(e){var b=e.target.closest('[data-life-action]');if(!b||!C)return;var a=b.dataset.lifeAction,id=b.dataset.id;if(a==='open-capture'){openCapture();return}if(a==='open'){open();return}if(a==='close'){close();return}if(a==='budget'||a==='project-expense'){projectDialog(id,a==='project-expense');return}if(a==='add-item'){addItem(b.dataset.type);return}if(a==='edit-item'){var item=db().items.find(x=>x.id===id);if(item)addItem(item.type,id);return}if(a==='split'){close();C.navigate('expenses','split');return}if(a==='share'){story();return}if(a==='delete-capture'){Promise.resolve(deleteCaptureRecord(id)).then(function(){db().scratchpad=db().scratchpad.filter(x=>x.id!==id);C.render();C.toast('Capture deleted.')}).catch(function(){C.toast('Could not delete this capture. Please try again.')});return}if(a==='sort'){var item=db().scratchpad.find(x=>x.id===id);if(item)captureSort(item);return}if(a==='delete-item'){db().items=db().items.filter(x=>x.id!==id);save();open()}}
 function submit(e){var f=e.target;if(!C)return;if(f.matches('[data-life-form="scratch"]')){e.preventDefault();e.stopPropagation();var text=String(new FormData(f).get('content')||'').trim();if(!text)return;var button=f.querySelector('button[type="submit"]'),status=f.querySelector('.life-capture-status'),capture={id:uid(),content:text,created:Date.now()};if(button){button.disabled=true;button.textContent='Saving…'}if(status){status.textContent='Saving your note on this device…';status.className='life-capture-status is-saving'}Promise.resolve().then(function(){return window.OneLifeTools.saveCapture(capture)}).then(function(){var current=db().scratchpad;db().scratchpad=[capture].concat(current.filter(function(x){return x.id!==capture.id}));if(typeof C.render==='function')C.render();C.toast('Note saved on this device. You can find it under Saved captures.');}).catch(function(error){if(button){button.disabled=false;button.textContent='Save note →'}if(status){status.textContent=error&&error.message?error.message:'Could not save your note. Your text is still here—please try again.';status.className='life-capture-status is-error'}C.toast('Note not saved. Your text is still in the box.')});return}if(f.matches('[data-life-form="item"]')){e.preventDefault();var v=Object.fromEntries(new FormData(f).entries());if(!String(v.title||'').trim())return;db().items=upsertItem(db().items,v,f.dataset.id||'');save();open();return}if(f.matches('[data-life-form="project"]')){e.preventDefault();var p=(C.data.projects||[]).find(x=>x.id===f.dataset.id);if(!p)return;var v=Object.fromEntries(new FormData(f).entries());if(v.mode==='expense'){var amount=Number(v.amount);if(!Number.isFinite(amount)||amount<=0){C.toast('Enter a valid amount');return}C.data.expenses.unshift({id:uid(),kind:'expense',description:String(v.description).trim(),amount,category:'Project',date:v.date,projectId:p.id,created:Date.now(),updated:Date.now()})}else{var budget=Number(v.budget);if(!Number.isFinite(budget)||budget<0){C.toast('Enter a valid budget');return}p.budgetAmount=budget;p.updated=Date.now()}save();close();C.render()}}
 function bind(){if(bound)return;bound=true;document.addEventListener('click',click);document.addEventListener('submit',submit)}
-window.OneLifeTools={enhance,open,recap:stats,budgetSummary,budgetPortfolio,classifyCapture,sortCapture:captureSort,upsertItem,saveCapture:saveCaptureRecord,loadCaptures:loadCaptureRecords,markCapturesMigrated:markCaptureMigrationComplete,deleteCapture:deleteCaptureRecord};
+window.OneLifeTools={enhance,open,recap:stats,budgetSummary,budgetPortfolio,classifyCapture,sortCapture:captureSort,upsertItem,saveCapture:saveCaptureRecord,loadCaptures:loadCaptureRecords,markCapturesMigrated:markCaptureMigrationComplete,deleteCapture:deleteCaptureRecord,consumeShareInbox};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 if(window.render)window.render();
 })();
