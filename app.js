@@ -45,7 +45,7 @@
 let oneLifeToolsLoad=null;
 function ensureOneLifeTools(context){
  if(window.OneLifeTools){window.OneLifeTools.enhance?.(context);return Promise.resolve(true)}
- if(!oneLifeToolsLoad)oneLifeToolsLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261224-exam-task2';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
+ if(!oneLifeToolsLoad)oneLifeToolsLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261224-no-student-workspace1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
  return oneLifeToolsLoad;
 }
 let oneUpgradesLoad=null,oneUpgradesContext=null,askCommandUiLoad=null;
