@@ -1,0 +1,18 @@
+.seo-discovery{
+  width:min(1160px,calc(100% - 40px));
+  margin:28px auto 40px;
+  padding:22px 24px;
+  color:var(--ui-text,var(--ink,#20211f));
+  background:var(--ui-surface,var(--surface,#fff));
+  border:1px solid var(--ui-border,var(--line,#e5e6df));
+  border-radius:18px;
+}
+.seo-discovery-inner{max-width:900px;margin:0 auto}
+.seo-discovery-eyebrow{margin:0 0 8px;color:var(--ui-text-secondary,var(--muted,#73756e));font-size:10px;font-weight:800;letter-spacing:.14em}
+.seo-discovery h1{margin:0 0 10px;font-size:clamp(20px,2.5vw,27px);line-height:1.2;letter-spacing:-.035em;color:var(--ui-text,var(--ink,#20211f))}
+.seo-discovery p:not(.seo-discovery-eyebrow){max-width:75ch;margin:0;color:var(--ui-text-secondary,var(--muted,#73756e));font-size:13px;line-height:1.65}
+.seo-discovery-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px}
+.seo-discovery-links a{color:var(--ui-accent,var(--blue,#315fce));font-size:12px;font-weight:650;text-decoration:none;text-underline-offset:3px}
+.seo-discovery-links a:hover,.seo-discovery-links a:focus-visible{text-decoration:underline}
+.seo-discovery-links a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+@media(max-width:700px){.seo-discovery{width:calc(100% - 24px);margin:20px auto 28px;padding:17px 16px;border-radius:15px}.seo-discovery-links{gap:10px 14px}}
