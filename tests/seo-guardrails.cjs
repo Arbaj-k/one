@@ -110,7 +110,7 @@ const publicPages = [
   ['compare/one-vs-notion/', 'compare/one-vs-notion/index.html'],
   ['compare/one-vs-todoist/', 'compare/one-vs-todoist/index.html']
 ];
-const xmlUrls = [...files.sitemap.matchAll(/<loc>(.*?)<\\/loc>/g)].map(match => match[1]);
+const xmlUrls = [...files.sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
 assert.equal(xmlUrls.length, publicPages.length, 'sitemap should contain exactly the known public HTML pages');
 for (const [urlPath, filePath] of publicPages) {
   const page = fs.readFileSync(filePath, 'utf8');
