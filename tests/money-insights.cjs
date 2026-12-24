@@ -17,9 +17,9 @@ const checks=[
  ['upcoming bill add action validates and persists',/add-upcoming-bill':\(\)=>\{[\s\S]*data\.upcomingBills\.push/],
  ['existing debt dashboard remains available',/function loanTracker\(\)/],
  ['existing split-bill page remains available',/function splitBillsPage\(\)/],
- ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/],
- ['loan history groups repeat entries by normalized friend name',/function normalizeLoanPerson\([\s\S]*normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/],
- ['loan records can be shared with a friend over WhatsApp',/function shareLoanPersonWhatsApp\([\s\S]*wa\.me\/\?text=/],
+ ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/,combined],
+ ['loan history groups repeat entries by normalized friend name',/function normalizeLoanPerson\([\s\S]*normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/,combined],
+ ['loan records can be shared with a friend over WhatsApp',/function shareLoanPersonWhatsApp\([\s\S]*wa\.me\/\?text=/,combined],
  ['loan form suggests saved friend names',/loan-person-suggestions/,app],
  ['loan share and split delete actions are wired',/loan-share-whatsapp[\s\S]*delete-split-bill/]
 ];
