@@ -410,20 +410,25 @@ function persist(){
    localStorage.setItem(workspaceStorageKey(),snapshot);
    localSaved=true;
    try{localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot)}catch(_){try{localStorage.removeItem(workspaceStorageKey()+'-last-good')}catch(__){}}
-  }catch(err){
-   storageError=err;
-   try{localStorage.removeItem(workspaceStorageKey()+'-last-good');localStorage.setItem(workspaceStorageKey(),snapshot);localSaved=true;storageError=null}catch(retryError){storageError=retryError}
+  }catch(firstError){
+   storageError=firstError;
+   try{
+    localStorage.removeItem(workspaceStorageKey()+'-last-good');
+    localStorage.setItem(workspaceStorageKey(),snapshot);
+    localSaved=true;storageError=null;
+   }catch(retryError){storageError=retryError}
   }
   if(localSaved){
    if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
-   else setCloudMode('offline','Guest data is saved on this device. Sign in to sync across devices.');
+   else setCloudMode('offline','Saved on this device. Recovery copy may need refreshing.');
   }else{
    console.warn("Operation failed; diagnostic details redacted.");
    setCloudMode('error',storageError&&storageError.message||'Browser storage is unavailable.');
+   toast('Browser storage is full or unavailable. Your note was not saved; export a backup or free site storage, then try again.');
   }
   const indexedDbSave=saveWorkspaceSnapshot(data).then(()=>true).catch(err=>{
    console.warn("Operation failed; diagnostic details redacted.");
-   window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB write failed'};
+   window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB copy failed'};
    return false;
   });
   if(cloudReady&&cloudUser)queueCloudSave();
