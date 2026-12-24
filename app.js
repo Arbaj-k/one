@@ -611,17 +611,6 @@ window.addEventListener('focus',()=>{if(cloudReady&&cloudUser)refreshCloudWorksp
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudReady&&cloudUser)refreshCloudWorkspace(cloudUser.id)});
 
 
-async function readOneShareInbox(){
- return await new Promise((resolve,reject)=>{
-  const request=indexedDB.open('one-share-inbox',1);
-  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('captures'))request.result.createObjectStore('captures',{keyPath:'id'})};
-  request.onerror=()=>reject(request.error);
-  request.onsuccess=()=>{const db=request.result,tx=db.transaction('captures','readonly'),get=tx.objectStore('captures').getAll();get.onsuccess=()=>{resolve(get.result||[]);db.close()};get.onerror=()=>{reject(get.error);db.close()}};
- });
-}
-async function removeOneSharedCapture(id){
- return await new Promise(resolve=>{const request=indexedDB.open('one-share-inbox',1);request.onsuccess=()=>{const db=request.result,tx=db.transaction('captures','readwrite');tx.objectStore('captures').delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();resolve(false)}};request.onerror=()=>resolve(false)});
-}
 function quickCaptureVoice(){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){toast('Voice capture is not supported in this browser');return}
@@ -632,44 +621,13 @@ function quickCaptureVoice(){
  recognition.onend=()=>{if(button?.isConnected){button.disabled=false;button.textContent='🎙 Voice'}};
  try{recognition.start()}catch(error){toast('Could not start voice capture');if(button){button.disabled=false;button.textContent='🎙 Voice'}}
 }
-async function handleOneSharedCapture(capture){
- const text=String(capture.text||'').slice(0,12000).trim(),url=window.OneSafeUrl?.(capture.url)||'',title=String(capture.title||'').slice(0,300).trim(),files=Array.isArray(capture.files)?capture.files:[];
- if(files.length){
-  for(const item of files){
-   if(!item?.blob||item.size>12*1024*1024){toast('Shared file is empty or over 12 MB');continue}
-   const file=new File([item.blob],item.name||'Shared file',{type:item.type||item.blob.type||'application/octet-stream'});
-   const isImage=file.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(file.name);
-   let ocr='';
-   if(isImage&&window.Tesseract){try{ocr=await runImageOCR(file)}catch(error){console.warn("Operation failed; diagnostic details redacted.")}}
-   await processUploadedDocuments([file]);
-   const savedDocument=[...(data.documents||[])].reverse().find(doc=>doc.name===file.name);
-   const receiptText=ocr||savedDocument?.extractedText||'';
-   const receipt=/(tax invoice|invoice|receipt|total amount|grand total|amount paid|gstin|cashier|subtotal)/i.test(receiptText)&&/\b(?:total|amount|paid|rs\.?|inr|₹)\b/i.test(receiptText);
-   if(receipt){
-    const amounts=[...receiptText.matchAll(/(?:grand\s+total|total\s+amount|amount\s+paid|total|₹|rs\.?|inr)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)/gi)].map(x=>Number(x[1].replace(/,/g,''))).filter(x=>x>0&&x<10000000);
-    const amount=amounts.length?amounts[amounts.length-1]:'';
-    const vendor=receiptText.split(/\r?\n/).map(x=>x.trim()).find(x=>x.length>2&&x.length<65&&!/invoice|receipt|gstin|phone|date|total|cashier/i.test(x))||file.name.replace(/\.[^.]+$/,'');
-    openForm('expense');const form=document.querySelector('#edit-form');
-    if(form){form.elements.description.value=vendor;form.elements.amount.value=amount;form.elements.category.value='Other';}
-    toast(amount?'Receipt saved to Document Vault. Check the expense details.':'Receipt saved to Document Vault. Enter its amount to finish.');
-   }else toast(file.type==='application/pdf'?'PDF added to Document Vault':'Image added to Document Vault');
-  }
- }
- if(text||url){
-  const command=/\b(remind me|set (?:a )?reminder|reminder laga|yaad dila|add (?:a )?task|create (?:a )?task|task bana|task add)\b/i.test(text);
-  if(command){page='ask';render();await sendChat(text);return}
-  const content=[text,url?'Shared link: '+url:''].filter(Boolean).join('\n\n');
-  data.notes.unshift({id:uid(),title:title||'Shared from another app',content,subject:'Quick capture',tags:'shared quick capture',created:Date.now(),updated:Date.now()});
-  persist();toast('Shared text saved as a note');
- }
-}
 async function consumeOneShareInbox(){
  const params=new URLSearchParams(location.search);if(params.get('shared')!=='1')return;
  history.replaceState(history.state||{sbPage:page},'',location.pathname);
  try{
-  const captures=await readOneShareInbox();
-  for(const capture of captures){await handleOneSharedCapture(capture);await removeOneSharedCapture(capture.id)}
-  if(!captures.length)toast('No shared item was found. Please share it again.');
+  const ready=await ensureOneLifeTools(oneUpgradesContext);
+  if(!ready||!window.OneLifeTools?.consumeShareInbox)throw new Error('Quick Capture is not ready.');
+  await window.OneLifeTools.consumeShareInbox();
  }catch(error){console.warn("Operation failed; diagnostic details redacted.");toast('Could not open the shared item. Try sharing again.')}
 }
 function formatChatText(value=''){
@@ -786,7 +744,7 @@ function projectCard(p){
  return '<div class="card project-card"><div class="row"><span class="stat-icon">▣</span><span class="tag '+(p.status==='Completed'?'green':'blue')+'">'+esc(p.status||'In progress')+'</span></div><h3 style="margin-top:17px">'+esc(p.name)+'</h3><p class="muted" style="font-size:12px;line-height:1.6;min-height:38px">'+esc(p.description||'No description yet.')+'</p><div class="row"><small class="muted">'+tasks.length+' tasks · '+dateFmt(p.targetDate)+'</small><button class="btn small" data-action="edit-project" data-id="'+esc(p.id)+'">Edit</button></div><div class="project-progress-meta"><small class="muted">Progress</small><strong>'+progress+'%</strong></div><div class="progress"><span style="width:'+progress+'%"></span></div><section class="project-milestones"><div class="row"><b>Milestones</b><small class="muted">'+milestonesDone+'/'+milestones.length+' complete</small></div>'+(milestones.length?milestoneRows:'<p class="muted" style="font-size:12px">Add milestones to break this project into clear checkpoints.</p>')+'<div class="project-milestone-add"><input type="text" maxlength="120" id="project-milestone-'+esc(p.id)+'" placeholder="Add a milestone…" aria-label="New milestone"><button type="button" class="btn small" data-action="add-project-milestone" data-id="'+esc(p.id)+'">Add</button></div></section><details class="project-related"><summary>Related items · '+related.length+'</summary>'+relatedItemsMarkup(related)+'</details></div>';
 }
 function scrollChatToBottom(){const chat=document.querySelector('#chat-messages');if(!chat||chat.dataset.followBottom!=='true')return;const scroll=()=>{if(chat.isConnected&&chat.dataset.followBottom==='true')chat.scrollTop=chat.scrollHeight;};scroll();requestAnimationFrame(()=>requestAnimationFrame(scroll));}
-function render(){try{const previousChat=page==='ask'?document.querySelector('#chat-messages'):null;const previousChatTop=previousChat?previousChat.scrollTop:0;const chatWasAtBottom=!previousChat||(previousChat.scrollHeight-previousChat.clientHeight-previousChat.scrollTop<48);document.body.classList.toggle('home-page',page==='overview');document.body.classList.toggle('ask-page',page==='ask');document.body.classList.toggle('has-page-back',page!=='overview'&&page!=='ask');const activeDockPage=page==='planner'?'tasks':page==='overview'||page==='tasks'||page==='ask'||page==='expenses'?page:'';document.querySelectorAll('.today-bottom-dock [data-page]').forEach(button=>{if(button.dataset.page===activeDockPage)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});let c=document.querySelector('#page-content');if(!c)throw Error('Main page container is missing');const pages={overview,ask,search:universalSearchPage,weekly:weeklyReviewPage,habits:habitPage,knowledge,vault:documentVault,uploads:uploadedItems,notes:notesOnly,planner,tasks,study:studyPlanner,backup:backupRestore,projects,expenses,loans:()=>{window.moneyTab='udhaar';return expenses()},settings,integrations:()=>window.OneIntegrations?.page()||'<section class="card"><h2>Integrations</h2><p>Integrations are loading…</p></section>',collaboration:()=>window.OneCollab?.page()||'<section class="card">Shared workspace is loading…</section>',profile:()=>window.OneProfile?.page()||'<section class="card">Profile is loading…</section>',memory:personalMemory,analytics:()=>window.OneAnalytics?.dashboardHTML()||'<section class="card">Analytics is loading…</section>'};c.innerHTML=(pages[page]||overview)();const upgradeContext={root:c,page,data,getData:()=>data,persist,render,toast,openForm,workspaceKey:workspaceStorageKey(),navigate:(p,tab)=>{page=p;if(tab)window.moneyTab=tab;render();},money,dateFmt,today,uid,esc};oneUpgradesContext=upgradeContext;if(window.OneUpgrades)window.OneUpgrades.enhance?.(upgradeContext);else if(page==='overview'){if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(()=>ensureOneUpgrades(),{timeout:1500});else setTimeout(()=>ensureOneUpgrades(),250)}else ensureOneUpgrades(upgradeContext);if(['overview','projects','expenses'].includes(upgradeContext.page))ensureOneLifeTools(upgradeContext);if(page==='ask')ensureAskCommandUi();updateNotificationBell();if(window.OneAnalytics)window.OneAnalytics.trackPage(page);if(page!=='overview'&&page!=='ask')c.insertAdjacentHTML('afterbegin',backHomeButton());if(page==='ask'){const currentChat=document.querySelector('#chat-messages');if(currentChat){currentChat.dataset.followBottom=chatWasAtBottom?'true':'false';currentChat.addEventListener('scroll',()=>{currentChat.dataset.followBottom=String(currentChat.scrollHeight-currentChat.clientHeight-currentChat.scrollTop<48)},{passive:true});if(chatWasAtBottom)scrollChatToBottom();else currentChat.scrollTop=previousChatTop;}}document.querySelector('.floating-create-button')?.remove();/* Home stays focused: create actions live inside their relevant sections/pages. */}catch(err){console.warn("Operation failed; diagnostic details redacted.");const c=document.querySelector('#page-content');if(c)c.innerHTML='<section class="card"><h2>Workspace could not load</h2><p>Refresh the page. If this continues, export your backup before clearing browser data, then share the browser console error.</p><small></small></section>';const msg=document.querySelector('#page-content small');if(msg)msg.textContent=String(err?.message||err)}}
+function render(){try{const previousChat=page==='ask'?document.querySelector('#chat-messages'):null;const previousChatTop=previousChat?previousChat.scrollTop:0;const chatWasAtBottom=!previousChat||(previousChat.scrollHeight-previousChat.clientHeight-previousChat.scrollTop<48);document.body.classList.toggle('home-page',page==='overview');document.body.classList.toggle('ask-page',page==='ask');document.body.classList.toggle('has-page-back',page!=='overview'&&page!=='ask');const activeDockPage=page==='planner'?'tasks':page==='overview'||page==='tasks'||page==='ask'||page==='expenses'?page:'';document.querySelectorAll('.today-bottom-dock [data-page]').forEach(button=>{if(button.dataset.page===activeDockPage)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});let c=document.querySelector('#page-content');if(!c)throw Error('Main page container is missing');const pages={overview,ask,search:universalSearchPage,weekly:weeklyReviewPage,habits:habitPage,knowledge,vault:documentVault,uploads:uploadedItems,notes:notesOnly,planner,tasks,study:studyPlanner,backup:backupRestore,projects,expenses,loans:()=>{window.moneyTab='udhaar';return expenses()},settings,integrations:()=>window.OneIntegrations?.page()||'<section class="card"><h2>Integrations</h2><p>Integrations are loading…</p></section>',collaboration:()=>window.OneCollab?.page()||'<section class="card">Shared workspace is loading…</section>',profile:()=>window.OneProfile?.page()||'<section class="card">Profile is loading…</section>',memory:personalMemory,analytics:()=>window.OneAnalytics?.dashboardHTML()||'<section class="card">Analytics is loading…</section>'};c.innerHTML=(pages[page]||overview)();const upgradeContext={root:c,page,data,getData:()=>data,persist,render,toast,openForm,workspaceKey:workspaceStorageKey(),processUploadedDocuments,runImageOCR,openForm,sendChat,navigate:(p,tab)=>{page=p;if(tab)window.moneyTab=tab;render();},money,dateFmt,today,uid,esc};oneUpgradesContext=upgradeContext;if(window.OneUpgrades)window.OneUpgrades.enhance?.(upgradeContext);else if(page==='overview'){if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(()=>ensureOneUpgrades(),{timeout:1500});else setTimeout(()=>ensureOneUpgrades(),250)}else ensureOneUpgrades(upgradeContext);if(['overview','projects','expenses'].includes(upgradeContext.page))ensureOneLifeTools(upgradeContext);if(page==='ask')ensureAskCommandUi();updateNotificationBell();if(window.OneAnalytics)window.OneAnalytics.trackPage(page);if(page!=='overview'&&page!=='ask')c.insertAdjacentHTML('afterbegin',backHomeButton());if(page==='ask'){const currentChat=document.querySelector('#chat-messages');if(currentChat){currentChat.dataset.followBottom=chatWasAtBottom?'true':'false';currentChat.addEventListener('scroll',()=>{currentChat.dataset.followBottom=String(currentChat.scrollHeight-currentChat.clientHeight-currentChat.scrollTop<48)},{passive:true});if(chatWasAtBottom)scrollChatToBottom();else currentChat.scrollTop=previousChatTop;}}document.querySelector('.floating-create-button')?.remove();/* Home stays focused: create actions live inside their relevant sections/pages. */}catch(err){console.warn("Operation failed; diagnostic details redacted.");const c=document.querySelector('#page-content');if(c)c.innerHTML='<section class="card"><h2>Workspace could not load</h2><p>Refresh the page. If this continues, export your backup before clearing browser data, then share the browser console error.</p><small></small></section>';const msg=document.querySelector('#page-content small');if(msg)msg.textContent=String(err?.message||err)}}
 function closeQuickAddMenu(){
  const root=document.querySelector('#modal-root');
  root?.querySelector('.create-radial-backdrop')?.remove();
