@@ -28,6 +28,5 @@ body.kuro #page-content :where(.success-box,.notice-success){background:var(--ui
 body.kuro #page-content :where(.error-box,.notice-error){background:var(--ui-danger-soft)!important;border-color:var(--ui-danger)!important;color:var(--ui-danger)!important}
 body.kuro #page-content :where(.notice,.integration-safety,.collab-notice){background:var(--ui-surface-2)!important;border-color:var(--ui-border)!important;color:var(--ui-text-secondary)!important}
 body.kuro #page-content :where(table,th,td,hr){border-color:var(--ui-border)!important}
-body.kuro #page-content th{background:var(--ui-surface-2)!important;color:var(--ui-text)!important}
 body.kuro #page-content tr:nth-child(even){background:var(--ui-surface-2)!important}
 @media(prefers-reduced-motion:reduce){body.kuro #page-content *,body.kuro #page-content *::before,body.kuro #page-content *::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
