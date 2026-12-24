@@ -14,6 +14,7 @@ const files = {
  documents: fs.readFileSync('features/document-organizer/index.html','utf8'),
  robots: fs.readFileSync('robots.txt','utf8'),
  sitemap: fs.readFileSync('sitemap.xml','utf8'),
+ sitemapHtml: fs.readFileSync('sitemap.html','utf8'),
  llms: fs.readFileSync('llms.txt','utf8'),
  ga4: fs.readFileSync('ga4.js','utf8'),
  guides: fs.readFileSync('guides/index.html','utf8'),
