@@ -1,0 +1,34 @@
+/* Final accessibility layer for both appearance modes. Loaded after feature styles. */
+body.kuro{--ui-on-accent:#ffffff}
+html[data-kuro="dark"] body.kuro{--ui-on-accent:#101722}
+body.kuro #page-content,
+body.kuro .topbar,
+body.kuro .one-account-pop,
+body.kuro .one-more-nav{color:var(--ui-text)!important}
+body.kuro #page-content :where(*){text-shadow:none!important}
+body.kuro #page-content :where(h1,h2,h3,h4,h5,h6,b,strong,th,legend,summary){color:var(--ui-text)!important;opacity:1!important}
+body.kuro #page-content :where(p,li,dd,dt,td,label,small,.muted,.subtitle,.stat-note,.field-help,.empty-state,.chat-note,.description,.help-text,.meta,.timestamp,.hint){color:var(--ui-text-secondary)!important;opacity:1!important}
+body.kuro #page-content :where(.eyebrow,.stat-label,.section-kicker,.overline){color:var(--ui-muted)!important;opacity:1!important}
+body.kuro #page-content a,body.kuro .topbar a{color:var(--ui-accent)!important;text-decoration-thickness:1px;text-underline-offset:3px}
+body.kuro #page-content a:hover,body.kuro .topbar a:hover{color:var(--ui-accent-hover)!important}
+body.kuro #page-content :where(.card,.panel,.settings-panel,.stat-card,.widget-card,.integration-card,.document-card,.note-card,.project-card,.task-card,.chat-header,.chat-form,.chat-shell,.vault-timeline,.memory-explainer,.one-widget-card,.bank-import-card){background:var(--ui-surface)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}
+body.kuro :where(.modal,.dialog,[role="dialog"],.popover,.dropdown-menu,.one-account-pop,.one-more-nav){background:var(--ui-surface)!important;color:var(--ui-text)!important;border:1px solid var(--ui-border-strong)!important}
+body.kuro #page-content :where(input,textarea,select,option,[contenteditable="true"]),body.kuro :where(.modal,.dialog,[role="dialog"]) :where(input,textarea,select){background:var(--ui-surface)!important;color:var(--ui-text)!important;border:1px solid var(--ui-border-strong)!important;caret-color:var(--ui-accent)!important;opacity:1!important}
+body.kuro #page-content :where(input,textarea)::placeholder,body.kuro :where(.modal,.dialog) :where(input,textarea)::placeholder{color:var(--ui-placeholder)!important;opacity:1!important}
+body.kuro #page-content :where(button,.btn,[role="button"]),body.kuro .topbar button,body.kuro .one-more-nav button{color:var(--ui-text)!important;border-color:var(--ui-border-strong)!important;opacity:1}
+body.kuro #page-content :where(button,.btn):not(:disabled):not(.primary):not(.btn-primary):not(.chat-send):not(.today-ask-submit):hover,body.kuro .topbar button:hover{background:var(--ui-accent-soft)!important;color:var(--ui-text)!important;border-color:var(--ui-accent)!important}
+body.kuro #page-content :where(button.primary,.btn-primary,.chat-send,.today-ask-submit,.daily-floating-add),body.kuro .kuro-nav button.active,body.kuro .mobile-nav button.active{background:var(--ui-accent)!important;color:var(--ui-on-accent)!important;border-color:var(--ui-accent)!important}
+body.kuro #page-content :where(button,input,textarea,select,[role="button"],a):focus-visible,body.kuro .topbar :where(button,a):focus-visible{outline:3px solid var(--ui-accent)!important;outline-offset:3px!important}
+body.kuro #page-content :where(button,input,textarea,select):disabled{color:var(--ui-muted)!important;opacity:.72!important;cursor:not-allowed!important}
+body.kuro #page-content :where(.badge,.tag,.pill,.status,.integration-status,.collab-state){background:var(--ui-surface-2)!important;color:var(--ui-text-secondary)!important;border-color:var(--ui-border)!important;opacity:1!important}
+body.kuro #page-content :where(.success,.status-success,.local-status){color:var(--ui-success)!important}
+body.kuro #page-content :where(.error,.status-error,.integration-error){color:var(--ui-danger)!important}
+body.kuro #page-content :where(.warning,.status-warning){color:var(--ui-warning)!important}
+body.kuro #page-content :where(.success-box,.notice-success){background:var(--ui-success-soft)!important;border-color:var(--ui-success)!important;color:var(--ui-success)!important}
+body.kuro #page-content :where(.error-box,.notice-error){background:var(--ui-danger-soft)!important;border-color:var(--ui-danger)!important;color:var(--ui-danger)!important}
+body.kuro #page-content :where(.notice,.integration-safety,.collab-notice){background:var(--ui-surface-2)!important;border-color:var(--ui-border)!important;color:var(--ui-text-secondary)!important}
+body.kuro #page-content :where(table,th,td,hr){border-color:var(--ui-border)!important}
+body.kuro #page-content th{background:var(--ui-surface-2)!important;color:var(--ui-text)!important}
+body.kuro #page-content tr:nth-child(even){background:var(--ui-surface-2)!important}
+body.kuro #page-content svg{color:currentColor}
+@media(prefers-reduced-motion:reduce){body.kuro #page-content *,body.kuro #page-content *::before,body.kuro #page-content *::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

@@ -48,10 +48,12 @@ assert.ok(qualityCss.includes(':focus-visible'), 'Controls must have visible key
 assert.ok(qualityCss.includes('overflow-wrap:anywhere'), 'Long text must wrap without clipping');
 
 
-// Day/night UI system must be loaded, cached and preserve readable contrast.
-const uiSystemCss = fs.readFileSync('ui-ux-system.css', 'utf8');
+// Day/night UI system and final contrast layer must load and remain cached.
+// Reuse uiSystemCss loaded above; duplicate top-level declaration caused CI syntax failure.
 const serviceWorkerSource = fs.readFileSync('service-worker.js', 'utf8');
 assert.ok(html.includes('ui-ux-system.css'), 'Unified day/night UI system must load in the app shell');
+assert.ok(html.includes('theme-contrast.css'), 'Final accessibility contrast layer must load after feature styles');
+assert.ok(serviceWorkerSource.includes('"./theme-contrast.css"'), 'Final contrast layer must be precached for offline use');
 assert.ok(serviceWorkerSource.includes('"./ui-ux-system.css"'), 'Unified day/night UI system must be available offline');
 assert.match(serviceWorkerSource, /one-shell-v\d+/, 'PWA shell cache must be versioned for the new UI asset');
 assert.match(uiSystemCss, /html\[data-kuro="dark"\] body\.kuro/, 'Dark theme tokens must be explicitly defined');
@@ -59,6 +61,11 @@ assert.match(uiSystemCss, /--ui-text:#f1f4f8/, 'Dark theme must provide high-con
 assert.match(uiSystemCss, /--ui-text-secondary:#c4ceda/, 'Dark theme must provide readable secondary text');
 assert.match(uiSystemCss, /:focus-visible/, 'New UI controls must retain visible keyboard focus');
 assert.match(uiSystemCss, /prefers-reduced-motion:reduce/, 'New UI system must respect reduced-motion preferences');
+const contrastCss = fs.readFileSync('theme-contrast.css', 'utf8');
+assert.match(contrastCss, /--ui-on-accent:#ffffff/, 'Light theme must define readable primary button text');
+assert.match(contrastCss, /html\\[data-kuro=\"dark\"\\] body\\.kuro/, 'Dark theme must define its own readable button contrast');
+assert.match(contrastCss, /::placeholder/, 'Input placeholders must remain readable in both themes');
+assert.match(contrastCss, /:focus-visible/, 'Contrast layer must preserve visible keyboard focus');
 
 assert.ok(/topbar-right[\s\S]*overflow-x:auto/.test(uiSystemCss), 'Mobile toolbar must remain horizontally reachable without widening the page');
 assert.ok(/today-ask-chips[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(uiSystemCss), 'Today suggestions must fit a two-column mobile grid');
