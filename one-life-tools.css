@@ -63,3 +63,8 @@ body.kuro .life-home-tools button:focus-visible,body.kuro .life-home-tools texta
 }
 html[data-kuro="dark"] body.kuro .life-card{box-shadow:none}
 
+
+/* Keep all preserved Life tools visible directly on Today. */
+.life-student-career{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
+.life-student-career>.life-card{height:100%;align-content:start}
+@media(max-width:700px){.life-student-career{grid-template-columns:minmax(0,1fr);gap:12px}}
