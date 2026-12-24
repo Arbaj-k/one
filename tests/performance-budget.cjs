@@ -53,9 +53,10 @@ assert.equal(new Set(precacheEntries).size, precacheEntries.length, 'PWA precach
 for (const asset of [...js, ...css]) {
   assert.ok(precached.has(asset), 'Homepage entry asset must be available in the PWA asset cache: ' + asset);
 }
-for (const asset of ['workspace-upgrades.js', 'workspace-upgrades-core.js', 'ask-one-command-ui.js', 'ask-one-reply-actions.js', 'one-life-tools.js']) {
+for (const asset of ['workspace-upgrades.js', 'workspace-upgrades-core.js', 'ask-one-command-ui.js', 'ask-one-reply-actions.js', 'one-life-tools.js', 'one-life-tools.css']) {
   assert.ok(precached.has(asset), 'Lazy-loaded feature asset must be available in the PWA asset cache: ' + asset);
 }
+assert.ok(!assets.has('one-life-tools.css'), 'One Life Tools CSS should load with its feature instead of on the initial page');
 
 console.log('Phase 7 performance guardrails passed.');
 console.log('HTML: ' + kib(bytes(htmlPath)) + '; referenced JS: ' + kib(total(js)) + '; referenced CSS: ' + kib(total(css)));
