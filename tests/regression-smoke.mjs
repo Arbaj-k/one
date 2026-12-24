@@ -479,12 +479,11 @@ const lifeTools = readFileSync(new URL('../one-life-tools.js', import.meta.url),
 const lifeToolsSource = lifeTools;
 const lifeToolsCss = readFileSync(new URL('../one-life-tools.css', import.meta.url), 'utf8');
 assert.ok(app.includes('getData:()=>data'), 'Life tools must receive the latest workspace data accessor.');
-assert.ok(app.includes('function saveQuickCapture(capture'), 'Quick Capture must save directly to its own IndexedDB record.');
-assert.ok(app.includes('function loadQuickCaptures('), 'Quick Capture must reload its independent IndexedDB records.');
-assert.ok(app.includes('function deleteQuickCapture('), 'Quick Capture must delete its independent IndexedDB record.');
-assert.ok(app.includes('function markQuickCapturesMigrated('), 'Legacy captures must be marked migrated once.');
-assert.ok(app.includes('saveCapture:saveQuickCapture,loadCaptures:loadQuickCaptures,markCapturesMigrated:markQuickCapturesMigrated,deleteCapture:deleteQuickCapture'), 'Life Tools must receive the dedicated capture storage adapter.');
-assert.ok(lifeToolsSource.includes('C.saveCapture(capture)'), 'Scratchpad submit must call the dedicated capture save.');
+assert.ok(lifeToolsSource.includes('async function saveCaptureRecord('), 'Quick Capture must save directly to its own IndexedDB record.');
+assert.ok(lifeToolsSource.includes('async function loadCaptureRecords('), 'Quick Capture must reload its independent IndexedDB records.');
+assert.ok(lifeToolsSource.includes('async function deleteCaptureRecord('), 'Quick Capture must delete its independent IndexedDB record.');
+assert.ok(lifeToolsSource.includes('async function markCaptureMigrationComplete('), 'Legacy captures must be marked migrated once.');
+assert.ok(lifeToolsSource.includes('saveCaptureRecord(capture)'), 'Scratchpad submit must call the dedicated capture save.');
 assert.ok(!lifeToolsSource.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence.');
 assert.ok(lifeToolsSource.includes('saved.migrationComplete'), 'Deleted captures must not be restored from stale legacy workspace data.');
 assert.ok(lifeToolsSource.includes('Saved captures could not be loaded'), 'Capture loading errors must be shown without clearing the draft.');
