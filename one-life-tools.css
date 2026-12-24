@@ -63,17 +63,5 @@ html[data-kuro="dark"] body.kuro .life-card{box-shadow:none}
 .life-career{display:grid;gap:14px;min-width:0}
 
 
-/* Floto: make scratchpad save a quiet secondary action like neighboring dashboard controls. */
-body.kuro #page-content .life-scratch .life-form-foot > button.btn.primary,
-body:not(.kuro) #page-content .life-scratch .life-form-foot > button.btn.primary {
-  background: transparent !important;
-  color: var(--ui-text, var(--ink, #17243a)) !important;
-  border: 1px solid var(--ui-border, var(--line, #e7ebf1)) !important;
-  border-radius: 999px !important;
-  box-shadow: none !important;
-  font-weight: 650;
-}
-body.kuro #page-content .life-scratch .life-form-foot > button.btn.primary:hover,
-body:not(.kuro) #page-content .life-scratch .life-form-foot > button.btn.primary:hover {
-  background: var(--ui-surface-2, #f7f9fc) !important;
-}
+body.kuro #page-content .life-scratch .life-form-foot>button.btn.primary,body:not(.kuro) #page-content .life-scratch .life-form-foot>button.btn.primary{background:transparent!important;color:var(--ui-text,var(--ink,#17243a))!important;border:1px solid var(--ui-border,var(--line,#e7ebf1))!important;border-radius:999px!important;box-shadow:none!important;font-weight:650}
+body.kuro #page-content .life-scratch .life-form-foot>button.btn.primary:hover,body:not(.kuro) #page-content .life-scratch .life-form-foot>button.btn.primary:hover{background:var(--ui-surface-2,#f7f9fc)!important}
