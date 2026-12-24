@@ -98,16 +98,6 @@ async function handleSharedCapture(capture){
   await C.persist();C.data=getWorkspaceData();C.toast('Shared text saved as a note');
  }
 }
-async function consumeOneShareInbox(){
- const params=new URLSearchParams(location.search);if(params.get('shared')!=='1')return;
- history.replaceState(history.state||{sbPage:page},'',location.pathname);
- try{
-  const captures=await readOneShareInbox();
-  for(const capture of captures){await handleOneSharedCapture(capture);await removeOneSharedCapture(capture.id)}
-  if(!captures.length)toast('No shared item was found. Please share it again.');
- }catch(error){console.warn("Operation failed; diagnostic details redacted.");toast('Could not open the shared item. Try sharing again.')}
-}
-
 async function consumeShareInbox(){try{var captures=await readOneShareInbox();for(var capture of captures){await handleSharedCapture(capture);await removeOneSharedCapture(capture.id)}if(!captures.length&&C)C.toast('No shared item was found. Please share it again.')}catch(error){console.warn("Operation failed; diagnostic details redacted.");if(C)C.toast('Could not open the shared item. Try sharing again.')}}
 var captureLoadPromise=null,captureLoadWorkspace='';
 function loadCaptures(){
