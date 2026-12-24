@@ -13,14 +13,17 @@ function loadCaptures(){
  if(captureLoadPromise&&captureLoadWorkspace===workspace)return captureLoadPromise;
  captureLoadWorkspace=workspace;
  captureLoadPromise=Promise.resolve(C.loadCaptures()).then(function(saved){
-  var current=db().scratchpad,byId=new Map();
-  (Array.isArray(saved)?saved:[]).forEach(function(item){if(item&&item.id)byId.set(item.id,item)});
-  current.forEach(function(item){if(item&&item.id&&!byId.has(item.id))byId.set(item.id,item)});
+  var current=db().scratchpad,stored=Array.isArray(saved)?saved:[],byId=new Map();
+  stored.forEach(function(item){if(item&&item.id)byId.set(item.id,item)});
+  if(!saved.migrationComplete)current.forEach(function(item){if(item&&item.id&&!byId.has(item.id))byId.set(item.id,item)});
   var merged=Array.from(byId.values()).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)});
-  var oldIds=new Set((Array.isArray(saved)?saved:[]).map(function(item){return item&&item.id}));
-  var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)});
+  var oldIds=new Set(stored.map(function(item){return item&&item.id}));
+  var migrations=!saved.migrationComplete?merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)}):[];
   db().scratchpad=merged;
-  return Promise.all(migrations.map(function(item){return typeof C.saveCapture==='function'?C.saveCapture(item).catch(function(){return false}):false})).then(function(){return merged});
+  return Promise.all(migrations.map(function(item){return typeof C.saveCapture==='function'?C.saveCapture(item).then(function(){return true}).catch(function(){return false}):false})).then(function(results){
+   if(saved.migrationComplete||typeof C.markCapturesMigrated!=='function'||results.some(function(ok){return !ok}))return merged;
+   return C.markCapturesMigrated().then(function(){return merged});
+  });
  }).catch(function(error){captureLoadPromise=null;throw error});
  return captureLoadPromise;
 }
