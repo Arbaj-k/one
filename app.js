@@ -2581,7 +2581,7 @@ async function requestAskOneActionPlan(question){
  if(action==='add_udhaar'){
   const amount=Number(plan.amount),person=clean(plan.person||plan.target,100);
   const kind=['lent','borrowed','lent_repayment','borrowed_repayment'].includes(plan.udhaar_type)?plan.udhaar_type:'lent';
-  if(!Number.isFinite(amount)||amount<=0||!person)return {answer:'Please provide the loan amount and person's name. Example: Lent ₹500 to Raj.',sources:['Money & Udhaar']};
+  if(!Number.isFinite(amount)||amount<=0||!person)return {answer:"Please provide the loan amount and person's name. Example: Lent ₹500 to Raj.",sources:['Money & Udhaar']};
   const date=validDate(plan.date)?plan.date:today();
   const record={id:uid(),amount:String(amount),person,kind,description:'Udhaar · '+person,date,created:now,updated:now};
   return makeConfirm('expenses',record,'expenses','Udhaar saved: '+fmtMoney(amount)+' · '+person+'.',{moneyTab:udhaarCommand?'udhaar':kind==='income'?'income':'spending',expenseMonth:date.slice(0,7)});
