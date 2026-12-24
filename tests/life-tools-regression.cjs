@@ -15,5 +15,7 @@ const summary=window.OneLifeTools.budgetSummary({id:'p1',budgetAmount:1000},[{pr
 assert.deepEqual(JSON.parse(JSON.stringify(summary)),{budget:1000,spent:250,remaining:750,over:0,percent:25});
 const over=window.OneLifeTools.budgetSummary({id:'p1',budgetAmount:100},[{projectId:'p1',amount:140}]);
 assert.equal(over.over,40);assert.equal(over.percent,100);
+const portfolio=window.OneLifeTools.budgetPortfolio([{id:'p1',name:'Project A',budgetAmount:1000},{id:'p2',name:'Project B',budgetAmount:500},{id:'p3',name:'No budget'}],[{projectId:'p1',amount:850},{projectId:'p2',amount:600}]);
+assert.deepEqual(JSON.parse(JSON.stringify(portfolio)),{projects:2,budget:1500,spent:1450,remaining:50,over:100,overCount:1,watchCount:1,percent:97});
 for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','No-junk-food check-in','Open Split bills','Focused work (minutes)','Reading (minutes)','Sleep (hours)','Movement / exercise today','data-life-form="trackers"'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
 console.log('One Life Tools regression checks passed.');
