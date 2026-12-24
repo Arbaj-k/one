@@ -15,7 +15,7 @@ const checks=[
  ['safe-to-spend subtracts unpaid bills',/const bills=data\.upcomingBills\.filter\(b=>!b\.paid\)/],
  ['balance save action validates and persists',/save-money-balance':\(\)=>\{[\s\S]*data\.moneySettings\.currentBalance=Number\(raw\)/],
  ['upcoming bill add action validates and persists',/add-upcoming-bill':\(\)=>\{[\s\S]*data\.upcomingBills\.push/],
- ['existing debt dashboard remains available',/function loanTracker\(\)/],
+ ['existing debt dashboard remains available',/function loanTracker\(\)/,loanSharing],
  ['existing split-bill page remains available',/function splitBillsPage\(\)/],
  ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/,combined],
  ['loan history groups repeat entries by normalized friend name',/normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/,app],
