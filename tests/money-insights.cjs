@@ -18,7 +18,7 @@ const checks=[
  ['existing debt dashboard remains available',/function loanTracker\(\)/,loanSharing],
  ['existing split-bill page remains available',/function splitBillsPage\(\)/],
  ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/,combined],
- ['loan history groups repeat entries by normalized friend name',/normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/,app],
+ ['loan history groups repeat entries by normalized friend name',/normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/,loanSharing],
  ['friend-name normalization helper is available',/function normalizeLoanPerson\(value\)/,loanSharing],
  ['loan records can be shared with a friend over WhatsApp',/function shareLoanPersonWhatsApp\([\s\S]*wa\.me\/\?text=/,combined],
  ['loan form suggests saved friend names',/loan-person-suggestions/,app],
