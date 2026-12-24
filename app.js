@@ -1697,7 +1697,7 @@ if(type==='project')body=field('Project name','name',obj.name,'text',{required:t
 if(type==='expense')body=field('Transaction type','kind',obj.kind||'expense','select',{options:['expense|Expense / spending','income|Income received','lent|I lent money','borrowed|I borrowed money','lent_repayment|Money returned to me','borrowed_repayment|I repaid money']})+field('Description','description',obj.description,'text',{required:true,full:true,placeholder:'e.g. Lunch / Loan to Rahul'})+field('Person','person',obj.person||'','text',{full:true,placeholder:'Name of person (required for udhaar)'}).replace('name="person"','name="person" list="loan-person-suggestions"')+'<datalist id="loan-person-suggestions">'+[...new Set((data.expenses||[]).filter(e=>['lent','borrowed','lent_repayment','borrowed_repayment'].includes(e.kind)).map(e=>String(e.person||'').trim()).filter(Boolean))].map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist>'+field('Amount (₹)','amount',obj.amount,'number',{required:true,min:0})+field('Category','category',obj.category||'Food','select',{options:['Food','Travel','Books & supplies','College fees','Entertainment','Shopping','Other','Udhaar','Repayment']})+field('Date','date',obj.date||today(),'date',{required:true})+field('Due date (udhaar)','dueDate',obj.dueDate||'','date')+field('Related project (optional)','projectId',obj.projectId||'','select',{options:['',...data.projects.map(p=>p.id+'|'+p.name)] .map(x=>x.includes('|')?x:x),full:true});
 const arr=data[type==='note'?'notes':type==='task'?'tasks':type==='project'?'projects':'expenses'];const old=obj.projectId||'';body=body.replaceAll('value="'+esc(old)+'"','value="'+esc(old)+'"');
 modal((id?'Edit ':'')+({note:'Note',task:'task',study:'study session',project:'project',expense:'expense'}[type]),body,id?'Save changes':'Create');if(type==='task')window.OneUpgrades?.bindSubtaskForm?.();const firstField=document.querySelector('#edit-form input:not([type=file]),#edit-form textarea,#edit-form select');if(firstField){firstField.removeAttribute('readonly');firstField.removeAttribute('disabled');firstField.focus();}}
-async function saveForm(e){e.preventDefault();if(formType==='fileMeta'){const fd=new FormData(e.target),metadata=Object.fromEntries(fd.entries()),file=window.pendingOneFile;if(!String(metadata.name||'').trim()){toast('Naam is required');return}if(!file){toast('Choose a file again');return}const button=e.target.querySelector('.modal-save-button');if(button){button.disabled=true;button.textContent='Saving…'}saveFile(file,metadata).then(record=>{window.pendingOneFile=null;document.querySelector('#modal-root').innerHTML='';page='vault';window.vaultDocumentQuery='';render();toast('File saved to Uploaded Items');if(record.detectedActionItems?.length)reviewOneExtractedActions('document',record.id)}).catch(error=>{if(button){button.disabled=false;button.textContent='Save file'}if(e.target?.dataset)e.target.dataset.oneSubmitting='false';toast(error.message||'Could not save file')});return}if(formType==='fileRename'){const fd=new FormData(e.target),metadata=Object.fromEntries(fd.entries());if(!String(metadata.name||'').trim()){toast('Naam is required');return}if(renameFile(editing,metadata)){document.querySelector('#modal-root').innerHTML='';render();toast('File details updated')}return}if(formType==='quickUpload'){const files=Array.from(e.target.querySelector('[name=uploads]')?.files||[]);if(!files.length){toast('Choose at least one PDF or image');return}const invalid=files.find(f=>f.size>12*1024*1024||!(f.type==='application/pdf'||f.type.startsWith('image/')));if(invalid){toast(invalid.size>12*1024*1024?'Each file must be 12 MB or smaller':'Choose only PDF or image files');return}document.querySelector('#modal-root').innerHTML='';processUploadedDocuments(files);return}const fd=new FormData(e.target),v=Object.fromEntries(fd.entries()),key=(formType==='note'||formType==='quickKnowledge')?'notes':formType==='task'?'tasks':formType==='project'?'projects':'expenses';if(formType==='memory'){data.memories=data.memories||[];const record=editing?data.memories.find(x=>x.id===editing):null;if(record)Object.assign(record,v,{date:today(),updated:Date.now()});else data.memories.push({id:uid(),...v,date:today(),created:Date.now()});persist();if(window.OneAnalytics&&!editing)window.OneAnalytics.trackEvent('memory_created');document.querySelector('#modal-root').innerHTML='';page='memory';render();toast(editing?'Memory updated':'Memory saved');return}if(formType==='quickKnowledge'){v.subject='Knowledge';v.tags='knowledge';if(!String(v.content||'').trim()){toast('Enter content');return}if(!String(v.title||'').trim())v.title='Knowledge Entry';}let noteFiles=[];if(formType==='note'){v.title=String(v.title||'').trim();v.content=String(v.content||'').trim();if(!v.content){toast('Enter note content');return}delete v.links;delete v.noteLinks;delete v.noteFiles;delete v.attachment;delete v.attachmentName;delete v.attachmentType;delete v.attachmentData;delete v.subject;delete v.tags;}if(['task','expense'].includes(formType)&&v.projectId?.includes('|'))v.projectId=v.projectId.split('|')[0];if(!v.projectId)delete v.projectId;if(formType==='study'){data.studySessions=data.studySessions||[];data.studySessions.push({id:uid(),...v,created:Date.now()});persist();document.querySelector('#modal-root').innerHTML='';render();toast('Study session planned');return}if(formType==='expense'&&(!Number.isFinite(Number(v.amount))||Number(v.amount)<=0)){toast('Enter a valid amount');return}if(formType==='expense'){v.kind=v.kind||'expense';if(v.kind!=='expense'&&!String(v.person||'').trim()){toast('Enter the person name for lending or repayment');return}if(['lent','borrowed','lent_repayment','borrowed_repayment'].includes(v.kind)){const enteredPerson=String(v.person).trim().replace(/\s+/g,' '),existingPerson=(data.expenses||[]).find(e=>normalizeLoanPerson(e.person)===normalizeLoanPerson(enteredPerson))?.person;v.person=existingPerson||enteredPerson;v.description=String(v.description||'').trim()||(({lent:'Lent to ',borrowed:'Borrowed from ',lent_repayment:'Received from ',borrowed_repayment:'Repaid to '}[v.kind]||'Udhaar with ')+v.person);v.category=v.kind.includes('repayment')?'Repayment':'Udhaar'}else delete v.dueDate}if(formType==='task'){v.paused=v.reminderStatus==='paused';delete v.reminderStatus;if(v.subtasksJson){try{const parsed=JSON.parse(v.subtasksJson);if(Array.isArray(parsed))v.subtasks=parsed.filter(s=>s&&String(s.text||'').trim()).slice(0,30).map(s=>({id:String(s.id||uid()),text:String(s.text).trim().slice(0,180),done:!!s.done}));}catch(_){toast('Subtask list was invalid; please review it.');return}delete v.subtasksJson;}else v.subtasks=[];const candidate={...v,title:String(v.title||'').trim(),repeatRule:v.repeatRule||'none'};const duplicate=reminderDuplicate(candidate,editing);if(duplicate){toast('Same reminder already exists. Duplicate save nahi hua.');return}}let obj=editing?data[key].find(x=>x.id===editing):null;if(obj)Object.assign(obj,v,{updated:Date.now()});else data[key].push({id:uid(),...v,done:false,updated:Date.now(),created:Date.now()});persist();if(formType==='task'){try{const shown=JSON.parse(localStorage.getItem(taskReminderStorageKey())||'{}');const savedTask=editing?data.tasks.find(t=>t.id===editing):data.tasks[data.tasks.length-1];if(savedTask){delete savedTask.snoozedUntil;Object.keys(shown).filter(key=>key.startsWith('task-'+savedTask.id+'-')).forEach(key=>delete shown[key]);persist();}localStorage.setItem(taskReminderStorageKey(),JSON.stringify(shown));}catch{}setTimeout(checkTaskReminders,0)}if(window.OneAnalytics&&!editing){const eventName={note:'note_created',task:'task_created',project:'project_created',expense:'expense_created'}[formType];if(eventName)window.OneAnalytics.trackEvent(eventName)}document.querySelector('#modal-root').innerHTML='';render();toast(editing?'Changes saved':'Created successfully');}
+async function saveForm(e){e.preventDefault();if(formType==='fileMeta'){const fd=new FormData(e.target),metadata=Object.fromEntries(fd.entries()),file=window.pendingOneFile;if(!String(metadata.name||'').trim()){toast('Name is required');return}if(!file){toast('Choose a file again');return}const button=e.target.querySelector('.modal-save-button');if(button){button.disabled=true;button.textContent='Saving…'}saveFile(file,metadata).then(record=>{window.pendingOneFile=null;document.querySelector('#modal-root').innerHTML='';page='vault';window.vaultDocumentQuery='';render();toast('File saved to Uploaded Items');if(record.detectedActionItems?.length)reviewOneExtractedActions('document',record.id)}).catch(error=>{if(button){button.disabled=false;button.textContent='Save file'}if(e.target?.dataset)e.target.dataset.oneSubmitting='false';toast(error.message||'Could not save file')});return}if(formType==='fileRename'){const fd=new FormData(e.target),metadata=Object.fromEntries(fd.entries());if(!String(metadata.name||'').trim()){toast('Name is required');return}if(renameFile(editing,metadata)){document.querySelector('#modal-root').innerHTML='';render();toast('File details updated')}return}if(formType==='quickUpload'){const files=Array.from(e.target.querySelector('[name=uploads]')?.files||[]);if(!files.length){toast('Choose at least one PDF or image');return}const invalid=files.find(f=>f.size>12*1024*1024||!(f.type==='application/pdf'||f.type.startsWith('image/')));if(invalid){toast(invalid.size>12*1024*1024?'Each file must be 12 MB or smaller':'Choose only PDF or image files');return}document.querySelector('#modal-root').innerHTML='';processUploadedDocuments(files);return}const fd=new FormData(e.target),v=Object.fromEntries(fd.entries()),key=(formType==='note'||formType==='quickKnowledge')?'notes':formType==='task'?'tasks':formType==='project'?'projects':'expenses';if(formType==='memory'){data.memories=data.memories||[];const record=editing?data.memories.find(x=>x.id===editing):null;if(record)Object.assign(record,v,{date:today(),updated:Date.now()});else data.memories.push({id:uid(),...v,date:today(),created:Date.now()});persist();if(window.OneAnalytics&&!editing)window.OneAnalytics.trackEvent('memory_created');document.querySelector('#modal-root').innerHTML='';page='memory';render();toast(editing?'Memory updated':'Memory saved');return}if(formType==='quickKnowledge'){v.subject='Knowledge';v.tags='knowledge';if(!String(v.content||'').trim()){toast('Enter content');return}if(!String(v.title||'').trim())v.title='Knowledge Entry';}let noteFiles=[];if(formType==='note'){v.title=String(v.title||'').trim();v.content=String(v.content||'').trim();if(!v.content){toast('Enter note content');return}delete v.links;delete v.noteLinks;delete v.noteFiles;delete v.attachment;delete v.attachmentName;delete v.attachmentType;delete v.attachmentData;delete v.subject;delete v.tags;}if(['task','expense'].includes(formType)&&v.projectId?.includes('|'))v.projectId=v.projectId.split('|')[0];if(!v.projectId)delete v.projectId;if(formType==='study'){data.studySessions=data.studySessions||[];data.studySessions.push({id:uid(),...v,created:Date.now()});persist();document.querySelector('#modal-root').innerHTML='';render();toast('Study session planned');return}if(formType==='expense'&&(!Number.isFinite(Number(v.amount))||Number(v.amount)<=0)){toast('Enter a valid amount');return}if(formType==='expense'){v.kind=v.kind||'expense';if(v.kind!=='expense'&&!String(v.person||'').trim()){toast('Enter the person name for lending or repayment');return}if(['lent','borrowed','lent_repayment','borrowed_repayment'].includes(v.kind)){const enteredPerson=String(v.person).trim().replace(/\s+/g,' '),existingPerson=(data.expenses||[]).find(e=>normalizeLoanPerson(e.person)===normalizeLoanPerson(enteredPerson))?.person;v.person=existingPerson||enteredPerson;v.description=String(v.description||'').trim()||(({lent:'Lent to ',borrowed:'Borrowed from ',lent_repayment:'Received from ',borrowed_repayment:'Repaid to '}[v.kind]||'Udhaar with ')+v.person);v.category=v.kind.includes('repayment')?'Repayment':'Udhaar'}else delete v.dueDate}if(formType==='task'){v.paused=v.reminderStatus==='paused';delete v.reminderStatus;if(v.subtasksJson){try{const parsed=JSON.parse(v.subtasksJson);if(Array.isArray(parsed))v.subtasks=parsed.filter(s=>s&&String(s.text||'').trim()).slice(0,30).map(s=>({id:String(s.id||uid()),text:String(s.text).trim().slice(0,180),done:!!s.done}));}catch(_){toast('Subtask list was invalid; please review it.');return}delete v.subtasksJson;}else v.subtasks=[];const candidate={...v,title:String(v.title||'').trim(),repeatRule:v.repeatRule||'none'};const duplicate=reminderDuplicate(candidate,editing);if(duplicate){toast('Same reminder already exists. Duplicate save nahi hua.');return}}let obj=editing?data[key].find(x=>x.id===editing):null;if(obj)Object.assign(obj,v,{updated:Date.now()});else data[key].push({id:uid(),...v,done:false,updated:Date.now(),created:Date.now()});persist();if(formType==='task'){try{const shown=JSON.parse(localStorage.getItem(taskReminderStorageKey())||'{}');const savedTask=editing?data.tasks.find(t=>t.id===editing):data.tasks[data.tasks.length-1];if(savedTask){delete savedTask.snoozedUntil;Object.keys(shown).filter(key=>key.startsWith('task-'+savedTask.id+'-')).forEach(key=>delete shown[key]);persist();}localStorage.setItem(taskReminderStorageKey(),JSON.stringify(shown));}catch{}setTimeout(checkTaskReminders,0)}if(window.OneAnalytics&&!editing){const eventName={note:'note_created',task:'task_created',project:'project_created',expense:'expense_created'}[formType];if(eventName)window.OneAnalytics.trackEvent(eventName)}document.querySelector('#modal-root').innerHTML='';render();toast(editing?'Changes saved':'Created successfully');}
 const oneLegacyRecoveryInFlight=new Set();
 async function recoverLegacyDocumentText(){
  if(!navigator.onLine)return;
@@ -2488,7 +2488,7 @@ async function requestAskOneActionPlan(question){
  if(isAskOneReadOnlyQuestion(q)||asksAboutAttachedContent)return {kind:'none',sources:[]};
  const result=await requestStudentBrainAI(question,null,'action_plan');
  const writeLike=/^\s*(?:(?:please|kindly)\s+)?(?:add|create|make|save|record|log|schedule|set|remind|delete|remove|complete|finish|mark|update|change|pause|resume|spent|earned|received|lent|borrowed|repaid|remember|yaad)\b/i.test(q);
- const clarifyUnsafeWrite=()=>({answer:'Main is command ka action safely identify nahi kar paaya. Kya create, update ya delete karna hai aur kis detail ke saath? Abhi koi data change nahi kiya.',sources:['Ask One']});
+ const clarifyUnsafeWrite=()=>({answer:'I couldn't safely identify the action. Please specify what to create, update, or delete and include the required details. No data was changed.',sources:['Ask One']});
  let plan;
  try{plan=JSON.parse(String(result.answer||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,''))}
  catch{return writeLike?clarifyUnsafeWrite():null}
@@ -2496,42 +2496,42 @@ async function requestAskOneActionPlan(question){
  // A question is read-only unless the user clearly issues an imperative task command.
  if(isAskOneReadOnlyQuestion(question)&&plan.kind==='action'&&/^create_|^update_|^delete_/.test(String(plan.action||'')))return {kind:'none',sources:[]};
  if(plan.kind==='none')return {kind:'none',sources:[]};
- if(plan.kind==='clarify')return {answer:String(plan.clarifying_question||'Is command ke liye ek detail clear kar do.').slice(0,300),sources:['Ask One']};
- if(Number(plan.confidence)<0.75)return {answer:String(plan.clarifying_question||'Is action ko sahi samajhne ke liye thoda aur detail batao.'),sources:['Ask One']};
+ if(plan.kind==='clarify')return {answer:String(plan.clarifying_question||'Please clarify one detail so I can process this command.').slice(0,300),sources:['Ask One']};
+ if(Number(plan.confidence)<0.75)return {answer:String(plan.clarifying_question||'Please provide a little more detail so I can understand this action.'),sources:['Ask One']};
  const clean=(v,max=180)=>typeof v==='string'?v.trim().slice(0,max):'';
  const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(clean(v,10))&&(()=>{const d=new Date(v+'T12:00:00');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v})();
  const now=Date.now(),source='Ask One';
  const makeConfirm=(collection,record,page,success,extra={})=>{
   pendingAction={type:'create-record',collection,record,source,page,successMessage:success,requestedAt:now,...extra};
   const label=record.isReminder===true||record.taskType==='reminder'||record.category==='Briefing'?'reminder':collection==='tasks'?'task':collection.slice(0,-1);
-  return {answer:'Confirm '+label+': '+(record.title||record.name||record.description||record.content||'new record')+'. Reply YES to save or NO to cancel. Abhi save nahi hua.',sources:[source]};
+  return {answer:'Confirm '+label+': '+(record.title||record.name||record.description||record.content||'new record')+'. Reply YES to save or NO to cancel. Nothing has been saved yet.',sources:[source]};
  };
  if(Array.isArray(plan.actions)&&plan.actions.length>1){
-  if(plan.actions.length>6)return {answer:'Ek request mein maximum 6 actions process kar sakta hoon. Isko chhote parts mein bhejo.',sources:[source]};
+  if(plan.actions.length>6)return {answer:'I can process up to 6 actions per request. Please split this into smaller requests.',sources:[source]};
   const records=[];
   for(const item of plan.actions){
    const type=clean(item?.action,40);
    if(type==='create_reminder'){
     const title=clean(item.title,180),due=validDate(item.due_date)?item.due_date:'',clock=clean(item.reminder_time,5),repeat=['daily','weekly','monthly','none'].includes(item.repeat_rule)?item.repeat_rule:'none';
-    if(!title||!due||!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))return {answer:'Reminder ke liye title, valid date aur time chahiye. Koi change nahi kiya.',sources:[source]};
-    if((data.tasks||[]).some(t=>!t.done&&t.category==='Briefing'&&String(t.title||'').toLowerCase()===title.toLowerCase()&&String(t.due||'')===due&&String(t.reminderTime||'09:00')===clock))return {answer:'Same reminder pehle se saved hai. Koi change nahi kiya.',sources:[source]};
+    if(!title||!due||!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))return {answer:'A reminder needs a title, a valid date, and a time. No changes were made.',sources:[source]};
+    if((data.tasks||[]).some(t=>!t.done&&t.category==='Briefing'&&String(t.title||'').toLowerCase()===title.toLowerCase()&&String(t.due||'')===due&&String(t.reminderTime||'09:00')===clock))return {answer:'This reminder is already saved. No changes were made.',sources:[source]};
     records.push({collection:'tasks',page:'planner',record:{id:uid(),title,category:'Briefing',taskType:'reminder',isReminder:true,due,reminderTime:clock,repeatRule:repeat,priority:'Medium',done:false,created:now,updated:now,notes:'Reminder created through Ask One.'},success:'Reminder: '+title+' · '+due+' at '+clock});
    }else if(type==='create_project'){
-    const name=clean(item.name||item.title,180);if(!name)return {answer:'Project name missing hai. Koi change nahi kiya.',sources:[source]};
+    const name=clean(item.name||item.title,180);if(!name)return {answer:'Project name is missing. No changes were made.',sources:[source]};
     records.push({collection:'projects',page:'projects',record:{id:uid(),name,description:clean(item.description,1000),status:'In progress',targetDate:validDate(item.due_date)?item.due_date:'',created:now,updated:now},success:'Project: '+name});
    }else if(type==='create_task'){
-    const title=clean(item.title,180);if(!title)return {answer:'Task ka naam missing hai. Kuch save nahi kiya.',sources:[source]};
+    const title=clean(item.title,180);if(!title)return {answer:'Task title is missing. Nothing was saved.',sources:[source]};
     records.push({collection:'tasks',page:'planner',record:{id:uid(),title,due:validDate(item.due_date)?item.due_date:'',category:'Personal',priority:['Low','Medium','High'].includes(item.priority)?item.priority:'Medium',done:false,created:now,updated:now},success:'Task: '+title});
    }else if(['add_expense','create_expense','add_income','create_income'].includes(type)){
-    const amount=Number(item.amount),description=clean(item.description,180);if(!Number.isFinite(amount)||amount<=0||!description)return {answer:'Transaction amount ya description missing hai. Kuch save nahi kiya.',sources:[source]};
+    const amount=Number(item.amount),description=clean(item.description,180);if(!Number.isFinite(amount)||amount<=0||!description)return {answer:'Transaction amount or description is missing. Nothing was saved.',sources:[source]};
     const kind=/income/.test(type)?'income':'expense',date=validDate(item.date)?item.date:today();
     records.push({collection:'expenses',page:'expenses',record:{id:uid(),amount:String(amount),description,category:clean(item.category,60)||'Other',date,kind,created:now,updated:now},success:(kind==='income'?'Income':'Expense')+' ₹'+amount+' · '+description});
    }else if(type==='add_udhaar'){
     const amount=Number(item.amount),person=clean(item.person||item.target,100),kind=['lent','borrowed','lent_repayment','borrowed_repayment'].includes(item.udhaar_type)?item.udhaar_type:'lent';
-    if(!Number.isFinite(amount)||amount<=0||!person)return {answer:'Udhaar ke liye amount aur person ka naam chahiye. Kuch save nahi kiya.',sources:[source]};
+    if(!Number.isFinite(amount)||amount<=0||!person)return {answer:'A loan record needs an amount and a person's name. Nothing was saved.',sources:[source]};
     records.push({collection:'expenses',page:'expenses',record:{id:uid(),amount:String(amount),person,kind,description:'Udhaar · '+person,date:validDate(item.date)?item.date:today(),created:now,updated:now},success:'Udhaar ₹'+amount+' · '+person});
    }else if(type==='create_note'){
-    const content=clean(item.content,4000);if(!content)return {answer:'Note content missing hai. Kuch save nahi kiya.',sources:[source]};
+    const content=clean(item.content,4000);if(!content)return {answer:'Note content is missing. Nothing was saved.',sources:[source]};
     records.push({collection:'notes',page:'notes',record:{id:uid(),title:clean(item.title,120)||'Quick note',content,subject:'Quick note',tags:'Ask One',created:now,updated:now},success:'Note saved'});
    }else return {answer:'AI ne unsupported multi-action ('+type+') diya. Koi change nahi kiya.',sources:[source]};
   }
@@ -2545,35 +2545,35 @@ async function requestAskOneActionPlan(question){
   const due=validDate(plan.due_date)?plan.due_date:'';
   const repeat=['daily','weekly','monthly','none'].includes(plan.repeat_rule)?plan.repeat_rule:'none';
   const clock=clean(plan.reminder_time,5);
-  if(!title)return {answer:'Kis cheez ka reminder set karna hai?',sources:['Task Briefing']};
-  if(!due)return {answer:'Reminder ki date batao. Example: Kal subah 9 baje assignment yaad dilana.',sources:['Task Briefing']};
-  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))return {answer:'Reminder ka time batao. Example: 9:00 AM ya 18:30.',sources:['Task Briefing']};
+  if(!title)return {answer:'What would you like to be reminded about?',sources:['Task Briefing']};
+  if(!due)return {answer:'What date should the reminder use? Example: Remind me about the assignment tomorrow at 9 AM.',sources:['Task Briefing']};
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))return {answer:'What time should the reminder use? Example: 9:00 AM or 18:30.',sources:['Task Briefing']};
   const record={id:uid(),title,category:'Briefing',taskType:'reminder',isReminder:true,due,reminderTime:clock,repeatRule:repeat,priority:'Medium',done:false,created:now,updated:now,notes:'Reminder created through Ask One.'};
   const duplicate=(data.tasks||[]).some(t=>!t.done&&t.category==='Briefing'&&String(t.title||'').toLowerCase()===title.toLowerCase()&&String(t.due||'')===due&&String(t.reminderTime||'')===clock);
-  if(duplicate)return {answer:'Ye reminder pehle se scheduled hai. Duplicate nahi banaya.',sources:['Task Briefing']};
+  if(duplicate)return {answer:'This reminder is already scheduled. No duplicate was created.',sources:['Task Briefing']};
   return makeConfirm('tasks',record,'overview',(repeat==='daily'?'Daily reminder set: ':'Reminder set: ')+title+' · '+due+' at '+clock+'. It will appear in Task Briefing. Turn on alerts in One to receive browser alerts.');
  }
  if(action==='create_task'){
-  const title=clean(plan.title,180);if(!title)return {answer:'Task ka naam batao.',sources:['Planner']};
+  const title=clean(plan.title,180);if(!title)return {answer:'What is the task title?',sources:['Planner']};
   const due=validDate(plan.due_date)?plan.due_date:'';
   const priority=['Low','Medium','High'].includes(plan.priority)?plan.priority:'Medium';
   const record={id:uid(),title,category:clean(plan.category,40)||'Personal',due,reminderTime:'09:00',priority,done:false,created:now,updated:now};
-  if((data.tasks||[]).some(t=>!t.done&&String(t.title||'').toLowerCase()===title.toLowerCase()&&String(t.due||'')===due))return {answer:'Ye task pehle se Planner mein hai. Duplicate nahi banaya.',sources:['Planner']};
+  if((data.tasks||[]).some(t=>!t.done&&String(t.title||'').toLowerCase()===title.toLowerCase()&&String(t.due||'')===due))return {answer:'This task is already in Planner. No duplicate was created.',sources:['Planner']};
   return makeConfirm('tasks',record,'planner','Task saved in Planner: '+title+'.');
  }
  if(action==='create_note'){
-  const content=clean(plan.content,4000);if(!content)return {answer:'Note mein kya save karna hai?',sources:['Notes & Memory']};
+  const content=clean(plan.content,4000);if(!content)return {answer:'What would you like to save in the note?',sources:['Notes & Memory']};
   const record={id:uid(),title:clean(plan.title,120)||'Quick note',content,subject:'Quick note',tags:'chat capture',created:now,updated:now};
   return makeConfirm('notes',record,'notes','Note saved in Notes & Memory.');
  }
  if(action==='create_project'){
-  const name=clean(plan.name||plan.title,180);if(!name)return {answer:'Project ka naam batao.',sources:['Projects']};
+  const name=clean(plan.name||plan.title,180);if(!name)return {answer:'What is the project name?',sources:['Projects']};
   const record={id:uid(),name,description:clean(plan.description,1000),status:'In progress',targetDate:validDate(plan.due_date)?plan.due_date:'',created:now,updated:now};
   return makeConfirm('projects',record,'projects','Project created: '+name+'.');
  }
  if(action==='create_expense'||action==='create_income'){
   const amount=Number(plan.amount),description=clean(plan.description,180);
-  if(!Number.isFinite(amount)||amount<=0||!description)return {answer:'Amount aur kis cheez ka transaction hai, dono batao. Kuch save nahi kiya.',sources:['Money & Udhaar']};
+  if(!Number.isFinite(amount)||amount<=0||!description)return {answer:'Please provide the amount and transaction description. Nothing was saved.',sources:['Money & Udhaar']};
   const date=validDate(plan.date)?plan.date:today(),kind=action==='create_income'?'income':'expense';
   const record={id:uid(),description,amount:String(amount),category:clean(plan.category,60)||'Other',date,kind,created:now,updated:now};
   return makeConfirm('expenses',record,'expenses',(kind==='income'?'Income received: ':'Expense saved: ')+fmtMoney(amount)+' for '+description+'.',{expenseMonth:date.slice(0,7)});
@@ -2581,16 +2581,16 @@ async function requestAskOneActionPlan(question){
  if(action==='add_udhaar'){
   const amount=Number(plan.amount),person=clean(plan.person||plan.target,100);
   const kind=['lent','borrowed','lent_repayment','borrowed_repayment'].includes(plan.udhaar_type)?plan.udhaar_type:'lent';
-  if(!Number.isFinite(amount)||amount<=0||!person)return {answer:'Udhaar ke liye amount aur person ka naam batao. Example: Raj ko 500 udhaar diye.',sources:['Money & Udhaar']};
+  if(!Number.isFinite(amount)||amount<=0||!person)return {answer:'Please provide the loan amount and person's name. Example: Lent ₹500 to Raj.',sources:['Money & Udhaar']};
   const date=validDate(plan.date)?plan.date:today();
   const record={id:uid(),amount:String(amount),person,kind,description:'Udhaar · '+person,date,created:now,updated:now};
   return makeConfirm('expenses',record,'expenses','Udhaar saved: '+fmtMoney(amount)+' · '+person+'.',{moneyTab:udhaarCommand?'udhaar':kind==='income'?'income':'spending',expenseMonth:date.slice(0,7)});
  }
 
  const findTask=target=>{
-  const needle=clean(target,180).toLowerCase();if(!needle)return {error:'Task ka saved title batao.'};
+  const needle=clean(target,180).toLowerCase();if(!needle)return {error:'What is the saved task title?'};
   const matches=(data.tasks||[]).filter(t=>{const title=String(t.title||'').toLowerCase();return title===needle||title.includes(needle)||needle.includes(title)});
-  if(matches.length!==1)return {error:matches.length?'Ek se zyada tasks match hue. Exact task title batao.':'Matching task nahi mila.'};
+  if(matches.length!==1)return {error:matches.length?'Multiple tasks matched. Please provide the exact task title.':'No matching task was found.'};
   return {task:matches[0]};
  };
  if(['complete_task','delete_task','update_task'].includes(action)){
@@ -2610,11 +2610,11 @@ async function requestAskOneActionPlan(question){
   if(['Low','Medium','High'].includes(plan.patch?.priority))patch.priority=plan.patch.priority;
   if(clean(plan.patch?.notes,1000))patch.notes=clean(plan.patch.notes,1000);
   if(clean(plan.patch?.title,180))patch.title=clean(plan.patch.title,180);
-  if(!Object.keys(patch).length)return {answer:'Kya update karna hai—due date, priority, notes ya title?',sources:['Planner']};
+  if(!Object.keys(patch).length)return {answer:'What would you like to update: due date, priority, notes, or title?',sources:['Planner']};
   pendingAction={type:'update-record',recordType:'task',id:task.id,title:task.title,patch,source:'Planner',requestedAt:now};
   return {answer:'Confirm task update "'+task.title+'": '+Object.entries(patch).map(([k,v])=>k+' → '+v).join('; ')+'. Reply YES or NO.',sources:['Planner']};
  }
- return {answer:'Ye action abhi supported nahi hai. Kuch change nahi kiya.',sources:['Ask One']};
+ return {answer:'This action is not supported yet. No changes were made.',sources:['Ask One']};
 }
 
 function isStructuredWorkspaceQuestion(question){
@@ -2638,7 +2638,7 @@ function phase4SearchWorkspace(question){
  const raw=String(question||'').trim(),terms=aiQueryTerms(raw);
  const cleaned=raw.replace(/^\s*(?:please\s+)?(?:search(?:\s+for)?|find|look\s+for|where\s+is|show\s+me|locate)\s*/i,'').replace(/\b(?:in|across|inside)\s+(?:my\s+)?(?:workspace|one|everything|all records)\b/ig,'').trim();
  const queryTerms=aiQueryTerms(cleaned).length?aiQueryTerms(cleaned):terms;
- if(!queryTerms.length)return {answer:'Search ke liye ek naam ya keyword batao. Example: Search for Hapn project.',sources:[]};
+ if(!queryTerms.length)return {answer:'Enter a name or keyword to search. Example: Search for the Hapn project.',sources:[]};
  const results=[];
  const add=(text,source,score,detail='')=>{if(score>0)results.push({text,source,score,detail})};
  (data.tasks||[]).forEach(item=>add(item.title||'Untitled task','Task · Planner',aiTextScore([item.title,item.category,item.notes,item.due,item.priority].join(' '),queryTerms),[item.done?'Completed':'Open',item.due?'Due '+dateFmt(item.due):'No due date',item.priority||'Medium'].join(' · ')));
@@ -2675,7 +2675,7 @@ function answerSpendingAmount(question){
  for(const item of rows){const category=String(item.category||'Uncategorized');breakdown.set(category,(breakdown.get(category)||0)+Number(item.amount||0))}
  const top=[...breakdown.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
  const dateLabel=start&&start===end?dateFmt(start):start?dateFmt(start)+' – '+dateFmt(end):'all recorded dates';
- return {answer:'Aapka '+label+' ka total spending ₹'+total.toLocaleString('en-IN')+' hai ('+rows.length+' expense records, '+dateLabel+').'+(top.length?'\nTop categories: '+top.map(([name,amount])=>name+' ₹'+amount.toLocaleString('en-IN')).join(', '):'')+'\nIncome, Udhaar aur repayments is total mein include nahi hain. Yeh sirf One mein saved expense records ka total hai.',sources:['Money & Udhaar']};
+ return {answer:'Your '+label+' ka total spending ₹'+total.toLocaleString('en-IN')+' is ('+rows.length+' expense records, '+dateLabel+').'+(top.length?'\nTop categories: '+top.map(([name,amount])=>name+' ₹'+amount.toLocaleString('en-IN')).join(', '):'')+'\nIncome, loans, and repayments are not included in this total. It only includes expense records saved in One.',sources:['Money & Udhaar']};
 }
 function isSpendingAmountQuestion(question){
  const q=String(question||'').toLowerCase();
@@ -2912,23 +2912,23 @@ function answerQuery(intent,query){
   else if(/\b(?:completed|complete|done|finished|ho gaya|kar diya)\b/.test(q))rows=rows.filter(item=>item.done);
   if(date)rows=rows.filter(item=>item.due===date);
   rows=askOneRelevant(rows,query,ASK_ONE_INTENT_MAP.tasks);
-  return {answer:rows.length?'Tasks:\n'+describe(rows,item=>(item.title||'Untitled task')+' — '+(item.done?'Completed':'Pending')+' · '+(item.due?dateFmt(item.due):'No due date')):'Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.',sources:['Tasks & Planner']};
+  return {answer:rows.length?'Tasks:\n'+describe(rows,item=>(item.title||'Untitled task')+' — '+(item.done?'Completed':'Pending')+' · '+(item.due?dateFmt(item.due):'No due date')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Tasks & Planner']};
  }
  if(intent==='notes'){
   const rows=askOneRelevant(data.notes||[],query,ASK_ONE_INTENT_MAP.notes);
-  return {answer:rows.length?'Matching notes:\n'+describe(rows,item=>(item.title||'Untitled note')+(item.subject?' · '+item.subject:'')+' — '+String(item.content||'').slice(0,420)):'Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.',sources:['Notes & Memory']};
+  return {answer:rows.length?'Matching notes:\n'+describe(rows,item=>(item.title||'Untitled note')+(item.subject?' · '+item.subject:'')+' — '+String(item.content||'').slice(0,420)):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Notes & Memory']};
  }
  if(intent==='projects'){
   const rows=askOneRelevant(data.projects||[],query,ASK_ONE_INTENT_MAP.projects);
-  return {answer:rows.length?'Projects:\n'+describe(rows,item=>(item.name||item.title||'Untitled project')+(item.description?' — '+String(item.description).slice(0,300):'')+(item.status?' · '+item.status:'')):'Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.',sources:['Projects']};
+  return {answer:rows.length?'Projects:\n'+describe(rows,item=>(item.name||item.title||'Untitled project')+(item.description?' — '+String(item.description).slice(0,300):'')+(item.status?' · '+item.status:'')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Projects']};
  }
  if(intent==='routines'){
   const rows=askOneRelevant(data.studySessions||[],query,ASK_ONE_INTENT_MAP.routines);
-  return {answer:rows.length?'Routine / activity records:\n'+describe(rows,item=>(item.title||item.name||item.subject||'Activity')+(item.date?' · '+dateFmt(item.date):'')+(item.duration?' · '+item.duration+' min':'')):'Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.',sources:['Routines & Activity']};
+  return {answer:rows.length?'Routine / activity records:\n'+describe(rows,item=>(item.title||item.name||item.subject||'Activity')+(item.date?' · '+dateFmt(item.date):'')+(item.duration?' · '+item.duration+' min':'')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Routines & Activity']};
  }
  if(intent==='files'){
   const rows=searchFiles(query);
-  return {answer:rows.length?'Matching files ('+rows.length+'):\n'+rows.map((file,index)=>(index+1)+'. '+file.name+' · '+(file.type||'file').toUpperCase()+' · '+(file.tags||[]).join(', ')).join('\n'):'Is naam ki koi file nahi mili.',sources:['Uploaded Items'],fileResults:rows.map(file=>({id:file.id,name:file.name,type:file.type,tags:file.tags||[]}))};
+  return {answer:rows.length?'Matching files ('+rows.length+'):\n'+rows.map((file,index)=>(index+1)+'. '+file.name+' · '+(file.type||'file').toUpperCase()+' · '+(file.tags||[]).join(', ')).join('\n'):'No file was found with that name.',sources:['Uploaded Items'],fileResults:rows.map(file=>({id:file.id,name:file.name,type:file.type,tags:file.tags||[]}))};
  }
  if(intent==='money'){
   let rows=(data.expenses||[]);
@@ -2941,9 +2941,9 @@ function answerQuery(intent,query){
    return {answer:dateFmt(date)+' money summary:\nExpenses: '+money(expenses)+'\nIncome: '+money(income)+details,sources:['Money & Udhaar']};
   }
   const list=searchRows.length?searchRows:rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,8);
-  return {answer:list.length?'Money records:\n'+describe(list,item=>(item.description||item.category||item.kind||'Money record')+' — '+money(item.amount)+' · '+(item.date?dateFmt(item.date):'No date')+(item.person?' · '+item.person:'')):'Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.',sources:['Money & Udhaar']};
+  return {answer:list.length?'Money records:\n'+describe(list,item=>(item.description||item.category||item.kind||'Money record')+' — '+money(item.amount)+' · '+(item.date?dateFmt(item.date):'No date')+(item.person?' · '+item.person:'')):'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:['Money & Udhaar']};
  }
- return {answer:'Mujhe iske baare mein kuch nahi mila, aap Tasks, Notes, Projects, Routines ya Money try kar sakte ho.',sources:[]};
+ return {answer:'I couldn't find a match. Try Tasks, Notes, Projects, Routines, or Money.',sources:[]};
 }
 
 function aiAnswer(question){
@@ -3152,12 +3152,12 @@ async function chatActionIntent(question){
   const taskType=taskTypeMatch?taskTypeMatch[1].toLowerCase().replace(/^./,c=>c.toUpperCase()):'';
   const cleanTitle=raw.replace(/^\s*(?:please\s+)?/i,'').replace(/\b(?:add|create|make|new|a|an|task|todo|mein|me|add|kar|karo|karna|do|hai|ka|ki|ke|assignment|homework|exam|project|due|on|by|today|tomorrow|kal|aaj|subah|morning|shaam|sham|evening|raat|night|at|baje|am|pm)\b/ig,' ').replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)?\b/ig,' ').replace(/\s+/g,' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').trim();
   const title=[cleanTitle,taskType].filter(Boolean).join(' ');
-  if(!title)return {answer:'Task ka naam batao. Example: Add task assignment due tomorrow.',sources:['Planner']};
+  if(!title)return {answer:'What is the task title? Example: Add task assignment due tomorrow.',sources:['Planner']};
   const duplicate=(data.tasks||[]).find(x=>!x.done&&String(x.title||'').toLowerCase()===title.toLowerCase()&&String(x.due||'')===(due||''));
-  if(duplicate)return {answer:'Ye task pehle se Planner mein hai. Duplicate nahi banaya.',sources:['Planner']};
+  if(duplicate)return {answer:'This task is already in Planner. No duplicate was created.',sources:['Planner']};
   const task={id:uid(),title,category:/assignment|homework/i.test(lower)?'Assignment':/exam/i.test(lower)?'Exam':/project/i.test(lower)?'Project':'Personal',due,reminderTime,priority:'Medium',done:false,created:Date.now(),updated:Date.now()};
   pendingAction={type:'create-record',collection:'tasks',record:task,source:'Planner',page:'planner',successMessage:'Task saved in Planner: '+title+'.',requestedAt:Date.now()};
-  return {answer:'Confirm Task Add: '+title+(due?' · '+dateFmt(due):'')+'. Reply YES to save or NO to cancel. Abhi save nahi hua.',sources:['Planner']};
+  return {answer:'Confirm Task Add: '+title+(due?' · '+dateFmt(due):'')+'. Reply YES to save or NO to cancel. Nothing has been saved yet.',sources:['Planner']};
  }
  if(!pendingAction&&reminderCommandIntent){
   const daily=/\b(?:daily|every\s+day|roz|har\s+roz|har\s+din)\b/i.test(lower);
@@ -3296,7 +3296,7 @@ async function chatActionIntent(question){
    .replace(/\b(?:please|add|create|make|remind me to|remind me|schedule|bana do|banao|add kar do|add kar|jod do|likh lo|yaad dilana|task|todo|assignment|homework|exam|project|deadline|submit|kaam|due|today|tomorrow|kal|aaj|on|by|karna|karo|kar|hai|ka|ki|ke|a|an|the)\b/ig,' ')
    .replace(/\s+/g,' ').replace(/^[\s:,-]+|[\s:,-]+$/g,'').trim();
   if(taskType)title=title?title+' '+taskType:taskType;
-  if(!title)return {answer:'Task ka naam batao. Example: Add task DSA assignment due tomorrow. Notes: chapter 4 complete karna.',sources:['Planner']};
+  if(!title)return {answer:'What is the task title? Example: Add task DSA assignment due tomorrow. Notes: chapter 4 complete karna.',sources:['Planner']};
   const due=parseDate();
   const existing=(data.tasks||[]).find(item=>!item.done&&String(item.title||'').trim().toLowerCase()===title.toLowerCase()&&String(item.due||'')===due);
   if(existing)return {answer:'A matching open task already exists: "'+existing.title+'". I did not create a duplicate.',sources:['Planner']};
@@ -3320,7 +3320,7 @@ async function chatActionIntent(question){
  const addProject=/\b(?:add|create|start|banao|bana do)\b/i.test(lower)&&/\bproject\b/i.test(lower);
  if(addProject){
   const name=raw.replace(/^\s*(?:please\s+)?(?:add|create|start|banao|bana do)\s+(?:a\s+)?project\s*/i,'').replace(/\s+/g,' ').trim();
-  if(!name)return {answer:'Project ka naam batao. Example: Create project Hapn redesign.',sources:['Projects']};
+  if(!name)return {answer:'What is the project name? Example: Create project Hapn redesign.',sources:['Projects']};
   const duplicate=(data.projects||[]).find(item=>String(item.name||item.title||'').trim().toLowerCase()===name.toLowerCase());
   if(duplicate)return {answer:'A project with this name already exists: "'+(duplicate.name||duplicate.title)+'". I did not create a duplicate.',sources:['Projects']};
   const project={id:uid(),name,description:'',status:'In progress',targetDate:'',created:Date.now(),updated:Date.now()};
@@ -3508,7 +3508,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
    const record={id:uid(),title:draft.title,category:'Briefing',taskType:'reminder',isReminder:true,due:draft.due,reminderTime:clock,repeatRule:draft.repeatRule||'none',priority:'Medium',done:false,created:Date.now(),updated:Date.now(),notes:'Created through Ask One reminder command.'};
    pendingAction={type:'create-record',collection:'tasks',record,source:'Task Briefing',page:'overview',successMessage:'Reminder saved: '+record.title+' · '+dateFmt(record.due)+' at '+record.reminderTime+'.',requestedAt:Date.now()};
    pendingReminderClarification=null;
-   return {answer:'Confirm reminder: '+record.title+' · '+dateFmt(record.due)+' at '+record.reminderTime+'. Reply YES to save or NO to cancel. Abhi save nahi hua.',sources:['Task Briefing','Planner']};
+   return {answer:'Confirm reminder: '+record.title+' · '+dateFmt(record.due)+' at '+record.reminderTime+'. Reply YES to save or NO to cancel. Nothing has been saved yet.',sources:['Task Briefing','Planner']};
   };
   if(pendingReminderClarification){
    if(/^(?:cancel|no|nahi|rehne do|stop)$/i.test(query)){pendingReminderClarification=null;reply({answer:'Reminder cancelled. Koi reminder save nahi hua.',sources:['Task Briefing']});return}
