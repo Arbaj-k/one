@@ -62,11 +62,11 @@
       } else if (createDraft.stage==='title') {
         createDraft.title=q;
       } else if (createDraft.stage==='date') {
-        const date=dateFrom(q); if (!date) return 'I couldn't understand the date. Try: tomorrow, Friday, or 20/11.';
+        const date=dateFrom(q); if (!date) return "I couldn't understand the date. Try: tomorrow, Friday, or 20/11.";
         createDraft.date=date;
         const time=timeFrom(q); if (time) createDraft.time=time;
       } else if (createDraft.stage==='time') {
-        const time=timeFrom(q); if (!time) return 'I couldn't understand the time. Try: 8 PM or 20:00.';
+        const time=timeFrom(q); if (!time) return "I couldn't understand the time. Try: 8 PM or 20:00.";
         createDraft.time=time;
       } else if (/\b(?:edit|change|badlo)\b/i.test(q)) {
         return 'Which detail would you like to change: name, date, or time?';
