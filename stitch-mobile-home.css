@@ -151,3 +151,143 @@
     max-width: none !important; width: 100% !important;
   }
 }
+
+
+/* Mobile-first life tools: compact capture, scannable check-in and an easy recap action. */
+@media (max-width: 700px) {
+  body.kuro #page-content .life-home-tools {
+    gap: 12px;
+    margin: 0 0 16px;
+  }
+  body.kuro #page-content .life-home-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  body.kuro #page-content .life-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--k-line, #e5e7e2);
+    border-radius: 16px;
+    background: var(--k-card, #fff);
+  }
+  body.kuro #page-content .life-card-head {
+    align-items: center;
+    gap: 8px;
+  }
+  body.kuro #page-content .life-card h3 {
+    margin: 3px 0;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  body.kuro #page-content .life-card p {
+    margin: 4px 0 10px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  body.kuro #page-content .life-scratch textarea {
+    min-height: 76px;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  body.kuro #page-content .life-form-foot {
+    align-items: center;
+    gap: 8px;
+  }
+  body.kuro #page-content .life-form-foot .btn,
+  body.kuro #page-content .life-tracker-form > button {
+    min-height: 42px;
+    padding: 10px 14px;
+    border-radius: 11px;
+  }
+  body.kuro #page-content .life-water {
+    margin: 10px 0 7px;
+  }
+  body.kuro #page-content .life-water-actions button {
+    width: 42px;
+    min-height: 42px;
+    border-radius: 12px;
+    font-size: 22px;
+    touch-action: manipulation;
+  }
+  body.kuro #page-content .life-tracker-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  body.kuro #page-content .life-tracker-form > label:not(.life-check) {
+    min-width: 0;
+    gap: 6px;
+    font-size: 11px;
+  }
+  body.kuro #page-content .life-tracker-form input[type="number"] {
+    min-height: 42px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  body.kuro #page-content .life-tracker-form .life-check {
+    grid-column: 1 / -1;
+    min-height: 38px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--k-line, #e5e7e2);
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  body.kuro #page-content .life-tracker-form .life-check input {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    accent-color: var(--k-accent, #356b58);
+  }
+  body.kuro #page-content .life-tracker-form > button {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+  }
+  body.kuro #page-content .life-recap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 3px;
+  }
+  body.kuro #page-content .life-recap .life-eyebrow,
+  body.kuro #page-content .life-recap h3,
+  body.kuro #page-content .life-recap p {
+    grid-column: 1;
+  }
+  body.kuro #page-content .life-recap h3 {
+    margin: 1px 0;
+  }
+  body.kuro #page-content .life-recap p {
+    margin: 0;
+  }
+  body.kuro #page-content .life-recap > button {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    min-height: 42px;
+    max-width: 138px;
+    white-space: normal;
+  }
+  body.kuro #page-content .life-open-hub {
+    min-height: 44px;
+    padding: 10px 2px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  body.kuro #page-content .life-card { padding: 12px; }
+  body.kuro #page-content .life-tracker-form { gap: 8px; }
+  body.kuro #page-content .life-recap { grid-template-columns: minmax(0, 1fr); }
+  body.kuro #page-content .life-recap > button {
+    grid-column: 1;
+    grid-row: auto;
+    max-width: none;
+    justify-self: stretch;
+    width: 100%;
+    margin-top: 7px;
+  }
+}

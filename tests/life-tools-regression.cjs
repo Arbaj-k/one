@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','one-life-tools.js'),'utf8');
+const mobileCss=fs.readFileSync(path.join(__dirname,'..','stitch-mobile-home.css'),'utf8');
 const listeners={};const document={readyState:'loading',addEventListener:(name,fn)=>{listeners[name]=fn}};
 const window={};vm.runInNewContext(source,{window,document,console,Intl,Date,Math,Number,String,Object,Array,RegExp});
 assert.equal(window.OneLifeTools.classifyCapture('https://example.com/article'),'bookmark');
@@ -22,4 +23,5 @@ assert.equal(over.over,40);assert.equal(over.percent,100);
 const portfolio=window.OneLifeTools.budgetPortfolio([{id:'p1',name:'Project A',budgetAmount:1000},{id:'p2',name:'Project B',budgetAmount:500},{id:'p3',name:'No budget'}],[{projectId:'p1',amount:850},{projectId:'p2',amount:600}]);
 assert.deepEqual(JSON.parse(JSON.stringify(portfolio)),{projects:2,budget:1500,spent:1450,remaining:50,over:100,overCount:1,watchCount:1,percent:97});
 for(const marker of ['Instant Scratchpad','data-life-form="scratch"','Project budget','Create story card','Job application','data-life-action="edit-item"','Save changes','No-junk-food check-in','Open Split bills','Focused work (minutes)','Reading (minutes)','Sleep (hours)','Movement / exercise today','data-life-form="trackers"'])assert.ok(source.includes(marker),'Missing feature marker: '+marker);
-console.log('One Life Tools regression checks passed.');
+for(const marker of ['.life-home-tools','life-tracker-form','life-recap','@media (max-width: 700px)','@media (max-width: 380px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
+console.log('One Life Tools and mobile layout regression checks passed.');
