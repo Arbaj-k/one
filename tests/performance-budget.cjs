@@ -9,7 +9,8 @@ const htmlPath = path.join(root, 'index.html');
 assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
-const MAX = { html: 30 * 1024, appJs: 501 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 600 * 1024, totalCss: 475 * 1024 };
+// The shared contrast layer adds a small global accessibility stylesheet; keep a 2 KiB allowance while retaining a strict total CSS cap.
+const MAX = { html: 30 * 1024, appJs: 501 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 600 * 1024, totalCss: 477 * 1024 };
 const bytes = file => fs.statSync(file).size;
 const assets = new Set();
 const patterns = [
