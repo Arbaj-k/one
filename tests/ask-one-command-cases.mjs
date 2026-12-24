@@ -193,7 +193,7 @@ commandWindow.OneCommands.executeCommand('yes');
 assert.equal(commandData.projects[0].status,'Active','project status should update after confirmation');
 
 const projectTaskDraft=commandWindow.OneCommands.executeCommand('Add a task to Hapn Website project: Fix login');
-assert.match(projectTaskDraft.answer,/Project task add/i,'project task command must ask before saving');
+assert.match(projectTaskDraft.answer,/Add this project task\?/i,'project task command must ask before saving');
 assert.equal(commandData.tasks.some(x=>x.title==='Fix login'),false,'project task must not save before confirmation');
 commandWindow.OneCommands.executeCommand('yes');
 assert.ok(commandData.tasks.some(x=>x.title==='Fix login'&&x.projectId==='p1'),'project task must save with its project relationship');
