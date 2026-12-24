@@ -63,7 +63,7 @@ assert.match(uiSystemCss, /:focus-visible/, 'New UI controls must retain visible
 assert.match(uiSystemCss, /prefers-reduced-motion:reduce/, 'New UI system must respect reduced-motion preferences');
 const contrastCss = fs.readFileSync('theme-contrast.css', 'utf8');
 assert.match(contrastCss, /--ui-on-accent:#ffffff/, 'Light theme must define readable primary button text');
-assert.match(contrastCss, /html\\[data-kuro=\"dark\"\\] body\\.kuro/, 'Dark theme must define its own readable button contrast');
+assert.ok(contrastCss.includes('html[data-kuro="dark"] body.kuro'), 'Dark theme must define its own readable button contrast');
 assert.match(contrastCss, /::placeholder/, 'Input placeholders must remain readable in both themes');
 assert.match(contrastCss, /:focus-visible/, 'Contrast layer must preserve visible keyboard focus');
 
