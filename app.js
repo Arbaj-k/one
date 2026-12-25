@@ -2419,7 +2419,8 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  if(!privacy.notes)selectedWorkspace.notes=[];
  if(!privacy.tasks)selectedWorkspace.tasks=[];
  if(!privacy.projects)selectedWorkspace.projects=[];
- if(!allowDocumentContext){selectedWorkspace.documents=[];selectedWorkspace.jsonDocuments=[];selectedWorkspace.structuredDocuments=[]}\n if(!allowDocumentContext)selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId);
+ if(!allowDocumentContext){selectedWorkspace.documents=[];selectedWorkspace.jsonDocuments=[];selectedWorkspace.structuredDocuments=[]}
+ if(!allowDocumentContext)selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId);
  if(!privacy.money)selectedWorkspace.expenses=[];
  if(!privacy.memories)selectedWorkspace.memories=[];
  if(!privacy.people)selectedWorkspace.followUps=[];
