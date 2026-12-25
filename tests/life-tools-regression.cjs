@@ -68,7 +68,7 @@ assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sha
 for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
 assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
 
-assert.ok(source.includes("if(ctx.page==='overview'){home(root);loadCaptures().then"), 'Homepage must reload saved Quick Captures after a browser refresh');
+assert.ok(source.includes("if(ctx.page==='overview'){home(root);var captureWorkspace=")&&source.includes("loadCaptures().then(function(){if(C&&((C.workspaceKey||'student-brain-data-v1-guest')===captureWorkspace)"), 'Homepage must reload saved Quick Captures after a browser refresh');
 assert.ok(source.includes("captureWorkspace=ctx.workspaceKey||'student-brain-data-v1-guest'"), 'Homepage capture refresh must stay scoped to the active workspace');
 assert.ok(source.includes('root.isConnected)refreshHomeScratchpad(root)'), 'Homepage capture refresh must survive app context replacement during rerender');
 assert.ok(!source.includes('if(C===ctx)refreshHomeScratchpad(root)'), 'A stale context identity must not suppress the homepage capture refresh');
