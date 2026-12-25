@@ -520,7 +520,7 @@ assert.ok(app.includes('function projectRelatedItems(project)'), 'Projects must 
 assert.ok(app.includes('function relatedItemsMarkup(items)'), 'Project cards must display related records.');
 assert.ok(app.includes('data-action="open-vault-result"') && app.includes('Related items · '), 'Suggested related records must be directly openable from a project.');
 assert.ok(workspaceIntelligence.includes('const isProjectLinked=item=>') && workspaceIntelligence.includes('relatedProjectId') && workspaceIntelligence.includes('projectIds'), 'Explicit project links must boost note and document retrieval.');
-assert.ok(app.includes('linked to project '), 'AI document evidence must identify the project relationship in its source label.');
+assert.ok(workspaceIntelligence.includes('linked to project '), 'AI document evidence must identify the project relationship in its source label.');
 
 // Ask One local intent map: exact, partial and typo-tolerant keyword routing without an external API.
 assert.ok(app.includes('const ASK_ONE_INTENT_MAP={') && app.includes('function detectIntent(query){') && app.includes('function answerQuery(intent,query){'), 'Ask One must expose a maintainable local intent map and separate detect/answer functions.');
