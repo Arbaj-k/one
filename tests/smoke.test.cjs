@@ -148,7 +148,7 @@ for (const token of [
   'This is a suggested order, not an automatic change to your tasks.',
   'spendingInsights:asksMoney?phase4SpendingInsights().answer:undefined'
 ]) {
-  assert.ok(source.includes(token), 'Phase 4 intelligence feature missing: ' + token);
+  assert.ok(source.includes(token)||aiContextSource.includes(token), 'Phase 4 intelligence feature missing: ' + token);
 }
 assert.ok(source.includes('data.memories.push(memory);persist();'), 'Explicit memory capture must use the existing workspace memory collection');
 assert.ok(source.includes('const duplicate=data.memories.find(m=>String(m.content||\'\').trim().toLowerCase()===content.toLowerCase())'), 'Memory capture must prevent exact duplicates');
