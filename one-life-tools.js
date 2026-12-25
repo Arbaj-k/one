@@ -7,50 +7,81 @@ var uid=()=> 'life-'+Date.now().toString(36)+'-'+Math.random().toString(36).slic
 var day=()=>C&&C.today?C.today():new Date().toLocaleDateString('en-CA');
 function getWorkspaceData(){return C&&typeof C.getData==='function'?C.getData():C.data}
 function db(){var d=C.data.lifeTools;if(!d||typeof d!=='object')d=C.data.lifeTools={scratchpad:[],items:[],daily:{}};d.scratchpad=Array.isArray(d.scratchpad)?d.scratchpad:[];d.items=Array.isArray(d.items)?d.items:[];d.daily=d.daily&&typeof d.daily==='object'?d.daily:{};return d}
-function captureStorageKey(id){return 'quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':'+String(id||'')}
+function captureStorageKey(id){return (C.workspaceKey||'student-brain-data-v1-guest')+':'+String(id||'')}
 function openCaptureDatabase(){
  return new Promise(function(resolve,reject){
   if(!window.indexedDB){reject(new Error('This browser does not support device storage.'));return}
-  var request=window.indexedDB.open('student-brain-files-v1',2);
-  request.onupgradeneeded=function(){var database=request.result;if(!database.objectStoreNames.contains('files'))database.createObjectStore('files',{keyPath:'id'});if(!database.objectStoreNames.contains('workspace'))database.createObjectStore('workspace',{keyPath:'key'})};
+  var request=window.indexedDB.open('one-quick-capture-v1',1);
+  request.onupgradeneeded=function(){var database=request.result;if(!database.objectStoreNames.contains('captures'))database.createObjectStore('captures',{keyPath:'key'})};
   request.onsuccess=function(){resolve(request.result)};
-  request.onerror=function(){reject(request.error||new Error('Could not open device storage.'))};
+  request.onerror=function(){reject(request.error||new Error('Could not open Quick Capture storage.'))};
+  request.onblocked=function(){reject(new Error('Quick Capture storage is busy in another tab. Close other One tabs and try again.'))};
+ });
+}
+function readLegacyCaptures(){
+ return new Promise(function(resolve){
+  var request;try{request=window.indexedDB.open('student-brain-files-v1')}catch(_){resolve({captures:[],migrationComplete:false});return}
+  request.onerror=function(){resolve({captures:[],migrationComplete:false})};
+  request.onsuccess=function(){
+   var database=request.result;
+   if(!database.objectStoreNames.contains('workspace')){database.close();resolve({captures:[],migrationComplete:false});return}
+   var tx;try{tx=database.transaction('workspace','readonly');var get=tx.objectStore('workspace').getAll();get.onsuccess=function(){
+    var all=get.result||[],prefix='quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':',marker='quick-capture-migrated:'+(C.workspaceKey||'student-brain-data-v1-guest');
+    resolve({captures:all.filter(function(item){return item&&typeof item.key==='string'&&item.key.indexOf(prefix)===0&&item.data}).map(function(item){return item.data}),migrationComplete:all.some(function(item){return item&&item.key===marker})});
+   };get.onerror=function(){resolve({captures:[],migrationComplete:false})};tx.oncomplete=function(){database.close()};tx.onerror=function(){database.close()};
+   }catch(_){database.close();resolve({captures:[],migrationComplete:false})}
+  };
  });
 }
 async function saveCaptureRecord(capture){
  if(!capture||!capture.id||!String(capture.content||'').trim())throw new Error('Add some text before saving.');
  var database=await openCaptureDatabase(),record={id:String(capture.id),content:String(capture.content).slice(0,2000),created:Number(capture.created)||Date.now()};
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').put({key:captureStorageKey(record.id),data:record,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
+  var tx;try{tx=database.transaction('captures','readwrite');tx.objectStore('captures').put({key:captureStorageKey(record.id),data:record,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
   tx.oncomplete=function(){database.close();resolve(record)};
   tx.onerror=function(){var error=tx.error||new Error('Quick Capture could not be saved on this device.');database.close();reject(error)};
   tx.onabort=function(){var error=tx.error||new Error('Quick Capture save was cancelled.');database.close();reject(error)};
  });
 }
 async function loadCaptureRecords(){
- var database=await openCaptureDatabase(),prefix='quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':',marker='quick-capture-migrated:'+(C.workspaceKey||'student-brain-data-v1-guest');
+ var database=await openCaptureDatabase(),workspace=C.workspaceKey||'student-brain-data-v1-guest',marker='quick-capture-migrated:'+workspace;
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readonly');var request=tx.objectStore('workspace').getAll();
-   request.onsuccess=function(){var all=request.result||[],captures=all.filter(function(item){return item&&typeof item.key==='string'&&item.key.indexOf(prefix)===0&&item.data}).map(function(item){return item.data}).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)});captures.migrationComplete=all.some(function(item){return item&&item.key===marker});resolve(captures)};
-   request.onerror=function(){reject(request.error||new Error('Saved captures could not be loaded.'))};
+  var tx;try{tx=database.transaction('captures','readonly');var request=tx.objectStore('captures').getAll();
+   request.onsuccess=async function(){
+    try{
+     var all=request.result||[],hasMarker=all.some(function(item){return item&&item.key===marker});
+     if(hasMarker){resolve(all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data}).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)}));database.close();return}
+     var legacy=await readLegacyCaptures(),legacyCaptures=legacy.captures||[];
+     var captures=all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data});
+     var seen=new Set(captures.map(function(item){return item.id}));legacyCaptures.forEach(function(item){if(item&&item.id&&!seen.has(item.id)){captures.push(item);seen.add(item.id)}});
+     if(legacy.migrationComplete){
+      var write=database.transaction('captures','readwrite'),store=write.objectStore('captures');
+      legacyCaptures.forEach(function(item){if(item&&item.id)store.put({key:captureStorageKey(item.id),data:item,savedAt:Date.now()})});
+      store.put({key:marker,data:true,savedAt:Date.now()});
+      write.oncomplete=function(){database.close();captures.migrationComplete=true;resolve(captures.sort(function(a,b){return Number(b.created||0)-Number(a.created||0)}))};
+      write.onerror=function(){database.close();reject(write.error||new Error('Quick Capture migration could not be completed.'))};
+      write.onabort=function(){database.close();reject(write.error||new Error('Quick Capture migration was cancelled.'))};
+     }else{database.close();captures.migrationComplete=false;resolve(captures.sort(function(a,b){return Number(b.created||0)-Number(a.created||0)}))}
+    }catch(error){database.close();reject(error)}
+   };
+   request.onerror=function(){database.close();reject(request.error||new Error('Saved captures could not be loaded.'))};
   }catch(error){database.close();reject(error);return}
-  tx.oncomplete=function(){database.close()};
   tx.onerror=function(){database.close();reject(tx.error||new Error('Saved captures could not be loaded.'))};
  });
 }
 async function markCaptureMigrationComplete(){
  var database=await openCaptureDatabase(),key='quick-capture-migrated:'+(C.workspaceKey||'student-brain-data-v1-guest');
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').put({key,data:true,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
+  var tx;try{tx=database.transaction('captures','readwrite');tx.objectStore('captures').put({key,data:true,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
   tx.oncomplete=function(){database.close();resolve(true)};
   tx.onerror=function(){var error=tx.error||new Error('Capture migration status could not be saved.');database.close();reject(error)};
-  tx.onabort=function(){var error=tx.error||new Error('Capture migration status was cancelled.');database.close();reject(error)};
+  tx.onabort=function(){var error=tx.error||new Error('Capture migration was cancelled.');database.close();reject(error)};
  });
 }
 async function deleteCaptureRecord(id){
  var database=await openCaptureDatabase();
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').delete(captureStorageKey(id))}catch(error){database.close();reject(error);return}
+  var tx;try{tx=database.transaction('captures','readwrite');tx.objectStore('captures').delete(captureStorageKey(id))}catch(error){database.close();reject(error);return}
   tx.oncomplete=function(){database.close();resolve(true)};
   tx.onerror=function(){var error=tx.error||new Error('Saved capture could not be deleted.');database.close();reject(error)};
   tx.onabort=function(){var error=tx.error||new Error('Capture deletion was cancelled.');database.close();reject(error)};
