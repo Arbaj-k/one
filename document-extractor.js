@@ -82,5 +82,26 @@
    structured_data:{key_value,facts,tables,timetable,line_records},
    extraction_notes:pages.length?[]:['No readable text was detected; structured fields are empty until OCR/text extraction succeeds.']};
  }
- global.StudentBrainDocumentExtractor={extract,normalizeKey};
+function saveImageKnowledgeNote(doc){
+ if(!doc||!String(doc.mimeType||'').toLowerCase().startsWith('image/'))return null;
+ data.notes=Array.isArray(data.notes)?data.notes:[];
+ const structured=doc.extractedJson&&typeof doc.extractedJson==='object'?doc.extractedJson:{};
+ const title='Image knowledge: '+String(doc.originalName||doc.name||'Uploaded image').slice(0,180);
+ const content=[
+  'Automatically generated from an uploaded image. Original image remains stored on this device.',
+  'Document type: '+String(structured.document_type||'image'),
+  'Summary: '+String(structured.structured_data?.short_summary||structured.short_summary||''),
+  'Extracted text:',
+  String(doc.extractedText||structured.extracted_text||'').slice(0,16000),
+  'Structured JSON:',
+  JSON.stringify(structured,null,2).slice(0,24000)
+ ].filter(Boolean).join('\n\n');
+ let note=data.notes.find(item=>item&&item.id===doc.knowledgeNoteId)||data.notes.find(item=>item&&item.sourceDocumentId===doc.id);
+ if(note){Object.assign(note,{title,content,subject:'Image knowledge',tags:'image, uploaded-file, AI knowledge, auto-extracted',sourceDocumentId:doc.id,updated:Date.now()});}
+ else{note={id:uid(),title,content,subject:'Image knowledge',tags:'image, uploaded-file, AI knowledge, auto-extracted',sourceDocumentId:doc.id,created:Date.now(),updated:Date.now()};data.notes.unshift(note);}
+ doc.knowledgeNoteId=note.id;
+ return note;
+}
+
+ global.StudentBrainDocumentExtractor={extract,normalizeKey,saveImageKnowledgeNote};
 })(window);
