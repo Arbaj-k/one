@@ -15,7 +15,7 @@ document.addEventListener('submit',e=>{if(!e.target.matches('.one-follow-form'))
 document.addEventListener('click',e=>{const b=e.target.closest('[data-intel-done]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const item=followups().find(x=>x.id===b.dataset.intelDone);if(item){item.done=true;item.updated=Date.now();persist();render();toast('Follow-up completed')}},true);
 window.addEventListener('one:auth-changed',()=>{data=migrateData(data)});
 data=migrateData(data);persist();render();
-global.buildStudentBrainAIRequest=async function(question,targetDocId=null){
+window.buildStudentBrainAIRequest=async function(question,targetDocId=null){
  const terms=aiQueryTerms(question),allDocs=(data.documents||[]).filter(doc=>doc&&doc.id);
 const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
   doc.extractedJson||String(doc.extractedText||doc.ocrText||'').trim()||
