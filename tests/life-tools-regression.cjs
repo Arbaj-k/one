@@ -68,6 +68,7 @@ assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sha
 for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
 assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
 
+assert.ok(source.includes("if(ctx.page==='overview'){home(root);loadCaptures().then"), 'Homepage must reload saved Quick Captures after a browser refresh');
 assert.ok(source.includes('async function saveCaptureRecord('), 'Quick Capture must have an independent IndexedDB save path');
 assert.ok(source.includes('async function loadCaptureRecords('), 'Quick Capture must reload independently from the workspace snapshot');
 assert.ok(source.includes('async function deleteCaptureRecord('), 'Quick Capture deletion must target its independent IndexedDB record');
