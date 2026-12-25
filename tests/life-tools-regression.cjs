@@ -78,7 +78,10 @@ assert.ok(source.includes("item.key.indexOf(workspace+':')===0&&item.data"), 'Qu
 assert.ok(source.includes('async function loadCaptureRecords('), 'Quick Capture must reload independently from the workspace snapshot');
 assert.ok(source.includes('async function deleteCaptureRecord('), 'Quick Capture deletion must target its independent IndexedDB record');
 assert.ok(source.includes('async function markCaptureMigrationComplete('), 'Legacy captures must be migrated once so deleted notes do not reappear');
-assert.ok(source.includes('saved.migrationComplete'), 'Legacy capture migration must not resurrect deleted notes on reload');
+assert.ok(source.includes('saved.migrationComplete'), 'Legacy capture migration marker must still be recognized');
+assert.ok(source.includes('current.forEach(function(item){if(item&&item.id&&!byId.has(item.id))byId.set(item.id,item)})'), 'Workspace captures must be merged even when the dedicated store has a migration marker');
+assert.ok(!source.includes('if(!saved.migrationComplete)current.forEach'), 'An empty dedicated store must never erase captures from the workspace snapshot');
+assert.ok(source.includes('var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)})'), 'Workspace-only captures must be copied into dedicated storage even after an old migration marker exists');
 assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
 assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence');
 (async()=>{
