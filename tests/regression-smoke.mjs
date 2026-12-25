@@ -423,7 +423,7 @@ assert.ok(app.includes("localStorage.getItem(workspaceStorageKey())"), 'Ask One 
 assert.ok(app.includes('function fmtMoney(amount)'), 'Ask One money actions must format saved amounts.');
 assert.ok(app.includes("String(e.person||'').toLowerCase()===person.toLowerCase()&&['lent','lent_repayment'].includes(e.kind)"), 'Ask One must retrieve lending and repayment records for the matching person, case-insensitively.');
 assert.ok(app.includes("money|rupees?|rs\\.?|kharch"), 'Money questions must route through local saved-data answers.');
-assert.ok(app.includes('dueDate:expense.dueDate||\'\''), 'AI money context must include repayment due dates.');
+assert.ok(workspaceIntelligence.includes('dueDate:expense.dueDate||\'\''), 'AI money context must include repayment due dates.');
 
 // Ask One chat command-center CRUD regressions.
 assert.ok(app.includes("const addTask="), 'Ask One must create tasks from chat commands.');
