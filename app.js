@@ -1977,7 +1977,7 @@ function saveImageKnowledgeNote(doc){
   String(doc.extractedText||structured.extracted_text||'').slice(0,16000),
   'Structured JSON:',
   JSON.stringify(structured,null,2).slice(0,24000)
- ].filter(Boolean).join('\\n\\n');
+ ].filter(Boolean).join('\n\n');
  let note=data.notes.find(item=>item&&item.id===doc.knowledgeNoteId)||data.notes.find(item=>item&&item.sourceDocumentId===doc.id);
  if(note){Object.assign(note,{title,content,subject:'Image knowledge',tags:'image, uploaded-file, AI knowledge, auto-extracted',sourceDocumentId:doc.id,updated:Date.now()});}
  else{note={id:uid(),title,content,subject:'Image knowledge',tags:'image, uploaded-file, AI knowledge, auto-extracted',sourceDocumentId:doc.id,created:Date.now(),updated:Date.now()};data.notes.unshift(note);}
