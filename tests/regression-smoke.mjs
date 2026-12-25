@@ -338,7 +338,7 @@ console.log('Note: UI behavior, OCR extraction, backup round-trip, and mobile la
 
 // Query-aware AI retrieval tests: execute production helpers without external AI/API calls.
 const retrievalStart = app.indexOf('function splitDocumentIntoChunks(text){');
-const retrievalEnd = app.indexOf('async function buildStudentBrainAIRequest', retrievalStart);
+const retrievalEnd = app.indexOf('function askOneNormalize(query){', retrievalStart);
 assert.ok(retrievalStart >= 0 && retrievalEnd > retrievalStart, 'Could not locate retrieval helpers.');
 const retrievalSandbox = { console, Set, Map, Math, String, Number, Object, Array, RegExp };
 vm.createContext(retrievalSandbox);
