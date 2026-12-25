@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const documentExtractorSource=readFileSync(new URL('../document-extractor.js',import.meta.url),'utf8');
 const extractionStart=app.indexOf('function splitDocumentIntoChunks');
-const extractionEnd=app.indexOf('async function buildStudentBrainAIRequest',extractionStart);
+const extractionEnd=app.indexOf('function askOneNormalize(query){',extractionStart);
 assert.ok(extractionStart>=0&&extractionEnd>extractionStart,'document extraction/retrieval helpers must exist');
 const keywordStart=app.indexOf('function askOneNormalize(query){');
 const keywordEnd=app.indexOf('function resolveAskDocumentId',keywordStart);
