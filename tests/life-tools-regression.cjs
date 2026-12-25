@@ -73,6 +73,8 @@ assert.ok(source.includes("captureWorkspace=ctx.workspaceKey||'student-brain-dat
 assert.ok(source.includes('root.isConnected)refreshHomeScratchpad(root)'), 'Homepage capture refresh must survive app context replacement during rerender');
 assert.ok(!source.includes('if(C===ctx)refreshHomeScratchpad(root)'), 'A stale context identity must not suppress the homepage capture refresh');
 assert.ok(source.includes('async function saveCaptureRecord('), 'Quick Capture must have an independent IndexedDB save path');
+assert.ok(source.includes("function invalidateCaptureLoad(){captureLoadGeneration++;captureLoadPromise=null;captureLoadWorkspace=''}"), 'Quick Capture must invalidate cached records after writes');
+assert.ok(source.includes("item.key.indexOf(workspace+':')===0&&item.data"), 'Quick Capture reads must be isolated to the active workspace');
 assert.ok(source.includes('async function loadCaptureRecords('), 'Quick Capture must reload independently from the workspace snapshot');
 assert.ok(source.includes('async function deleteCaptureRecord('), 'Quick Capture deletion must target its independent IndexedDB record');
 assert.ok(source.includes('async function markCaptureMigrationComplete('), 'Legacy captures must be migrated once so deleted notes do not reappear');
