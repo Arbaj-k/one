@@ -99,7 +99,7 @@ assert.ok(source.includes('confirm-pending-action') && source.includes('cancel-p
 
 // Universal retrieval must not fall back to unrelated records when a query has no match.
 assert.ok(aiContextSource.includes('else if(matches.length)selectedTasks=matches.map(item=>item.task).slice(0,40);'), 'Task retrieval must prefer matched records before the explicit full-list fallback');
-assert.ok(source.includes("else if(/\\b(?:my|mere|meri|saare|all|list|show|batao|dikhao|tasks?|todos?|pending|to.?do|kaam|kam|karna|karne|baaki|bache|adhure)\\b|मेरे|मेरी|काम|कार्य|बाकी|बचे|टास्क/iu.test(String(question||''))"), 'Task retrieval may return all tasks only for explicit list requests');
+assert.ok(aiContextSource.includes("else if(/\\b(?:my|mere|meri|saare|all|list|show|batao|dikhao|tasks?|todos?|pending|to.?do|kaam|kam|karna|karne|baaki|bache|adhure)\\b|मेरे|मेरी|काम|कार्य|बाकी|बचे|टास्क/iu.test(String(question||''))"), 'Task retrieval may return all tasks only for explicit list requests');
 assert.ok(aiContextSource.includes('selectedProjects=matches.map(item=>item.project).slice(0,15);'), 'Project retrieval must return only matched records');
 assert.ok(aiContextSource.includes('selectedMemories=ranked.map(item=>item.memory).slice(0,15);'), 'Memory retrieval must return only matched records');
 
