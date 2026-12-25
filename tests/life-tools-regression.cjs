@@ -83,7 +83,7 @@ assert.ok(source.includes('current.forEach(function(item){if(item&&item.id&&!byI
 assert.ok(!source.includes('if(!saved.migrationComplete)current.forEach'), 'An empty dedicated store must never erase captures from the workspace snapshot');
 assert.ok(source.includes('var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)})'), 'Workspace-only captures must be copied into dedicated storage even after an old migration marker exists');
 assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
-assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence');
+assert.ok(source.includes("if(typeof C.persist==='function')C.persist();"), 'Scratchpad save must persist its workspace snapshot as well as IndexedDB');
 (async()=>{
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
  const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
@@ -100,7 +100,7 @@ assert.ok(!source.includes('return C.persist()'), 'Scratchpad save must not depe
  await new Promise(resolve=>setTimeout(resolve,20));
  assert.equal(savedCapture.content,'A note that must survive reload','Note should be written to independent storage');
  assert.equal(context.data.lifeTools.scratchpad[0].content,'A note that must survive reload','Saved note should appear in the capture list');
- assert.equal(persistCalls,0,'Quick Capture must not invoke the quota-sensitive whole-workspace save');
+ assert.equal(persistCalls,1,'Quick Capture must persist the updated workspace snapshot after IndexedDB save');
  assert.equal(renderCalls,1,'Successful save should refresh the visible workspace');
  assert.match(toastMessage,/saved on this device/i);
  console.log('Quick Capture independent-save regression checks passed.');
