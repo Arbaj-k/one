@@ -1992,8 +1992,18 @@ async function convertDocumentToJSON(id){
   const token=await getStudentBrainAIToken();
   // Privacy mode: original PDF/image bytes stay in IndexedDB and are never read into a cloud request.
   if(!String(doc.extractedText||'').trim())throw new Error('No locally extracted text is available. Retry local OCR or upload a clearer scan.');
-  // Send extracted text only. Never send original PDF/image bytes or a cloud storage path.
-  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText})});
+  // Original files stay on-device by default. If the user explicitly enabled
+  // Documents AI sharing, send a small image to Gemini Vision for non-text details.
+  let originalFile;
+  if(String(doc.mimeType||'').toLowerCase().startsWith('image/')&&data.aiPrivacy?.documents===true){
+   const saved=await getOriginalDocument(id);
+   if(saved?.blob&&saved.blob.size<=3*1024*1024){
+    const bytes=new Uint8Array(await saved.blob.arrayBuffer());let binary='';
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+    originalFile={mimeType:doc.mimeType,dataBase64:btoa(binary)};
+   }
+  }
+  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText,...(originalFile?{originalFile}:{})})});
   let payload={};try{payload=await response.json()}catch{}
   if(!response.ok)throw new Error(payload.error||'Document conversion failed.');
   if(!payload.json||typeof payload.json!=='object'||Array.isArray(payload.json)||!payload.json.structured_data||typeof payload.json.structured_data!=='object')throw new Error('Generated JSON did not pass validation.');
