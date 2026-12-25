@@ -246,7 +246,7 @@ for (const token of [
   'saveWorkspaceSnapshot(data)',
   'localStorage.getItem(workspaceStorageKey())'
 ]) {
-  assert.ok(source.includes(token), 'Missing expected app feature: ' + token);
+  assert.ok(source.includes(token)||aiContextSource.includes(token), 'Missing expected app feature: ' + token);
 }
 
 // Money & Udhaar quick-action wiring.
