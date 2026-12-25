@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const workspaceIntelligence = readFileSync(new URL('../workspace-intelligence.js', import.meta.url), 'utf8');
 const loanSharing = readFileSync(new URL('../loan-sharing.js', import.meta.url), 'utf8');
 assert.match(app, /function workspaceTimezone\(\)\{try\{return Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone\|\|'UTC'\}/, 'Workspace dates must follow the device IANA timezone.');
 assert.ok(app.includes('timeZone:workspaceTimezone()'), 'Today and local reminder day checks must use the workspace timezone.');
 assert.ok(app.includes("today|today'?s|aaj|aaj\\s+ka|aaj\\s+ki|aaj\\s+ke"), 'Explicit today/aaj wording must override ambiguous kal/yesterday matching.');
-const buildStart=app.indexOf('async function buildStudentBrainAIRequest(');
-const buildEnd=app.indexOf('async function requestStudentBrainAI(',buildStart);
-const buildSource=app.slice(buildStart,buildEnd);
+const buildStart=workspaceIntelligence.indexOf('window.buildStudentBrainAIRequest=async function(');
+const buildEnd=workspaceIntelligence.indexOf('\n};\n})();',buildStart);
+const buildSource=workspaceIntelligence.slice(buildStart,buildEnd);
 assert.ok(buildSource.indexOf('const contextProject=')>=0 && buildSource.indexOf('const contextProject=')<buildSource.indexOf('if(!targetDocId&&contextProject)'), 'Project context must be initialized before linked-document retrieval.');
 assert.ok(buildSource.indexOf('const asksProjects=')>=0 && buildSource.indexOf('const asksProjects=')<buildSource.indexOf('const asksTasks='), 'Project intent must be initialized before task intent reads it.');
 // Mess/hostel meal schedules use a different structured schema from class timetables.
