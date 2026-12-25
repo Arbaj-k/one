@@ -474,29 +474,27 @@ assert.ok(push.includes('notification_type:"daily_digest"') && push.includes('Yo
 assert.ok(push.includes('doc.expiresOn<=addLocalDays(date,7)') && push.includes('Document expiry:'), 'Daily digest must include upcoming and overdue document expiry reminders.');
 assert.ok(push.includes('const loans=expenses.filter') && push.includes('Collect from ') && push.includes('Repay '), 'Daily digest must include outstanding Udhaar due reminders.');
 
-// Quick Capture must refresh its data reference after persist() replaces the workspace snapshot.
+// Quick Capture uses a dedicated IndexedDB record per note, independent of the full workspace snapshot.
 const lifeTools = readFileSync(new URL('../one-life-tools.js', import.meta.url), 'utf8');
-assert.ok(app.includes('getData:()=>data'), 'Life tools must be able to read the latest workspace object after persistence.');
-assert.ok(lifeTools.includes('return C.persist()') && lifeTools.includes("if(typeof C.getData==='function')C.data=C.getData();"), 'Scratchpad must await persistence and refresh its workspace reference before verifying and rendering a saved capture.');
-
-// Quick Capture persistence must confirm either localStorage or the IndexedDB workspace snapshot.
-const lifeToolsSource = readFileSync(new URL('../one-life-tools.js', import.meta.url), 'utf8');
+const lifeToolsSource = lifeTools;
 const lifeToolsCss = readFileSync(new URL('../one-life-tools.css', import.meta.url), 'utf8');
-const persistStart = app.indexOf('function persist(){');
-const persistEnd = app.indexOf('function queueCloudSave(){', persistStart);
-const persistSource = app.slice(persistStart, persistEnd);
-assert.ok(app.includes('getData:()=>data'), 'Life Tools must receive the current workspace object after persistence.');
-assert.ok(persistSource.includes('return indexedDbSave.then(indexedDbSaved=>({localSaved,indexedDbSaved}))'), 'Workspace persistence must report localStorage and IndexedDB outcomes.');
-assert.ok(lifeToolsSource.includes('result.localSaved||result.indexedDbSaved'), 'Quick Capture must accept a confirmed durable local or IndexedDB save.');
-assert.ok(lifeToolsSource.includes('Your note is still in the box'), 'Quick Capture must preserve the draft when durable storage fails.');
+assert.ok(app.includes('getData:()=>data'), 'Life tools must receive the latest workspace data accessor.');
+assert.ok(lifeToolsSource.includes('async function saveCaptureRecord('), 'Quick Capture must save directly to its own IndexedDB record.');
+assert.ok(lifeToolsSource.includes('async function loadCaptureRecords('), 'Quick Capture must reload its independent IndexedDB records.');
+assert.ok(lifeToolsSource.includes('async function deleteCaptureRecord('), 'Quick Capture must delete its independent IndexedDB record.');
+assert.ok(lifeToolsSource.includes('async function markCaptureMigrationComplete('), 'Legacy captures must be marked migrated once.');
+assert.ok(lifeToolsSource.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must call the dedicated capture save.');
+assert.ok(!lifeToolsSource.includes('return C.persist()'), 'Scratchpad save must not depend on whole-workspace persistence.');
+assert.ok(lifeToolsSource.includes('saved.migrationComplete'), 'Deleted captures must not be restored from stale legacy workspace data.');
+assert.ok(lifeToolsSource.includes('Saved captures could not be loaded'), 'Capture loading errors must be shown without clearing the draft.');
 assert.ok(lifeToolsSource.includes('life-capture-status') && lifeToolsCss.includes('.life-capture-status.is-error'), 'Quick Capture must show accessible inline save feedback.');
 assert.ok(lifeToolsCss.includes('body.kuro .life-scratch textarea:focus'), 'Quick Capture must provide a visible keyboard focus state.');
 
 // Android Universal Quick Capture share-target and voice entry points.
-assert.ok(app.includes("async function consumeOneShareInbox()") && app.includes("readOneShareInbox()"), 'Shared content must be consumed from the service-worker inbox.');
-assert.ok(app.includes("data.notes.unshift") && app.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
-assert.ok(app.includes("processUploadedDocuments([file])"), 'Shared PDFs and images must enter the existing Document Vault pipeline.');
-assert.ok(app.includes('const receiptText=ocr||savedDocument?.extractedText') && app.includes("openForm('expense')"), 'Receipt screenshots must be identified and offered as prefilled expenses.');
+assert.ok(app.includes("async function consumeOneShareInbox()") && lifeToolsSource.includes('async function readOneShareInbox()'), 'Shared content must be consumed from the service-worker inbox.');
+assert.ok(lifeToolsSource.includes("workspace.notes.unshift") && lifeToolsSource.includes("Shared text saved as a note"), 'Shared text and links must be saved as notes.');
+assert.ok(lifeToolsSource.includes("C.processUploadedDocuments([file])"), 'Shared PDFs and images must enter the existing Document Vault pipeline.');
+assert.ok(lifeToolsSource.includes('const receiptText=ocr||savedDocument?.extractedText') && lifeToolsSource.includes("C.openForm('expense')"), 'Receipt screenshots must be identified and offered as prefilled expenses.');
 assert.ok(app.includes("function quickCaptureVoice()") && app.includes("sendChat(transcript)"), 'Voice capture must route speech into Ask One.');
 assert.ok(app.includes("switchAccountWorkspace(event.detail?.user||null).then(()=>consumeOneShareInbox())"), 'Share inbox must retry after account workspace activation.');
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));

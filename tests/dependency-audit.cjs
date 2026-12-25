@@ -53,8 +53,14 @@ for (const file of jsFiles) {
   if (excludedRuntimeFiles.has(file)) continue;
   assert.ok(directScripts.has(file) || dynamicScripts.has(file), 'Root JavaScript file is not reachable from the homepage: ' + file);
 }
+const lazyStylesheets = new Set(['one-life-tools.css']);
 for (const file of cssFiles) {
-  assert.ok(html.includes(file), 'Root stylesheet is not referenced by the homepage: ' + file);
+  const directlyLoaded = html.includes(file);
+  const loadedWithFeature = lazyStylesheets.has(file) && app.includes("link.href='one-life-tools.css?v=");
+  assert.ok(directlyLoaded || loadedWithFeature, 'Root stylesheet is not reachable from the homepage: ' + file);
+  if (lazyStylesheets.has(file)) {
+    assert.ok(read('service-worker.js').includes('./' + file), 'Lazy-loaded stylesheet must remain available in the PWA cache: ' + file);
+  }
 }
 assert.ok(jsFiles.includes('service-worker.js'), 'Service worker source must exist');
 assert.ok(cssFiles.includes('styles.css'), 'Base stylesheet must exist');
