@@ -42,15 +42,16 @@
  Object.defineProperty(Element.prototype,'__oneDomGuard',{value:true});
  window.OneSafeUrl=value=>{try{const url=new URL(String(value||''),location.href);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:''}catch(_){return ''}};
 })();
-let oneLifeToolsLoad=null,oneLifeToolsCssLoad=null;
+let oneLifeToolsLoad=null,oneLifeToolsCssLoad=null,oneLifeToolsContext=null;
 function ensureOneLifeToolsCss(){
  if(document.querySelector('link[data-one-life-tools-css]'))return Promise.resolve(true);
  if(!oneLifeToolsCssLoad)oneLifeToolsCssLoad=new Promise(resolve=>{const link=document.createElement('link');link.rel='stylesheet';link.href='one-life-tools.css?v=20261225-lazy1';link.dataset.oneLifeToolsCss='true';link.onload=()=>resolve(true);link.onerror=()=>{oneLifeToolsCssLoad=null;link.remove();resolve(false)};document.head.appendChild(link)});
  return oneLifeToolsCssLoad;
 }
 function ensureOneLifeTools(context){
- if(window.OneLifeTools){window.OneLifeTools.enhance?.(context);return Promise.resolve(true)}
- if(!oneLifeToolsLoad)oneLifeToolsLoad=ensureOneLifeToolsCss().then(()=>new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261225-dedicated-db1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)})).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(context);return true});
+ if(context)oneLifeToolsContext=context;
+ if(window.OneLifeTools){window.OneLifeTools.enhance?.(oneLifeToolsContext||context);return Promise.resolve(true)}
+ if(!oneLifeToolsLoad)oneLifeToolsLoad=ensureOneLifeToolsCss().then(()=>new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261225-context-race1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)})).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(oneLifeToolsContext);return true});
  return oneLifeToolsLoad;
 }
 let oneUpgradesLoad=null,oneUpgradesContext=null,askCommandUiLoad=null;
