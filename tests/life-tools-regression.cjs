@@ -70,8 +70,8 @@ assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should sh
 
 assert.ok(source.includes("if(ctx.page==='overview'){home(root);var captureWorkspace=")&&source.includes("loadCaptures().then(function(){if(C&&((C.workspaceKey||'student-brain-data-v1-guest')===captureWorkspace)"), 'Homepage must reload saved Quick Captures after a browser refresh');
 assert.ok(source.includes("captureWorkspace=ctx.workspaceKey||'student-brain-data-v1-guest'"), 'Homepage capture refresh must stay scoped to the active workspace');
-assert.ok(source.includes('root.isConnected)refreshHomeScratchpad(root)'), 'Homepage capture refresh must survive app context replacement during rerender');
-assert.ok(!source.includes('if(C===ctx)refreshHomeScratchpad(root)'), 'A stale context identity must not suppress the homepage capture refresh');
+assert.ok(source.includes("typeof document.querySelector==='function'?document.querySelector('#page-content'):root")&&source.includes('if(activeRoot)refreshHomeScratchpad(activeRoot)'), 'Initial capture load must refresh the currently mounted page, not a detached render root');
+assert.ok(source.includes("(C.workspaceKey||'student-brain-data-v1-guest')!==captureWorkspace"), 'Initial capture refresh must remain scoped to the workspace that started the load');
 assert.ok(source.includes('async function saveCaptureRecord('), 'Quick Capture must have an independent IndexedDB save path');
 assert.ok(source.includes("function invalidateCaptureLoad(){captureLoadGeneration++;captureLoadPromise=null;captureLoadWorkspace=''}"), 'Quick Capture must invalidate cached records after writes');
 assert.ok(source.includes("item.key.indexOf(workspace+':')===0&&item.data"), 'Quick Capture reads must be isolated to the active workspace');
