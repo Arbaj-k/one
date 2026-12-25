@@ -104,6 +104,11 @@ const convertStart=app.indexOf('async function convertDocumentToJSON');
 const convertEnd=app.indexOf('function downloadDocumentJSON',convertStart);
 const convertSource=app.slice(convertStart,convertEnd);
 assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document conversion may send extracted text');
+assert.ok(app.includes('function saveImageKnowledgeNote(doc){'),'uploaded images must create a linked knowledge note');
+assert.ok(app.includes("doc.structuredSearchText=JSON.stringify(payload.json);saveImageKnowledgeNote(doc);persist();"),'successful image JSON conversion must save the note before persisting');
+assert.ok(app.includes("sourceDocumentId:String(note.sourceDocumentId||'')"),'AI note context must retain generated-note provenance');
+assert.ok(app.includes("selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId)"),'generated image notes must respect the Documents AI privacy toggle');
+
 assert.ok(!convertSource.includes('dataBase64'),'original file bytes must not be base64-encoded for cloud conversion');
 assert.ok(!convertSource.includes('getOriginalDocument(')&&!convertSource.includes('.download(')&&!convertSource.includes('storage.from('),'document conversion must not download original files from cloud storage');
 // Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
