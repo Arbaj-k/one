@@ -50,7 +50,7 @@ async function loadCaptureRecords(){
    request.onsuccess=async function(){
     try{
      var all=request.result||[],hasMarker=all.some(function(item){return item&&item.key===marker});
-     if(hasMarker){resolve(all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data}).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)}));database.close();return}
+     if(hasMarker){var saved=all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data}).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)});saved.migrationComplete=true;resolve(saved);database.close();return}
      var legacy=await readLegacyCaptures(),legacyCaptures=legacy.captures||[];
      var captures=all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data});
      var seen=new Set(captures.map(function(item){return item.id}));legacyCaptures.forEach(function(item){if(item&&item.id&&!seen.has(item.id)){captures.push(item);seen.add(item.id)}});
