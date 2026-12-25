@@ -83,9 +83,9 @@ assert.ok(aiContextSource.includes('const asksMoney=overviewIntent||'), 'Ask One
 assert.ok(source.includes('function isDocumentContentQuestion(question)'), 'Document Q&A intent detection is missing');
 assert.ok(source.includes('if(!targetDocId&&asksTimetableContext&&'), 'Only explicit timetable/document questions may select a timetable upload; weekday chat must not auto-select an unrelated file');
 assert.ok(source.includes('const asksTimetable=/\\b(?:time ?table|timetable|class ?schedule|lecture ?schedule|periods?|lectures?|classes|which subject|what subject|friday|monday|tuesday|wednesday|thursday|saturday|sunday)'), 'Timetable questions must use uploaded document context even when the user does not mention PDF/image');
-assert.ok(aiContextSource.includes('(hasUploadedDocuments&&(asksTimetable||'), 'Uploaded timetable and referenced-document questions must bypass Tasks/Notes clarification');
+assert.ok(source.includes('(hasUploadedDocuments&&(asksTimetable||'), 'Uploaded timetable and referenced-document questions must bypass Tasks/Notes clarification');
 assert.ok(source.includes('pdf|image|photo|document|file)\\s+(?:se|mein|me|ka|ki|ke|ko|par|about|from)'), 'Hindi/Hinglish document references must trigger document Q&A');
-assert.ok(aiContextSource.includes('return (mentionsFile&&(asksContent||refersToCurrentFile)&&!isFileLookup)||(hasUploadedDocuments&&(asksTimetable||asksExamDetails||((refersToCurrentFile||asksDocumentField)&&asksContent&&!strongWorkspaceIntent)));'), 'Document and contextual timetable questions must route to document evidence without stealing workspace commands');
+assert.ok(source.includes('return (mentionsFile&&(asksContent||refersToCurrentFile)&&!isFileLookup)||(hasUploadedDocuments&&(asksTimetable||asksExamDetails||((refersToCurrentFile||asksDocumentField)&&asksContent&&!strongWorkspaceIntent)));'), 'Document and contextual timetable questions must route to document evidence without stealing workspace commands');
 assert.ok(aiContextSource.includes('const expenses=asksMoney?'), 'Unrelated money records must not be sent to AI');
 assert.ok(aiContextSource.includes('const studySessions=asksRoutines?'), 'Unrelated routine records must not be sent to AI');
 assert.ok(source.includes('function isAskOneReadOnlyQuestion(question)'), 'Ask One must identify read-only questions before action planning');
