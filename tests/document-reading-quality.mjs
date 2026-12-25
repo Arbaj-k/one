@@ -109,7 +109,7 @@ assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document co
 assert.ok(documentExtractorSource.includes('function saveImageKnowledgeNote(doc){'),'uploaded images must create a linked knowledge note');
 assert.ok(app.includes('window.StudentBrainDocumentExtractor?.saveImageKnowledgeNote(doc);'),'successful image JSON conversion must save the note before persisting');
 assert.ok(workspaceIntelligence.includes("sourceDocumentId:String(note.sourceDocumentId||'')"),'AI note context must retain generated-note provenance');
-assert.ok(workspaceIntelligence.includes("selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId)"),'generated image notes must respect the Documents AI privacy toggle');
+assert.ok(app.includes("selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId)"),'generated image notes must respect the Documents AI privacy toggle');
 
 assert.ok(convertSource.includes("data.aiPrivacy?.documents===true"),'image bytes may be sent to Gemini Vision only when Documents AI sharing is explicitly enabled');
 assert.ok(convertSource.includes('saved.blob.size<=3*1024*1024'),'inline visual analysis must enforce the 3 MB source-image limit');
