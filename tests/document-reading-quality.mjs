@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-const extractor=readFileSync(new URL('../document-extractor.js',import.meta.url),'utf8');
+const documentExtractorSource=readFileSync(new URL('../document-extractor.js',import.meta.url),'utf8');
 const extractionStart=app.indexOf('function splitDocumentIntoChunks');
 const extractionEnd=app.indexOf('async function buildStudentBrainAIRequest',extractionStart);
 assert.ok(extractionStart>=0&&extractionEnd>extractionStart,'document extraction/retrieval helpers must exist');
@@ -105,7 +105,7 @@ const convertStart=app.indexOf('async function convertDocumentToJSON');
 const convertEnd=app.indexOf('function downloadDocumentJSON',convertStart);
 const convertSource=app.slice(convertStart,convertEnd);
 assert.ok(convertSource.includes('extractedText:doc.extractedText'),'document conversion may send extracted text');
-assert.ok(extractor.includes('function saveImageKnowledgeNote(doc){'),'uploaded images must create a linked knowledge note');
+assert.ok(documentExtractorSource.includes('function saveImageKnowledgeNote(doc){'),'uploaded images must create a linked knowledge note');
 assert.ok(app.includes('window.StudentBrainDocumentExtractor?.saveImageKnowledgeNote(doc);'),'successful image JSON conversion must save the note before persisting');
 assert.ok(app.includes("sourceDocumentId:String(note.sourceDocumentId||'')"),'AI note context must retain generated-note provenance');
 assert.ok(app.includes("selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId)"),'generated image notes must respect the Documents AI privacy toggle');
