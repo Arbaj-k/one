@@ -109,8 +109,10 @@ assert.ok(app.includes("doc.structuredSearchText=JSON.stringify(payload.json);sa
 assert.ok(app.includes("sourceDocumentId:String(note.sourceDocumentId||'')"),'AI note context must retain generated-note provenance');
 assert.ok(app.includes("selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId)"),'generated image notes must respect the Documents AI privacy toggle');
 
-assert.ok(!convertSource.includes('dataBase64'),'original file bytes must not be base64-encoded for cloud conversion');
-assert.ok(!convertSource.includes('getOriginalDocument(')&&!convertSource.includes('.download(')&&!convertSource.includes('storage.from('),'document conversion must not download original files from cloud storage');
+assert.ok(convertSource.includes("data.aiPrivacy?.documents===true"),'image bytes may be sent to Gemini Vision only when Documents AI sharing is explicitly enabled');
+assert.ok(convertSource.includes('saved.blob.size<=3*1024*1024'),'inline visual analysis must enforce the 3 MB source-image limit');
+assert.ok(convertSource.includes('originalFile={mimeType:doc.mimeType,dataBase64:btoa(binary)}'),'opted-in image uploads must include the original image for vision extraction');
+assert.ok(!convertSource.includes('.download(')&&!convertSource.includes('storage.from('),'document conversion must not download original files from cloud storage');
 // Structured OCR contract: exact transcription, dates/events, document type and searchable summary.
 assert.ok(endpoint.includes('exact_text_ocr'),'structured OCR must preserve complete verbatim text');
 assert.ok(endpoint.includes('key_dates_events'),'structured OCR must extract dates and events');
