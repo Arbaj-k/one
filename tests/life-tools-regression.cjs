@@ -30,6 +30,10 @@ for(const marker of ['.life-home-tools{','min-height:44px','@media(max-width:700
 // AI provider diagnostics must never leak raw model/version/quota errors into the UI.
 const appSource = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 assert.ok(appSource.includes('function friendlyAIError(error)'), 'AI errors should be mapped to friendly copy');
+assert.ok(appSource.includes('oneLifeToolsContext=null'), 'Quick Capture lazy loader must retain the latest rendered page context');
+assert.ok(appSource.includes('if(context)oneLifeToolsContext=context;'), 'Quick Capture loader must update its context on every render while the script is loading');
+assert.ok(appSource.includes("window.OneLifeTools?.enhance?.(oneLifeToolsContext)"), 'Quick Capture script load must enhance the latest mounted page, not a detached initial render');
+assert.ok(appSource.includes('20261225-context-race1'), 'Quick Capture loader must bypass stale cached script versions');
 assert.ok(appSource.includes('AI is busy right now.'), 'Quota/rate-limit errors should use calm user-facing copy');
 assert.ok(appSource.includes('temporarily unavailable while it reconnects'), 'Model/version errors should be hidden from users');
 assert.ok(appSource.includes('friendlyAIError(error)'), 'AI and document conversion flows should use friendly error copy');
