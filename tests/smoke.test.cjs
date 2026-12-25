@@ -81,7 +81,7 @@ assert.ok(/today-bottom-dock[\s\S]*max-width:calc\(100vw - 20px\)/.test(uiSystem
 assert.ok(aiContextSource.includes('const asksTasks=overviewIntent||'), 'Ask One task context must be intent-gated');
 assert.ok(aiContextSource.includes('const asksMoney=overviewIntent||'), 'Ask One money context must be intent-gated');
 assert.ok(source.includes('function isDocumentContentQuestion(question)'), 'Document Q&A intent detection is missing');
-assert.ok(aiContextSource.includes('if(!targetDocId&&asksTimetableContext&&'), 'Only explicit timetable/document questions may select a timetable upload; weekday chat must not auto-select an unrelated file');
+assert.ok(source.includes('if(!targetDocId&&asksTimetableContext&&'), 'Only explicit timetable/document questions may select a timetable upload; weekday chat must not auto-select an unrelated file');
 assert.ok(aiContextSource.includes('const asksTimetable=/\\b(?:time ?table|timetable|class ?schedule|lecture ?schedule|periods?|lectures?|classes|which subject|what subject|friday|monday|tuesday|wednesday|thursday|saturday|sunday)'), 'Timetable questions must use uploaded document context even when the user does not mention PDF/image');
 assert.ok(aiContextSource.includes('(hasUploadedDocuments&&(asksTimetable||'), 'Uploaded timetable and referenced-document questions must bypass Tasks/Notes clarification');
 assert.ok(source.includes('pdf|image|photo|document|file)\\s+(?:se|mein|me|ka|ki|ke|ko|par|about|from)'), 'Hindi/Hinglish document references must trigger document Q&A');
