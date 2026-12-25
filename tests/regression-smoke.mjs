@@ -385,10 +385,10 @@ assert.ok(vm.runInContext("isTimetableQuestion('Aaj meri kaunsi class hai?')", r
 retrievalSandbox.savedScheduleDoc = {id:'weekly',name:'My Class Timetable.pdf',extractedJson:{document_type:'timetable',structured_data:{timetable:[{day:'Monday',subject:'Data Structures',start_time:'09:00 AM',end_time:'10:00 AM'}]}}};
 const persistedScheduleJSON = vm.runInContext("savedTimetableJSON(savedScheduleDoc)", retrievalSandbox);
 assert.ok(persistedScheduleJSON.includes('Data Structures') && persistedScheduleJSON.includes('Monday'), 'Persisted weekly timetable JSON must be discoverable even without OCR text.');
-assert.ok(app.includes("Saved structured timetable: "), 'Saved timetable JSON must be injected directly into Ask One document evidence.');
-assert.match(app, /if\(savedTimetableJSON\(doc(?:,question)?\)\)score\+=40/, 'Documents with saved timetable JSON must rank above unrelated uploads.');
+assert.ok(workspaceIntelligence.includes("Saved structured timetable: "), 'Saved timetable JSON must be injected directly into Ask One document evidence.');
+assert.match(workspaceIntelligence, /if\(savedTimetableJSON\(doc(?:,question)?\)\)score\+=40/, 'Documents with saved timetable JSON must rank above unrelated uploads.');
 assert.doesNotThrow(() => new Function(app.slice(retrievalStart, retrievalEnd)), 'Retrieval helpers must remain valid JavaScript.');
-assert.ok(app.includes('timetable:extractTimetableData(aiDocumentExtractedText(doc)).slice(0,50)'), 'Structured timetable rows must be included in AI context using the normalized document text.');
+assert.ok(workspaceIntelligence.includes('timetable:extractTimetableData(aiDocumentExtractedText(doc)).slice(0,50)'), 'Structured timetable rows must be included in AI context using the normalized document text.');
 assert.match(app, /const taskSummary='Save this task\\?/,'Voice task creation must confirm its summary before saving.');
 assert.match(app, /if\(!confirm\(taskSummary\)\)\{toast\('Task not saved'\)/,'Cancelling voice task confirmation must not save.');
 assert.match(app, /const moneySummary='Save this money record\\?/,'Voice money actions must confirm record details before saving.');
