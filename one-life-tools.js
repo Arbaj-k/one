@@ -7,50 +7,81 @@ var uid=()=> 'life-'+Date.now().toString(36)+'-'+Math.random().toString(36).slic
 var day=()=>C&&C.today?C.today():new Date().toLocaleDateString('en-CA');
 function getWorkspaceData(){return C&&typeof C.getData==='function'?C.getData():C.data}
 function db(){var d=C.data.lifeTools;if(!d||typeof d!=='object')d=C.data.lifeTools={scratchpad:[],items:[],daily:{}};d.scratchpad=Array.isArray(d.scratchpad)?d.scratchpad:[];d.items=Array.isArray(d.items)?d.items:[];d.daily=d.daily&&typeof d.daily==='object'?d.daily:{};return d}
-function captureStorageKey(id){return 'quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':'+String(id||'')}
+function captureStorageKey(id){return (C.workspaceKey||'student-brain-data-v1-guest')+':'+String(id||'')}
 function openCaptureDatabase(){
  return new Promise(function(resolve,reject){
   if(!window.indexedDB){reject(new Error('This browser does not support device storage.'));return}
-  var request=window.indexedDB.open('student-brain-files-v1',2);
-  request.onupgradeneeded=function(){var database=request.result;if(!database.objectStoreNames.contains('files'))database.createObjectStore('files',{keyPath:'id'});if(!database.objectStoreNames.contains('workspace'))database.createObjectStore('workspace',{keyPath:'key'})};
+  var request=window.indexedDB.open('one-quick-capture-v1',1);
+  request.onupgradeneeded=function(){var database=request.result;if(!database.objectStoreNames.contains('captures'))database.createObjectStore('captures',{keyPath:'key'})};
   request.onsuccess=function(){resolve(request.result)};
-  request.onerror=function(){reject(request.error||new Error('Could not open device storage.'))};
+  request.onerror=function(){reject(request.error||new Error('Could not open Quick Capture storage.'))};
+  request.onblocked=function(){reject(new Error('Quick Capture storage is busy in another tab. Close other One tabs and try again.'))};
+ });
+}
+function readLegacyCaptures(){
+ return new Promise(function(resolve){
+  var request;try{request=window.indexedDB.open('student-brain-files-v1')}catch(_){resolve({captures:[],migrationComplete:false});return}
+  request.onerror=function(){resolve({captures:[],migrationComplete:false})};
+  request.onsuccess=function(){
+   var database=request.result;
+   if(!database.objectStoreNames.contains('workspace')){database.close();resolve({captures:[],migrationComplete:false});return}
+   var tx;try{tx=database.transaction('workspace','readonly');var get=tx.objectStore('workspace').getAll();get.onsuccess=function(){
+    var all=get.result||[],prefix='quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':',marker='quick-capture-migrated:'+(C.workspaceKey||'student-brain-data-v1-guest');
+    resolve({captures:all.filter(function(item){return item&&typeof item.key==='string'&&item.key.indexOf(prefix)===0&&item.data}).map(function(item){return item.data}),migrationComplete:all.some(function(item){return item&&item.key===marker})});
+   };get.onerror=function(){resolve({captures:[],migrationComplete:false})};tx.oncomplete=function(){database.close()};tx.onerror=function(){database.close()};
+   }catch(_){database.close();resolve({captures:[],migrationComplete:false})}
+  };
  });
 }
 async function saveCaptureRecord(capture){
  if(!capture||!capture.id||!String(capture.content||'').trim())throw new Error('Add some text before saving.');
  var database=await openCaptureDatabase(),record={id:String(capture.id),content:String(capture.content).slice(0,2000),created:Number(capture.created)||Date.now()};
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').put({key:captureStorageKey(record.id),data:record,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
+  var tx;try{tx=database.transaction('captures','readwrite');tx.objectStore('captures').put({key:captureStorageKey(record.id),data:record,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
   tx.oncomplete=function(){database.close();resolve(record)};
   tx.onerror=function(){var error=tx.error||new Error('Quick Capture could not be saved on this device.');database.close();reject(error)};
   tx.onabort=function(){var error=tx.error||new Error('Quick Capture save was cancelled.');database.close();reject(error)};
  });
 }
 async function loadCaptureRecords(){
- var database=await openCaptureDatabase(),prefix='quick-capture:'+(C.workspaceKey||'student-brain-data-v1-guest')+':',marker='quick-capture-migrated:'+(C.workspaceKey||'student-brain-data-v1-guest');
+ var database=await openCaptureDatabase(),workspace=C.workspaceKey||'student-brain-data-v1-guest',marker='quick-capture-migrated:'+workspace;
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readonly');var request=tx.objectStore('workspace').getAll();
-   request.onsuccess=function(){var all=request.result||[],captures=all.filter(function(item){return item&&typeof item.key==='string'&&item.key.indexOf(prefix)===0&&item.data}).map(function(item){return item.data}).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)});captures.migrationComplete=all.some(function(item){return item&&item.key===marker});resolve(captures)};
-   request.onerror=function(){reject(request.error||new Error('Saved captures could not be loaded.'))};
+  var tx;try{tx=database.transaction('captures','readonly');var request=tx.objectStore('captures').getAll();
+   request.onsuccess=async function(){
+    try{
+     var all=request.result||[],hasMarker=all.some(function(item){return item&&item.key===marker});
+     if(hasMarker){var saved=all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data}).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)});saved.migrationComplete=true;resolve(saved);database.close();return}
+     var legacy=await readLegacyCaptures(),legacyCaptures=legacy.captures||[];
+     var captures=all.filter(function(item){return item&&item.key!==marker&&item.data}).map(function(item){return item.data});
+     var seen=new Set(captures.map(function(item){return item.id}));legacyCaptures.forEach(function(item){if(item&&item.id&&!seen.has(item.id)){captures.push(item);seen.add(item.id)}});
+     if(legacy.migrationComplete){
+      var write=database.transaction('captures','readwrite'),store=write.objectStore('captures');
+      legacyCaptures.forEach(function(item){if(item&&item.id)store.put({key:captureStorageKey(item.id),data:item,savedAt:Date.now()})});
+      store.put({key:marker,data:true,savedAt:Date.now()});
+      write.oncomplete=function(){database.close();captures.migrationComplete=true;resolve(captures.sort(function(a,b){return Number(b.created||0)-Number(a.created||0)}))};
+      write.onerror=function(){database.close();reject(write.error||new Error('Quick Capture migration could not be completed.'))};
+      write.onabort=function(){database.close();reject(write.error||new Error('Quick Capture migration was cancelled.'))};
+     }else{database.close();captures.migrationComplete=false;resolve(captures.sort(function(a,b){return Number(b.created||0)-Number(a.created||0)}))}
+    }catch(error){database.close();reject(error)}
+   };
+   request.onerror=function(){database.close();reject(request.error||new Error('Saved captures could not be loaded.'))};
   }catch(error){database.close();reject(error);return}
-  tx.oncomplete=function(){database.close()};
   tx.onerror=function(){database.close();reject(tx.error||new Error('Saved captures could not be loaded.'))};
  });
 }
 async function markCaptureMigrationComplete(){
  var database=await openCaptureDatabase(),key='quick-capture-migrated:'+(C.workspaceKey||'student-brain-data-v1-guest');
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').put({key,data:true,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
+  var tx;try{tx=database.transaction('captures','readwrite');tx.objectStore('captures').put({key,data:true,savedAt:Date.now()})}catch(error){database.close();reject(error);return}
   tx.oncomplete=function(){database.close();resolve(true)};
   tx.onerror=function(){var error=tx.error||new Error('Capture migration status could not be saved.');database.close();reject(error)};
-  tx.onabort=function(){var error=tx.error||new Error('Capture migration status was cancelled.');database.close();reject(error)};
+  tx.onabort=function(){var error=tx.error||new Error('Capture migration was cancelled.');database.close();reject(error)};
  });
 }
 async function deleteCaptureRecord(id){
  var database=await openCaptureDatabase();
  return new Promise(function(resolve,reject){
-  var tx;try{tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').delete(captureStorageKey(id))}catch(error){database.close();reject(error);return}
+  var tx;try{tx=database.transaction('captures','readwrite');tx.objectStore('captures').delete(captureStorageKey(id))}catch(error){database.close();reject(error);return}
   tx.oncomplete=function(){database.close();resolve(true)};
   tx.onerror=function(){var error=tx.error||new Error('Saved capture could not be deleted.');database.close();reject(error)};
   tx.onabort=function(){var error=tx.error||new Error('Capture deletion was cancelled.');database.close();reject(error)};
@@ -142,7 +173,8 @@ function captureSort(item){var kind=classifyCapture(item.content),raw=String(ite
 function story(){var s=stats(),cv=document.createElement('canvas');cv.width=1080;cv.height=1920;var x=cv.getContext('2d'),g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#101c35');g.addColorStop(1,'#315c83');x.fillStyle=g;x.fillRect(0,0,1080,1920);x.fillStyle='#b9d8ff';x.font='bold 38px Arial';x.fillText('ONE  /  MONTHLY RECAP',90,150);x.fillStyle='#fff';x.font='bold 92px Arial';x.fillText(s.month,90,330);x.font='42px Arial';x.fillStyle='#d9e8fa';x.fillText('A month of small wins.',90,410);[['TASKS COMPLETED',String(s.done)],['TOTAL SPENDING',money(s.spent)],['TOP EXPENSE CATEGORY',s.top],['CURRENT HABIT STREAK',s.streak+' days']].forEach((c,i)=>{var y=540+i*270;x.fillStyle='rgba(255,255,255,.10)';x.beginPath();if(x.roundRect)x.roundRect(80,y,920,220,34);else x.rect(80,y,920,220);x.fill();x.fillStyle='#b9d8ff';x.font='bold 28px Arial';x.fillText(c[0],130,y+72);x.fillStyle='#fff';x.font=c[1].length>18?'bold 42px Arial':'bold 66px Arial';x.fillText(c[1],130,y+160)});x.fillStyle='#d9e8fa';x.font='30px Arial';x.fillText('Made with One',90,1780);cv.toBlob(async blob=>{if(!blob){C.toast('Could not create story card');return}var file=new File([blob],'one-recap-'+s.month+'.png',{type:'image/png'});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'My One monthly recap'});else{var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);C.toast('Story card saved as PNG')}}catch(e){if(e.name!=='AbortError')C.toast('Could not share story card')}})}
 function careerMarkup(){var markup=hub(),start=markup.indexOf('<section class="life-card"><div class="life-card-head"><div><span class="life-eyebrow">CAREER WORKSPACE');var end=markup.indexOf('<section class="life-card"><span class="life-eyebrow">MONTHLY RECAP',start);if(start<0||end<0)return '';return '<div class="life-career">'+markup.slice(start,end)+'</div>'}
 function home(root){if(!root||root.querySelector('.life-home-tools'))return;var el=document.createElement('section');el.className='life-home-tools';el.innerHTML=scratch()+'<section class="life-card life-recap"><span class="life-eyebrow">MONTHLY RECAP</span><h3>Share your progress</h3><p>Make a story card from your tasks, spending and habit activity.</p><button class="btn small" data-life-action="share">Create story card</button></section>'+careerMarkup();root.append(el)}
-function enhance(ctx){if(!ctx||!ctx.root||!ctx.data)return;C=ctx;db();migrateLegacyExamsToTasks();var root=ctx.root;if(ctx.page==='overview')home(root);if(ctx.page==='projects'){if(!root.querySelector('.life-budget-overview')){var first=root.querySelector('.project-card');(first||root.firstElementChild)?.before(document.createRange().createContextualFragment(portfolioMarkup(ctx.data.projects,ctx.data.expenses)))}root.querySelectorAll('.project-card').forEach(card=>{if(card.querySelector('.life-project-budget'))return;var id=card.querySelector('[data-action="edit-project"]')?.dataset.id,p=(ctx.data.projects||[]).find(x=>x.id===id);if(p)card.insertAdjacentHTML('beforeend',projectMarkup(p))})}if(ctx.page==='expenses'&&window.moneyTab==='split'&&!root.querySelector('.life-roommate-note')){var n=document.createElement('section');n.className='life-roommate-note';n.innerHTML='<b>Flatmates or weekend trip?</b><span>Use group names for rent, Wi-Fi, groceries and travel. Shared trip invites and UPI / WhatsApp settlement are already available below.</span>';root.querySelector('.split-bill-create')?.before(n)}}
+function refreshHomeScratchpad(root){var tools=root&&root.querySelector('.life-home-tools'),current=tools&&tools.querySelector('.life-scratch');if(!current)return;var holder=document.createElement('div');holder.innerHTML=scratch();if(holder.firstElementChild)current.replaceWith(holder.firstElementChild)}
+function enhance(ctx){if(!ctx||!ctx.root||!ctx.data)return;C=ctx;db();migrateLegacyExamsToTasks();var root=ctx.root;if(ctx.page==='overview'){home(root);loadCaptures().then(function(){if(C===ctx)refreshHomeScratchpad(root)}).catch(function(){})}if(ctx.page==='projects'){if(!root.querySelector('.life-budget-overview')){var first=root.querySelector('.project-card');(first||root.firstElementChild)?.before(document.createRange().createContextualFragment(portfolioMarkup(ctx.data.projects,ctx.data.expenses)))}root.querySelectorAll('.project-card').forEach(card=>{if(card.querySelector('.life-project-budget'))return;var id=card.querySelector('[data-action="edit-project"]')?.dataset.id,p=(ctx.data.projects||[]).find(x=>x.id===id);if(p)card.insertAdjacentHTML('beforeend',projectMarkup(p))})}if(ctx.page==='expenses'&&window.moneyTab==='split'&&!root.querySelector('.life-roommate-note')){var n=document.createElement('section');n.className='life-roommate-note';n.innerHTML='<b>Flatmates or weekend trip?</b><span>Use group names for rent, Wi-Fi, groceries and travel. Shared trip invites and UPI / WhatsApp settlement are already available below.</span>';root.querySelector('.split-bill-create')?.before(n)}}
 function click(e){var b=e.target.closest('[data-life-action]');if(!b||!C)return;var a=b.dataset.lifeAction,id=b.dataset.id;if(a==='open-capture'){openCapture();return}if(a==='open'){open();return}if(a==='close'){close();return}if(a==='budget'||a==='project-expense'){projectDialog(id,a==='project-expense');return}if(a==='add-item'){addItem(b.dataset.type);return}if(a==='edit-item'){var item=db().items.find(x=>x.id===id);if(item)addItem(item.type,id);return}if(a==='split'){close();C.navigate('expenses','split');return}if(a==='share'){story();return}if(a==='delete-capture'){Promise.resolve(deleteCaptureRecord(id)).then(function(){db().scratchpad=db().scratchpad.filter(x=>x.id!==id);C.render();C.toast('Capture deleted.')}).catch(function(){C.toast('Could not delete this capture. Please try again.')});return}if(a==='sort'){var item=db().scratchpad.find(x=>x.id===id);if(item)captureSort(item);return}if(a==='delete-item'){db().items=db().items.filter(x=>x.id!==id);save();open()}}
 function submit(e){var f=e.target;if(!C)return;if(f.matches('[data-life-form="scratch"]')){e.preventDefault();e.stopPropagation();var text=String(new FormData(f).get('content')||'').trim();if(!text)return;var button=f.querySelector('button[type="submit"]'),status=f.querySelector('.life-capture-status'),capture={id:uid(),content:text,created:Date.now()};if(button){button.disabled=true;button.textContent='Saving…'}if(status){status.textContent='Saving your note on this device…';status.className='life-capture-status is-saving'}Promise.resolve().then(function(){return window.OneLifeTools.saveCapture(capture)}).then(function(){var current=db().scratchpad;db().scratchpad=[capture].concat(current.filter(function(x){return x.id!==capture.id}));if(typeof C.render==='function')C.render();C.toast('Note saved on this device. You can find it under Saved captures.');}).catch(function(error){if(button){button.disabled=false;button.textContent='Save note →'}if(status){status.textContent=error&&error.message?error.message:'Could not save your note. Your text is still here—please try again.';status.className='life-capture-status is-error'}C.toast('Note not saved. Your text is still in the box.')});return}if(f.matches('[data-life-form="item"]')){e.preventDefault();var v=Object.fromEntries(new FormData(f).entries());if(!String(v.title||'').trim())return;db().items=upsertItem(db().items,v,f.dataset.id||'');save();open();return}if(f.matches('[data-life-form="project"]')){e.preventDefault();var p=(C.data.projects||[]).find(x=>x.id===f.dataset.id);if(!p)return;var v=Object.fromEntries(new FormData(f).entries());if(v.mode==='expense'){var amount=Number(v.amount);if(!Number.isFinite(amount)||amount<=0){C.toast('Enter a valid amount');return}C.data.expenses.unshift({id:uid(),kind:'expense',description:String(v.description).trim(),amount,category:'Project',date:v.date,projectId:p.id,created:Date.now(),updated:Date.now()})}else{var budget=Number(v.budget);if(!Number.isFinite(budget)||budget<0){C.toast('Enter a valid budget');return}p.budgetAmount=budget;p.updated=Date.now()}save();close();C.render()}}
 function bind(){if(bound)return;bound=true;document.addEventListener('click',click);document.addEventListener('submit',submit)}
