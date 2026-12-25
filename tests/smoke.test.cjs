@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 
 const source = fs.readFileSync('app.js', 'utf8');
+const aiContextSource = fs.readFileSync('workspace-intelligence.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('styles.css', 'utf8');
 const qualityCss = fs.readFileSync('quality-guardrails.css', 'utf8');
@@ -77,16 +78,16 @@ assert.ok(/today-bottom-dock[\s\S]*max-width:calc\(100vw - 20px\)/.test(uiSystem
 
 // Parse the application before checking that its key routes remain wired.
 // Ask One should only send personal record categories that match the user's intent.
-assert.ok(source.includes('const asksTasks=overviewIntent||'), 'Ask One task context must be intent-gated');
-assert.ok(source.includes('const asksMoney=overviewIntent||'), 'Ask One money context must be intent-gated');
+assert.ok(aiContextSource.includes('const asksTasks=overviewIntent||'), 'Ask One task context must be intent-gated');
+assert.ok(aiContextSource.includes('const asksMoney=overviewIntent||'), 'Ask One money context must be intent-gated');
 assert.ok(source.includes('function isDocumentContentQuestion(question)'), 'Document Q&A intent detection is missing');
-assert.ok(source.includes('if(!targetDocId&&asksTimetableContext&&'), 'Only explicit timetable/document questions may select a timetable upload; weekday chat must not auto-select an unrelated file');
-assert.ok(source.includes('const asksTimetable=/\\b(?:time ?table|timetable|class ?schedule|lecture ?schedule|periods?|lectures?|classes|which subject|what subject|friday|monday|tuesday|wednesday|thursday|saturday|sunday)'), 'Timetable questions must use uploaded document context even when the user does not mention PDF/image');
-assert.ok(source.includes('(hasUploadedDocuments&&(asksTimetable||'), 'Uploaded timetable and referenced-document questions must bypass Tasks/Notes clarification');
+assert.ok(aiContextSource.includes('if(!targetDocId&&asksTimetableContext&&'), 'Only explicit timetable/document questions may select a timetable upload; weekday chat must not auto-select an unrelated file');
+assert.ok(aiContextSource.includes('const asksTimetable=/\\b(?:time ?table|timetable|class ?schedule|lecture ?schedule|periods?|lectures?|classes|which subject|what subject|friday|monday|tuesday|wednesday|thursday|saturday|sunday)'), 'Timetable questions must use uploaded document context even when the user does not mention PDF/image');
+assert.ok(aiContextSource.includes('(hasUploadedDocuments&&(asksTimetable||'), 'Uploaded timetable and referenced-document questions must bypass Tasks/Notes clarification');
 assert.ok(source.includes('pdf|image|photo|document|file)\\s+(?:se|mein|me|ka|ki|ke|ko|par|about|from)'), 'Hindi/Hinglish document references must trigger document Q&A');
-assert.ok(source.includes('return (mentionsFile&&(asksContent||refersToCurrentFile)&&!isFileLookup)||(hasUploadedDocuments&&(asksTimetable||asksExamDetails||((refersToCurrentFile||asksDocumentField)&&asksContent&&!strongWorkspaceIntent)));'), 'Document and contextual timetable questions must route to document evidence without stealing workspace commands');
-assert.ok(source.includes('const expenses=asksMoney?'), 'Unrelated money records must not be sent to AI');
-assert.ok(source.includes('const studySessions=asksRoutines?'), 'Unrelated routine records must not be sent to AI');
+assert.ok(aiContextSource.includes('return (mentionsFile&&(asksContent||refersToCurrentFile)&&!isFileLookup)||(hasUploadedDocuments&&(asksTimetable||asksExamDetails||((refersToCurrentFile||asksDocumentField)&&asksContent&&!strongWorkspaceIntent)));'), 'Document and contextual timetable questions must route to document evidence without stealing workspace commands');
+assert.ok(aiContextSource.includes('const expenses=asksMoney?'), 'Unrelated money records must not be sent to AI');
+assert.ok(aiContextSource.includes('const studySessions=asksRoutines?'), 'Unrelated routine records must not be sent to AI');
 assert.ok(source.includes('function isAskOneReadOnlyQuestion(question)'), 'Ask One must identify read-only questions before action planning');
 assert.ok(source.includes("if(isAskOneReadOnlyQuestion(question)&&plan.kind==='action'"), 'Question-shaped prompts must not be converted into AI write actions');
 assert.ok(source.includes('const explicitTaskAddIntent=/^'), 'Task creation must require an explicit command at the start of the message');
