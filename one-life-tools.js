@@ -141,13 +141,15 @@ function loadCaptures(){
   if(generation!==captureLoadGeneration)return loadCaptures();
   var current=db().scratchpad,stored=Array.isArray(saved)?saved:[],byId=new Map();
   stored.forEach(function(item){if(item&&item.id)byId.set(item.id,item)});
-  if(!saved.migrationComplete)current.forEach(function(item){if(item&&item.id&&!byId.has(item.id))byId.set(item.id,item)});
+  // The workspace snapshot is a second durable source, not disposable migration data.
+  // Never let an empty dedicated store plus an old migration marker erase workspace captures.
+  current.forEach(function(item){if(item&&item.id&&!byId.has(item.id))byId.set(item.id,item)});
   var merged=Array.from(byId.values()).sort(function(a,b){return Number(b.created||0)-Number(a.created||0)});
   var oldIds=new Set(stored.map(function(item){return item&&item.id}));
-  var migrations=!saved.migrationComplete?merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)}):[];
+  var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)});
   db().scratchpad=merged;
   return Promise.all(migrations.map(function(item){return window.OneLifeTools.saveCapture(item).then(function(){return true}).catch(function(){return false})})).then(function(results){
-   if(saved.migrationComplete||results.some(function(ok){return !ok}))return merged;
+   if(results.some(function(ok){return !ok})||saved.migrationComplete)return merged;
    return window.OneLifeTools.markCapturesMigrated().then(function(){return merged});
   });
  }).catch(function(error){captureLoadPromise=null;throw error});
