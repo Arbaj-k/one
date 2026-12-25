@@ -51,7 +51,7 @@ assert.ok(logoutSource.indexOf('auth.signOut()')<logoutSource.indexOf('purgeUser
 assert.ok(logoutSource.includes('Your local data was kept'), 'Logout failure must preserve user data and explain recovery');
 // Document retrieval scope: generic queries must not fall back to unrelated OCR content.
 const docEvidenceStart=app.indexOf('function aiBuildDocumentEvidence(');
-const docEvidenceEnd=app.indexOf('\nasync function buildStudentBrainAIRequest',docEvidenceStart);
+const docEvidenceEnd=app.indexOf('\nfunction askOneNormalize(query){',docEvidenceStart);
 assert.ok(docEvidenceStart>=0&&docEvidenceEnd>docEvidenceStart,'Document evidence helper must be present');
 const docEvidenceSource=app.slice(docEvidenceStart,docEvidenceEnd);
 const docHarness={aiDocumentExtractedText:doc=>String(doc?.extractedJson?.extracted_text||doc?.extractedText||doc?.ocrText||doc?.summary||''),aiQueryIntent:()=>({terms:[]}),splitDocumentIntoChunks:t=>String(t).split(/\n/).map((text,index)=>({text,index,page:null})),aiRankDocumentChunks:chunks=>chunks.map((chunk,index)=>({...chunk,index,score:0})),aiChunkIntentScore:()=>0,aiTextScore:()=>0};
