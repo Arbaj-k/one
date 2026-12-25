@@ -1964,6 +1964,27 @@ function askDocument(id){
  page='ask';render();sendChat(q.trim(),id);
 }
 
+function saveImageKnowledgeNote(doc){
+ if(!doc||!String(doc.mimeType||'').toLowerCase().startsWith('image/'))return null;
+ data.notes=Array.isArray(data.notes)?data.notes:[];
+ const structured=doc.extractedJson&&typeof doc.extractedJson==='object'?doc.extractedJson:{};
+ const title='Image knowledge: '+String(doc.originalName||doc.name||'Uploaded image').slice(0,180);
+ const content=[
+  'Automatically generated from an uploaded image. Original image remains stored on this device.',
+  'Document type: '+String(structured.document_type||'image'),
+  'Summary: '+String(structured.structured_data?.short_summary||structured.short_summary||''),
+  'Extracted text:',
+  String(doc.extractedText||structured.extracted_text||'').slice(0,16000),
+  'Structured JSON:',
+  JSON.stringify(structured,null,2).slice(0,24000)
+ ].filter(Boolean).join('\n\n');
+ let note=data.notes.find(item=>item&&item.id===doc.knowledgeNoteId)||data.notes.find(item=>item&&item.sourceDocumentId===doc.id);
+ if(note){Object.assign(note,{title,content,subject:'Image knowledge',tags:'image, uploaded-file, AI knowledge, auto-extracted',sourceDocumentId:doc.id,updated:Date.now()});}
+ else{note={id:uid(),title,content,subject:'Image knowledge',tags:'image, uploaded-file, AI knowledge, auto-extracted',sourceDocumentId:doc.id,created:Date.now(),updated:Date.now()};data.notes.unshift(note);}
+ doc.knowledgeNoteId=note.id;
+ return note;
+}
+
 async function convertDocumentToJSON(id){
  const doc=(data.documents||[]).find(item=>item.id===id);if(!doc)return;
  doc.jsonStatus='processing';doc.jsonError='';persist();render();
@@ -1971,8 +1992,18 @@ async function convertDocumentToJSON(id){
   const token=await getStudentBrainAIToken();
   // Privacy mode: original PDF/image bytes stay in IndexedDB and are never read into a cloud request.
   if(!String(doc.extractedText||'').trim())throw new Error('No locally extracted text is available. Retry local OCR or upload a clearer scan.');
-  // Send extracted text only. Never send original PDF/image bytes or a cloud storage path.
-  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText})});
+  // Original files stay on-device by default. If the user explicitly enabled
+  // Documents AI sharing, send a small image to Gemini Vision for non-text details.
+  let originalFile;
+  if(String(doc.mimeType||'').toLowerCase().startsWith('image/')&&data.aiPrivacy?.documents===true){
+   const saved=await getOriginalDocument(id);
+   if(saved?.blob&&saved.blob.size<=3*1024*1024){
+    const bytes=new Uint8Array(await saved.blob.arrayBuffer());let binary='';
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+    originalFile={mimeType:doc.mimeType,dataBase64:btoa(binary)};
+   }
+  }
+  const response=await fetch(CLOUD_URL+'/functions/v1/document-json',{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+token},body:JSON.stringify({name:doc.originalName||doc.name,mimeType:doc.mimeType||(doc.type==='pdf'?'application/pdf':/\.jpe?g$/i.test(doc.name)?'image/jpeg':'image/png'),extractedText:doc.extractedText,...(originalFile?{originalFile}:{})})});
   let payload={};try{payload=await response.json()}catch{}
   if(!response.ok)throw new Error(payload.error||'Document conversion failed.');
   if(!payload.json||typeof payload.json!=='object'||Array.isArray(payload.json)||!payload.json.structured_data||typeof payload.json.structured_data!=='object')throw new Error('Generated JSON did not pass validation.');
@@ -1988,7 +2019,7 @@ async function convertDocumentToJSON(id){
   }
   doc.extractedJson=payload.json;
   if(recoveredText){doc.extractedText=recoveredText;doc.chunks=splitDocumentIntoChunks(recoveredText);doc.ocrQuality=Math.round(documentTextQuality(recoveredText)*100);doc.ocrEngine='browser-text+structured-extraction';doc.ocrStatus='complete';}
-  doc.jsonStatus='saved_to_knowledge';doc.jsonSavedToKnowledge=true;doc.jsonConvertedAt=Date.now();doc.jsonSavedAt=Date.now();doc.updated=Date.now();doc.structuredSearchText=JSON.stringify(payload.json);persist();if(doc.storagePath)syncCloudDocumentMetadata(doc);render();toast('Structured JSON saved to My Knowledge');
+  doc.jsonStatus='saved_to_knowledge';doc.jsonSavedToKnowledge=true;doc.jsonConvertedAt=Date.now();doc.jsonSavedAt=Date.now();doc.updated=Date.now();doc.structuredSearchText=JSON.stringify(payload.json);saveImageKnowledgeNote(doc);persist();if(doc.storagePath)syncCloudDocumentMetadata(doc);render();toast('Structured JSON saved to My Knowledge');
  }catch(error){doc.jsonStatus='error';doc.jsonError=friendlyAIError(error);persist();render();console.warn("Document conversion failed; diagnostic details redacted.");toast(doc.jsonError);}
 }
 function downloadDocumentJSON(id){
@@ -2342,7 +2373,7 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
     title:String(note.title||''),
     subject:String(note.subject||''),
     tags:String(note.tags||''),
-    content:String(note.content||'').slice(0,2400)
+    content:String(note.content||'').slice(0,2400),sourceDocumentId:String(note.sourceDocumentId||'')
    };
   });
  const overviewIntent=/\b(?:summari[sz]e|daily briefing|my day|overview|what should i do|today'?s priorities)\b/i.test(question);
@@ -2399,6 +2430,7 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  if(!privacy.tasks)selectedWorkspace.tasks=[];
  if(!privacy.projects)selectedWorkspace.projects=[];
  if(!allowDocumentContext){selectedWorkspace.documents=[];selectedWorkspace.jsonDocuments=[];selectedWorkspace.structuredDocuments=[]}
+ if(!allowDocumentContext)selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId);
  if(!privacy.money)selectedWorkspace.expenses=[];
  if(!privacy.memories)selectedWorkspace.memories=[];
  if(!privacy.people)selectedWorkspace.followUps=[];
