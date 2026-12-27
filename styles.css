@@ -102,3 +102,36 @@ html body #page-content .chat-shell .chat-form{flex:0 0 auto!important;margin-to
   html body #page-content .chat-shell .chat-form{order:3!important;flex:0 0 auto!important;width:100%!important;box-sizing:border-box!important;margin:0!important}
   html body #page-content .chat-shell .chat-note{order:4!important;margin:10px 0 0!important;padding:0 2px!important;font-size:10px!important;line-height:1.5!important;text-align:left!important}
 }
+
+
+/* Ask One mobile: anchor the message bar near the bottom of the available screen. */
+@media(max-width:700px){
+  html body #page-content .chat-shell{
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:calc(100dvh - 118px)!important;
+    height:calc(100dvh - 118px)!important;
+    max-height:none!important;
+    box-sizing:border-box!important;
+  }
+  html body #page-content .chat-shell .chat-messages{
+    flex:0 1 auto!important;
+    min-height:0!important;
+    max-height:32dvh!important;
+    overflow-y:auto!important;
+  }
+  html body #page-content .chat-shell .one-command-picker{
+    flex:0 0 auto!important;
+    margin-top:auto!important;
+    margin-bottom:10px!important;
+  }
+  html body #page-content .chat-shell .chat-form{
+    flex:0 0 auto!important;
+    margin-top:0!important;
+    margin-bottom:0!important;
+  }
+  html body #page-content .chat-shell .chat-note{
+    flex:0 0 auto!important;
+    margin-top:10px!important;
+  }
+}
