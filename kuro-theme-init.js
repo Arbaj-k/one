@@ -1,2 +1,5 @@
-/* Apply saved appearance before first paint. */
-try{if(localStorage.getItem('one-kuro-theme')==='dark')document.documentElement.setAttribute('data-kuro','dark')}catch(_){}
+/* One now uses a consistent light appearance; remove any previously saved dark-mode preference. */
+try {
+  document.documentElement.removeAttribute('data-kuro');
+  localStorage.removeItem('one-kuro-theme');
+} catch (_) {}
