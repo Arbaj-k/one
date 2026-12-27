@@ -101,7 +101,9 @@ const ONE_VALID_PAGES=['overview','ask','search','weekly','habits','knowledge','
 let ONE_REQUESTED_FEATURE=ONE_FEATURE_DEEP_LINKS[ONE_OPEN_PARAM]?ONE_OPEN_PARAM:null;
 // Preserve the destination across Google's full-page OAuth redirect.
 try{if(ONE_REQUESTED_FEATURE)sessionStorage.setItem('one:pending-feature',ONE_REQUESTED_FEATURE);else{const pending=sessionStorage.getItem('one:pending-feature');if(ONE_FEATURE_DEEP_LINKS[pending])ONE_REQUESTED_FEATURE=pending;sessionStorage.removeItem('one:pending-feature');}}catch(error){console.warn('Feature destination could not be restored from this browser session.');}
-let data=loadData(),page=ONE_FEATURE_DEEP_LINKS[ONE_REQUESTED_FEATURE]||(ONE_VALID_PAGES.includes(ONE_URL_PAGE)?ONE_URL_PAGE:'overview'),chatBusy=false,pendingAction=null,pendingReminderClarification=null,activeAskTurnId=null;
+let ONE_REQUESTED_PAGE=ONE_VALID_PAGES.includes(ONE_URL_PAGE)?ONE_URL_PAGE:null;
+try{if(ONE_REQUESTED_PAGE)sessionStorage.setItem('one:pending-page',ONE_REQUESTED_PAGE);else{const pendingPage=sessionStorage.getItem('one:pending-page');if(ONE_VALID_PAGES.includes(pendingPage))ONE_REQUESTED_PAGE=pendingPage;sessionStorage.removeItem('one:pending-page');}}catch(error){console.warn('Workspace page could not be restored from this browser session.');}
+let data=loadData(),page=ONE_FEATURE_DEEP_LINKS[ONE_REQUESTED_FEATURE]||ONE_REQUESTED_PAGE||'overview',chatBusy=false,pendingAction=null,pendingReminderClarification=null,activeAskTurnId=null;
 if(ONE_FEATURE_DEEP_LINKS[ONE_OPEN_PARAM]){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('open');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
 let lastAskSubmission={query:'',at:0};
 let cloudClient=null,cloudUser=null,cloudReady=false;
