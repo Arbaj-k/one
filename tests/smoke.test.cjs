@@ -116,6 +116,11 @@ assert.ok(source.includes("const ONE_FEATURE_DEEP_LINKS={tasks:'tasks',expenses:
 assert.ok(source.includes("const ONE_PAGE_PATHS={ask:'ask'"), 'Workspace sections must have clean path aliases');
 assert.ok(source.includes("ONE_PATH_PAGES[ONE_URL_PATH]"), 'Workspace sections must resolve from a direct path URL');
 assert.ok(source.includes("routeUrl.pathname='/'+(ONE_PAGE_PATHS[page]||page)+'/'"), 'Workspace navigation must update to a clean page URL');
+const cleanWorkspaceRoutes=['ask','search','weekly','habits','knowledge','vault','uploads','notes','planner','tasks','study','backup','projects','expenses','loans','settings','integrations','collaboration','profile','memory','analytics'];
+for(const route of cleanWorkspaceRoutes){
+ const routeShell=fs.readFileSync(route+'/index.html','utf8');
+ assert.ok(routeShell.includes('/?page='+route), 'Direct workspace route must redirect to '+route);
+}
 assert.ok(source.includes('Please confirm: delete task'), 'Task deletion must require explicit confirmation');
 assert.ok(source.includes('A matching open task already exists'), 'Task creation must detect duplicates');
 assert.ok(source.includes('This exact note was already saved recently'), 'Note creation must detect recent duplicates');
