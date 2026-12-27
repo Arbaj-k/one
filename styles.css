@@ -70,3 +70,35 @@ html body #page-content .chat-shell .chat-messages,html body #page-content .chat
 html body #page-content .chat-shell .typing-indicator{position:static!important;align-self:flex-start!important;flex:0 0 auto!important;width:max-content!important;max-width:90%!important;margin:0 0 2px 2px!important;order:initial!important;text-align:left!important}
 html body #page-content .chat-shell .chat-form{flex:0 0 auto!important;margin-top:4px!important}
 @media(max-width:760px){html body #page-content .chat-shell,html body #page-content .chat-shell.is-empty,html body #page-content .chat-shell.has-messages{min-height:0!important;height:auto!important;padding-bottom:12px!important}html body #page-content .chat-shell .chat-messages,html body #page-content .chat-shell.is-empty .chat-messages,html body #page-content .chat-shell.has-messages .chat-messages{min-height:0!important;height:auto!important;max-height:56dvh!important;margin:8px 0 3px!important;padding:2px 1px 7px!important}}
+
+
+/* Ask One mobile repair: keep quick commands visible and remove the oversized empty canvas. */
+@media(max-width:700px){
+  html body #page-content .chat-shell{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    min-height:0!important;height:auto!important;max-height:none!important;
+    padding:12px!important;margin:0 auto!important;gap:0!important;
+    overflow:visible!important;
+  }
+  html body #page-content .chat-shell .chat-intro{flex:0 0 auto!important;margin:0!important;padding:10px 4px 16px!important}
+  html body #page-content .chat-shell .chat-messages{flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:38dvh!important;margin:8px 0!important;padding:4px 2px 10px!important}
+  html body #page-content .chat-shell .one-command-picker{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    position:relative!important;order:2!important;flex:0 0 auto!important;
+    width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+    margin:8px 0 10px!important;padding:12px!important;
+    background:#101012!important;border:1px solid #44464c!important;border-radius:12px!important;
+  }
+  html body #page-content .chat-shell .one-command-picker-head{display:flex!important;justify-content:space-between!important;gap:8px!important;margin:0 0 10px!important;color:#fff!important;font-size:14px!important}
+  html body #page-content .chat-shell .one-command-picker-categories{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+  html body #page-content .chat-shell .one-command-category{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    min-height:38px!important;padding:8px 10px!important;
+    background:#222328!important;color:#fff!important;border:1px solid #55575e!important;
+    border-radius:8px!important;font-size:12px!important;font-weight:650!important;
+  }
+  html body #page-content .chat-shell .one-command-more{display:block!important;margin-top:10px!important;color:#fff!important}
+  html body #page-content .chat-shell .one-command-more summary{padding:7px 0!important;color:#ddd!important;font-size:12px!important;cursor:pointer}
+  html body #page-content .chat-shell .chat-form{order:3!important;flex:0 0 auto!important;width:100%!important;box-sizing:border-box!important;margin:0!important}
+  html body #page-content .chat-shell .chat-note{order:4!important;margin:10px 0 0!important;padding:0 2px!important;font-size:10px!important;line-height:1.5!important;text-align:left!important}
+}
