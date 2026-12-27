@@ -72,7 +72,13 @@ function ensureOneCommandEngine(){
  return oneCommandEngineLoad;
 }
 function ensureAskCommandUi(){
- if(!askCommandUiLoad)askCommandUiLoad=ensureOneCommandEngine().then(engineReady=>engineReady?Promise.all([loadAskScript('ask-one-command-ui.js','__oneAskCommandUiLoaded'),loadAskScript('ask-one-reply-actions.js','__oneAskReplyActionsLoaded')]):[false,false]).then(results=>{const ok=results.every(Boolean);if(!ok)askCommandUiLoad=null;return ok});
+ // The command picker is a core Ask One UI element; never hide it when the
+ // optional command adapter fails to load. Load the engine and UI independently.
+ if(!askCommandUiLoad)askCommandUiLoad=Promise.all([
+  ensureOneCommandEngine(),
+  loadAskScript('ask-one-command-ui.js?v=20261227-command-picker1','__oneAskCommandUiLoaded'),
+  loadAskScript('ask-one-reply-actions.js?v=20261227-reply-actions1','__oneAskReplyActionsLoaded')
+ ]).then(results=>{const ok=results.slice(1).every(Boolean);if(!ok)askCommandUiLoad=null;return ok});
  return askCommandUiLoad;
 }
 const KEY='student-brain-data-v1';
