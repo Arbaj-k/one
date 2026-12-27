@@ -95,9 +95,12 @@ function migrateData(raw){
 }
 try{if(!localStorage.getItem(LEGACY_OWNER_KEY)&&!localStorage.getItem(KEY+'-guest')&&localStorage.getItem(KEY))localStorage.setItem(KEY+'-guest',localStorage.getItem(KEY))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
 const ONE_FEATURE_DEEP_LINKS={tasks:'tasks',expenses:'expenses',documents:'vault',notes:'notes',assistant:'ask',projects:'projects'};
-const ONE_REQUESTED_FEATURE=new URLSearchParams(location.search).get('open');
+const ONE_OPEN_PARAM=new URLSearchParams(location.search).get('open');
+let ONE_REQUESTED_FEATURE=ONE_FEATURE_DEEP_LINKS[ONE_OPEN_PARAM]?ONE_OPEN_PARAM:null;
+// Preserve the destination across Google's full-page OAuth redirect.
+try{if(ONE_REQUESTED_FEATURE)sessionStorage.setItem('one:pending-feature',ONE_REQUESTED_FEATURE);else{const pending=sessionStorage.getItem('one:pending-feature');if(ONE_FEATURE_DEEP_LINKS[pending])ONE_REQUESTED_FEATURE=pending;sessionStorage.removeItem('one:pending-feature');}}catch(error){console.warn('Feature destination could not be restored from this browser session.');}
 let data=loadData(),page=ONE_FEATURE_DEEP_LINKS[ONE_REQUESTED_FEATURE]||'overview',chatBusy=false,pendingAction=null,pendingReminderClarification=null,activeAskTurnId=null;
-if(ONE_FEATURE_DEEP_LINKS[ONE_REQUESTED_FEATURE]){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('open');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
+if(ONE_FEATURE_DEEP_LINKS[ONE_OPEN_PARAM]){const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('open');history.replaceState(history.state||{},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
 let lastAskSubmission={query:'',at:0};
 let cloudClient=null,cloudUser=null,cloudReady=false;
 const CLOUD_URL='https://tcthrfpkydcmenxwajfg.supabase.co';
