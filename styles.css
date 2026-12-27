@@ -135,3 +135,42 @@ html body #page-content .chat-shell .chat-form{flex:0 0 auto!important;margin-to
     margin-top:10px!important;
   }
 }
+
+
+/* Ask One final mobile layout: use the full screen and dock commands + composer at the bottom. */
+@media(max-width:760px){
+  body:has(.chat-shell){overflow:hidden!important}
+  .main:has(.chat-shell){
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;height:100dvh!important;min-height:100dvh!important;
+    padding:0!important;overflow:hidden!important;
+  }
+  .main:has(.chat-shell) .content:has(.chat-shell){
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    width:100%!important;height:100dvh!important;min-height:0!important;
+    max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  }
+  .main:has(.chat-shell) .chat-shell{
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    width:100%!important;height:100dvh!important;min-height:0!important;
+    max-height:none!important;box-sizing:border-box!important;
+    margin:0!important;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))!important;
+    border:0!important;border-radius:0!important;overflow:hidden!important;
+  }
+  .main:has(.chat-shell) .chat-intro{flex:0 0 auto!important}
+  .main:has(.chat-shell) .chat-welcome{flex:0 0 auto!important}
+  .main:has(.chat-shell) .chat-messages{
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    min-height:0!important;height:auto!important;max-height:none!important;
+    overflow-y:auto!important;overscroll-behavior:contain!important;
+  }
+  .main:has(.chat-shell) .one-command-picker{
+    flex:0 0 auto!important;margin-top:auto!important;
+    width:100%!important;box-sizing:border-box!important;
+  }
+  .main:has(.chat-shell) .chat-form{
+    position:relative!important;bottom:auto!important;flex:0 0 auto!important;
+    width:100%!important;margin:10px 0 0!important;
+  }
+  .main:has(.chat-shell) .chat-note{flex:0 0 auto!important;margin:8px 0 0!important}
+}
