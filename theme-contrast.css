@@ -76,3 +76,19 @@ body.ask-page #page-content .chat-note {
   body.ask-page #page-content .chat-welcome { max-height:34dvh; }
   body.ask-page #page-content .chat-note { font-size:10px!important; line-height:1.35!important; }
 }
+/* Ask One distraction-free full-screen mode: hide workspace navigation and use the entire viewport. */
+body.ask-page .sidebar,
+body.ask-page .kuro-nav,
+body.ask-page .kuro-side-foot,
+body.ask-page .mobile-nav,
+body.ask-page .today-bottom-dock,
+body.ask-page .main > .topbar,
+body.ask-page .main > .workspace-shortcuts {
+  display:none!important;
+}
+body.ask-page .main {
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  margin-left:0!important;
+}
