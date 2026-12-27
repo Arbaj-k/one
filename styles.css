@@ -20,3 +20,45 @@ html body.kuro #page-content>.back-home-icon{width:40px!important;height:40px!im
 .loan-history-heading .loan-history-title{margin:0}
 .loan-history-heading .loan-actions{margin:0}
 @media(max-width:600px){.loan-history-heading{align-items:flex-start}.loan-history-heading .loan-actions{width:100%}.loan-history-heading .loan-actions .btn{flex:1}}
+
+
+/* Ask One: keep the conversation content-height driven; don't reserve a large empty chat area. */
+html body .chat-shell.has-messages{
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  justify-content:flex-start!important;
+}
+html body .chat-shell.has-messages .chat-messages{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:min(58dvh,680px)!important;
+  margin:10px 0 4px!important;
+  padding:2px 2px 8px!important;
+  align-items:stretch!important;
+}
+html body .chat-shell .typing-indicator{
+  align-self:flex-start!important;
+  justify-self:start!important;
+  width:max-content!important;
+  margin:2px 0 8px 2px!important;
+  order:initial!important;
+  text-align:left!important;
+}
+html body .chat-shell.has-messages .chat-form{
+  flex:0 0 auto!important;
+  margin-top:4px!important;
+}
+@media(max-width:760px){
+  html body .chat-shell.has-messages{
+    min-height:0!important;
+    height:auto!important;
+    padding-bottom:12px!important;
+  }
+  html body .chat-shell.has-messages .chat-messages{
+    min-height:0!important;
+    max-height:56dvh!important;
+    margin:8px 0 3px!important;
+  }
+}
