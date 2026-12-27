@@ -98,7 +98,7 @@ const ONE_FEATURE_DEEP_LINKS={tasks:'tasks',expenses:'expenses',documents:'vault
 const ONE_PAGE_PATHS={ask:'ask',search:'search',weekly:'weekly',habits:'habits',knowledge:'knowledge',vault:'vault',uploads:'uploads',notes:'notes',planner:'planner',tasks:'tasks',study:'study',backup:'backup',projects:'projects',expenses:'expenses',loans:'loans',settings:'settings',integrations:'integrations',collaboration:'collaboration',profile:'profile',memory:'memory',analytics:'analytics'};
 const ONE_PATH_PAGES=Object.fromEntries(Object.entries(ONE_PAGE_PATHS).map(([key,path])=>[path,key]));
 const ONE_OPEN_PARAM=new URLSearchParams(location.search).get('open');
-const ONE_URL_PATH=location.pathname.replace(/^\\/+|\\/+$/g,'').toLowerCase();
+const ONE_URL_PATH=location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase();
 const ONE_URL_PAGE=new URLSearchParams(location.search).get('page')||ONE_PATH_PAGES[ONE_URL_PATH]||null;
 const ONE_VALID_PAGES=['overview',...Object.keys(ONE_PAGE_PATHS)];
 let ONE_REQUESTED_FEATURE=ONE_FEATURE_DEEP_LINKS[ONE_OPEN_PARAM]?ONE_OPEN_PARAM:null;
@@ -3989,7 +3989,7 @@ function speakVoiceConfirmation(message){if(typeof window.isStudentBrainVoiceRep
 
 // Keep browser Back inside the app: return to the previous workspace page, not exit the app.
 if(!history.state||!history.state.sbPage)history.replaceState({sbPage:page},'',location.href);
-window.addEventListener('popstate',e=>{const route=new URLSearchParams(location.search).get('page')||ONE_PATH_PAGES[location.pathname.replace(/^\\/+|\\/+$/g,'').toLowerCase()];page=e.state?.sbPage||(ONE_VALID_PAGES.includes(route)?route:'overview');render();});
+window.addEventListener('popstate',e=>{const route=new URLSearchParams(location.search).get('page')||ONE_PATH_PAGES[location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase()];page=e.state?.sbPage||(ONE_VALID_PAGES.includes(route)?route:'overview');render();});
 render();
 (function handlePwaShortcut(){
  const params=new URLSearchParams(location.search);
