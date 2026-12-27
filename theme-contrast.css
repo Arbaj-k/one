@@ -93,3 +93,14 @@ body.ask-page .main {
   margin:0!important;
   margin-left:0!important;
 }
+
+
+/* Global distraction-free workspace: remove the shared One header and theme controls on every route. */
+body.kuro .main > .topbar,
+body.kuro .main > .workspace-shortcuts,
+body.kuro #kuro-theme-toggle,
+body.kuro #kuro-theme-toggle-mobile,
+body.kuro #kuro-theme-toggle-mobile-top,
+body.kuro [data-action="toggle-theme"] {
+  display:none!important;
+}
