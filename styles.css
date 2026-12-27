@@ -62,3 +62,11 @@ html body .chat-shell.has-messages .chat-form{
     margin:8px 0 3px!important;
   }
 }
+
+
+/* Ask One: remove viewport-sized empty chat space and keep thinking under the latest message. */
+html body #page-content .chat-shell,html body #page-content .chat-shell.is-empty,html body #page-content .chat-shell.has-messages{min-height:0!important;height:auto!important;max-height:none!important;justify-content:flex-start!important}
+html body #page-content .chat-shell .chat-messages,html body #page-content .chat-shell.is-empty .chat-messages,html body #page-content .chat-shell.has-messages .chat-messages{display:flex!important;flex:0 1 auto!important;min-height:0!important;height:auto!important;max-height:min(58dvh,680px)!important;overflow-y:auto!important;margin:10px 0 4px!important;padding:2px 2px 8px!important;gap:12px!important}
+html body #page-content .chat-shell .typing-indicator{position:static!important;align-self:flex-start!important;flex:0 0 auto!important;width:max-content!important;max-width:90%!important;margin:0 0 2px 2px!important;order:initial!important;text-align:left!important}
+html body #page-content .chat-shell .chat-form{flex:0 0 auto!important;margin-top:4px!important}
+@media(max-width:760px){html body #page-content .chat-shell,html body #page-content .chat-shell.is-empty,html body #page-content .chat-shell.has-messages{min-height:0!important;height:auto!important;padding-bottom:12px!important}html body #page-content .chat-shell .chat-messages,html body #page-content .chat-shell.is-empty .chat-messages,html body #page-content .chat-shell.has-messages .chat-messages{min-height:0!important;height:auto!important;max-height:56dvh!important;margin:8px 0 3px!important;padding:2px 1px 7px!important}}
