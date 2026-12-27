@@ -261,3 +261,60 @@ html body #page-content .chat-shell .chat-form{flex:0 0 auto!important;margin-to
     margin:8px 0 0!important;
   }
 }
+
+
+/* Ask One viewport lock — override legacy mobile content and bottom-nav spacing. */
+@media screen and (max-width: 760px) {
+  html, body { height:100%!important; min-height:100%!important; }
+  body.ask-page {
+    height:100dvh!important; min-height:100dvh!important;
+    overflow:hidden!important;
+  }
+  body.ask-page .app {
+    display:flex!important; flex-direction:column!important;
+    width:100%!important; height:100dvh!important; min-height:100dvh!important;
+    overflow:hidden!important;
+  }
+  body.ask-page .main {
+    display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+    width:100%!important; height:100dvh!important; min-height:0!important;
+    max-height:100dvh!important; margin:0!important; padding:0!important;
+    overflow:hidden!important;
+  }
+  body.ask-page .main > .topbar,
+  body.ask-page .main > .workspace-shortcuts { display:none!important; }
+  body.ask-page #page-content.content {
+    display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+    width:100%!important; height:100%!important; min-height:0!important;
+    max-height:100%!important; max-width:none!important;
+    margin:0!important; padding:0!important; overflow:hidden!important;
+  }
+  body.ask-page #page-content .chat-shell {
+    display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+    align-items:stretch!important; width:100%!important; height:100%!important;
+    min-height:0!important; max-height:100%!important; max-width:none!important;
+    margin:0!important; padding:12px 14px calc(12px + env(safe-area-inset-bottom))!important;
+    border-radius:0!important; box-sizing:border-box!important; overflow:hidden!important;
+  }
+  body.ask-page #page-content .chat-shell .chat-intro { flex:0 0 auto!important; }
+  body.ask-page #page-content .chat-shell .chat-messages {
+    display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+    min-height:0!important; height:auto!important; max-height:none!important;
+    margin:8px 0 0!important; padding:4px 2px 8px!important;
+    overflow-y:auto!important; overscroll-behavior:contain!important;
+  }
+  body.ask-page #page-content .chat-shell .one-command-picker {
+    display:block!important; flex:0 0 auto!important; width:100%!important;
+    max-width:100%!important; margin:auto 0 10px!important;
+  }
+  body.ask-page #page-content .chat-shell .chat-form {
+    display:grid!important; position:relative!important; flex:0 0 auto!important;
+    width:100%!important; margin:0!important;
+  }
+  body.ask-page #page-content .chat-shell .chat-note {
+    display:block!important; flex:0 0 auto!important; margin:8px 0 0!important;
+  }
+  body.ask-page .sidebar,
+  body.ask-page .bottom-nav,
+  body.ask-page .mobile-nav { display:none!important; }
+}
