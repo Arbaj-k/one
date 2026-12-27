@@ -77,6 +77,7 @@ body.ask-page #page-content .chat-note {
   body.ask-page #page-content .chat-note { font-size:10px!important; line-height:1.35!important; }
 }
 /* Ask One distraction-free full-screen mode: hide workspace navigation and use the entire viewport. */
+body.ask-page .kuro-sidebar { display:none!important; }
 body.ask-page .sidebar,
 body.ask-page .kuro-nav,
 body.ask-page .kuro-side-foot,
