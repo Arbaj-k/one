@@ -115,6 +115,8 @@
     if(!trigger)return;
     event.preventDefault();
     open();
+    // Start Google OAuth from the original user click; do not require a second modal click.
+    google();
   },true);
   document.addEventListener('DOMContentLoaded',boot);
 })();
