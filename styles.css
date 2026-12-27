@@ -9,3 +9,14 @@ html body .chat-shell .one-command-picker-head span:last-child{font-size:12px!im
 body.kuro #page-content .money-tabs .money-tab[aria-selected="true"]{background:var(--k-solid)!important;color:var(--k-on-solid)!important;border-color:var(--k-solid)!important;font-weight:700!important;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--k-on-solid) 35%,transparent)!important}
 /* Back to Home: consistent 40px target with a clear 18px arrow. */
 html body.kuro #page-content>.back-home-icon{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;padding:8px!important;font-size:18px!important;line-height:1!important}
+
+/* Loan metric cards are presentation; only their action text is interactive. */
+.expense-quick-action{cursor:default;transition:none}
+.expense-quick-action:hover{transform:none;box-shadow:var(--shadow);background:var(--card)}
+.expense-quick-action .stat-open-hint{appearance:none;align-self:flex-start;border:0;background:transparent;padding:5px 0;margin-top:5px;color:var(--blue);font:700 12px inherit;cursor:pointer;text-align:left}
+.expense-quick-action .stat-open-hint:hover{text-decoration:underline}
+.expense-quick-action .stat-open-hint:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:3px}
+.loan-history-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:25px 0 12px;flex-wrap:wrap}
+.loan-history-heading .loan-history-title{margin:0}
+.loan-history-heading .loan-actions{margin:0}
+@media(max-width:600px){.loan-history-heading{align-items:flex-start}.loan-history-heading .loan-actions{width:100%}.loan-history-heading .loan-actions .btn{flex:1}}
