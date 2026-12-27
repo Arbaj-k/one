@@ -105,9 +105,16 @@
     try{const auth=getClient();const {data,error}=await auth.auth.getSession();if(error)throw error;session=data.session;
       auth.auth.onAuthStateChange((event,next)=>{session=next;if(next?.user){paintUser(next.user);document.body.classList.remove('one-auth-required');if(event==='SIGNED_IN')upsertProfile(next.user)}else if(event==='SIGNED_OUT'){close();window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}}});
       if(session?.user){paintUser(session.user);await upsertProfile(session.user);close()}else{$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));close()}
-      $('#one-signin')?.addEventListener('click',()=>open('login'));const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open();
+      const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open();
     }catch(err){console.warn("Operation failed; diagnostic details redacted.");close();}
   }
   window.OneAuth={open,logout,getSession:()=>session,getUser:()=>session?.user||null};
+  // Keep sign-in entry points responsive even if session bootstrap is delayed or fails.
+  document.addEventListener('click',event=>{
+    const trigger=event.target?.closest?.('#one-signin, #kuro-signin-proxy');
+    if(!trigger)return;
+    event.preventDefault();
+    open();
+  },true);
   document.addEventListener('DOMContentLoaded',boot);
 })();
