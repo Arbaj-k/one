@@ -114,6 +114,9 @@ for (const message of ['Please confirm task:', 'Please confirm note:', 'Please c
 assert.match(source, /let data=loadData\(\),page=ONE_FEATURE_DEEP_LINKS\[ONE_REQUESTED_FEATURE\]\|\|ONE_REQUESTED_PAGE\|\|'overview',chatBusy=false,pendingAction=null,pendingReminderClarification=null(?:,activeAskTurnId=null)?;/, 'Ask One confirmation and reminder-clarification state is missing');
 assert.ok(source.includes("const ONE_FEATURE_DEEP_LINKS={tasks:'tasks',expenses:'expenses',documents:'vault',notes:'notes',assistant:'ask',projects:'projects'}"), 'Feature deep links must resolve to existing workspace pages');
 assert.ok(source.includes("const ONE_PAGE_PATHS={ask:'ask'"), 'Workspace sections must have clean path aliases');
+assert.ok(source.includes("splitBills:'split-bills'"), 'Split Bills must have its own clean URL');
+assert.ok(source.includes('splitBills:splitBillsPage'), 'Split Bills URL must render the dedicated split-bill page');
+assert.ok(source.includes("moneyTab.dataset.moneyTab==='split'"), 'Expenses Split bills tab must navigate to its dedicated page');
 assert.ok(source.includes("ONE_PATH_PAGES[ONE_URL_PATH]"), 'Workspace sections must resolve from a direct path URL');
 assert.ok(source.includes("routeUrl.pathname='/'+(ONE_PAGE_PATHS[page]||page)+'/'"), 'Workspace navigation must update to a clean page URL');
 const cleanWorkspaceRoutes=['ask','search','weekly','habits','knowledge','vault','uploads','notes','planner','tasks','study','backup','projects','expenses','loans','settings','integrations','collaboration','profile','memory','analytics'];
