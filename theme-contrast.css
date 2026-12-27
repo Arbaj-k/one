@@ -18,3 +18,61 @@ body.kuro #page-content :where(.error,.status-error,.integration-error){color:va
 body.kuro #page-content :where(.warning,.status-warning){color:var(--ui-warning)!important}
 body.kuro #page-content :where(.notice,.integration-safety,.collab-notice){background:var(--ui-surface-2)!important;border-color:var(--ui-border)!important;color:var(--ui-text-secondary)!important}
 @media(prefers-reduced-motion:reduce){body.kuro #page-content *,body.kuro #page-content *:before,body.kuro #page-content *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* Ask One final layout: the conversation owns the viewport and the composer stays at its bottom. */
+body.ask-page { height:100dvh!important; min-height:100dvh!important; overflow:hidden!important; }
+body.ask-page .app { height:100dvh!important; min-height:100dvh!important; overflow:hidden!important; }
+body.ask-page .main {
+  display:flex!important; flex-direction:column!important;
+  height:100dvh!important; min-height:0!important; max-height:100dvh!important;
+  overflow:hidden!important; padding:0!important;
+}
+body.ask-page #page-content.content {
+  display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+  height:0!important; min-height:0!important; max-height:none!important;
+  width:100%!important; max-width:none!important; margin:0!important;
+  padding:0!important; overflow:hidden!important;
+}
+body.ask-page #page-content > .chat-shell {
+  display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+  height:100%!important; min-height:0!important; max-height:none!important;
+  width:100%!important; max-width:none!important; margin:0!important;
+  padding:12px 22px 10px!important; gap:8px!important; overflow:hidden!important;
+}
+body.ask-page #page-content .chat-intro,
+body.ask-page #page-content .chat-welcome,
+body.ask-page #page-content .chat-form,
+body.ask-page #page-content .ask-action-history,
+body.ask-page #page-content .one-command-history,
+body.ask-page #page-content .chat-note { flex:0 0 auto!important; }
+body.ask-page #page-content .chat-welcome { max-height:38dvh; overflow-y:auto; }
+body.ask-page #page-content .chat-messages {
+  display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+  min-height:0!important; height:0!important; max-height:none!important;
+  width:100%!important; margin:0!important; padding:4px 2px!important;
+  overflow-x:hidden!important; overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+}
+body.ask-page #page-content .chat-messages > .chat-message-row { flex:0 0 auto!important; }
+body.ask-page #page-content .chat-messages > .one-command-picker {
+  flex:0 0 auto!important; width:100%!important; max-width:100%!important;
+  margin:auto 0 0!important;
+}
+body.ask-page #page-content .chat-form {
+  position:relative!important; inset:auto!important; width:100%!important;
+  margin:0!important; flex:0 0 auto!important;
+}
+body.ask-page #page-content .chat-note {
+  width:100%!important; max-width:none!important; margin:0!important;
+  padding:6px 2px!important; font-size:11px!important;
+}
+@media (max-width:760px) {
+  body.ask-page .main { width:100%!important; margin:0!important; }
+  body.ask-page #page-content > .chat-shell {
+    padding:calc(8px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom))!important;
+    gap:7px!important;
+  }
+  body.ask-page #page-content .chat-welcome { max-height:34dvh; }
+  body.ask-page #page-content .chat-note { font-size:10px!important; line-height:1.35!important; }
+}
