@@ -364,3 +364,20 @@ body.ask-page #page-content .chat-shell .chat-note { flex:0 0 auto!important; }
   }
   body.ask-page .sidebar, body.ask-page .bottom-nav, body.ask-page .mobile-nav { display:none!important; }
 }
+
+/* Ask One: place command helper directly beneath its heading. */
+html body .chat-shell .one-command-picker-head{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:3px!important;
+}
+html body .chat-shell .one-command-picker-head .one-command-picker-hint{
+  display:block!important;
+  margin:0!important;
+  font-size:11px!important;
+  line-height:1.4!important;
+  color:#9CA3AF!important;
+  font-weight:400!important;
+}
