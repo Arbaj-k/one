@@ -116,3 +116,48 @@ html body #page-content .daily-task-card .task-row-actions .daily-task-menu>summ
  html body #page-content .daily-task-card .task-row-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px!important;gap:6px!important}
  html body #page-content .daily-task-card .task-row-actions>.btn{font-size:11px!important;padding-inline:5px!important}
 }
+
+
+/* Exact My Tasks reference layout */
+html body #page-content .daily-planner-reference{box-sizing:border-box;width:100%;max-width:100%;min-height:calc(100vh - 90px);padding:24px 28px 90px;background:#f5faf3;color:#18251d;border-radius:0}
+html body #page-content .daily-planner-reference .daily-planner-reference-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:0}
+html body #page-content .daily-planner-reference .daily-planner-reference-heading h1{margin:0;color:#17251d;font-size:30px;font-weight:750;letter-spacing:-.7px;line-height:1.15}
+html body #page-content .daily-planner-reference .daily-planner-reference-heading .subtitle{margin:7px 0 0;color:#536057;font-size:15px}
+html body #page-content .daily-planner-reference .daily-reference-progress{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 13px;border:1px solid #e0e9df;border-radius:999px;background:#f0f5ee;color:#26372c;font-size:14px;font-weight:600;white-space:nowrap}
+html body #page-content .daily-planner-reference .daily-reference-progress span{color:#08743b;font-weight:800}
+html body #page-content .daily-planner-reference .daily-category-chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px;padding:0;border:0}
+html body #page-content .daily-planner-reference .daily-category-chips .planner-tab{min-height:40px;padding:9px 19px;border:0;border-radius:999px;background:#edf1e9;color:#344138;font-size:14px;font-weight:600}
+html body #page-content .daily-planner-reference .daily-category-chips .planner-tab.active{background:#08743b;color:#fff}
+html body #page-content .daily-planner-reference .daily-task-stack{display:flex;flex-direction:column;gap:15px}
+html body #page-content .daily-planner-reference .daily-task-card{display:block!important;width:100%;min-width:0;padding:22px 20px 15px;border:1px solid #e0e8df;border-radius:22px;background:#fff;box-shadow:0 1px 2px rgba(23,45,28,.04);color:#17251d}
+html body #page-content .daily-planner-reference .daily-task-main{display:grid!important;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:12px;width:100%;min-width:0}
+html body #page-content .daily-planner-reference .daily-task-check{display:grid;place-items:center;width:30px;height:30px;margin-top:1px;padding:0;border:2px solid #858d87;border-radius:10px;background:#fff;color:#08743b;font-size:18px;font-weight:800;cursor:pointer}
+html body #page-content .daily-planner-reference .daily-task-check.checked{border-color:#08743b;background:#e6f4e9}
+html body #page-content .daily-planner-reference .daily-task-open{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+html body #page-content .daily-planner-reference .daily-task-title{display:block;max-width:100%;color:#18251d;font-size:20px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+html body #page-content .daily-planner-reference .daily-task-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#3e4941;font-size:14px;line-height:1.35}
+html body #page-content .daily-planner-reference .daily-task-category{display:inline-flex;align-items:center;min-height:28px;padding:4px 11px;border-radius:11px;background:#edf1eb;color:#354238}
+html body #page-content .daily-planner-reference .daily-task-due{color:#414b44}
+html body #page-content .daily-planner-reference .daily-task-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e9eee8}
+html body #page-content .daily-planner-reference .daily-reminder-btn{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 13px;border:0;border-radius:999px;background:#fff0e7;color:#68431f;font-size:14px;font-weight:550;cursor:pointer}
+html body #page-content .daily-planner-reference .daily-task-tools{display:flex;align-items:center;gap:9px}
+html body #page-content .daily-planner-reference .daily-task-timer,.daily-planner-reference .daily-task-menu>summary{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:#f0f5ee;color:#35443a;font-size:22px;cursor:pointer}
+html body #page-content .daily-planner-reference .daily-task-menu{position:relative}
+html body #page-content .daily-planner-reference .daily-task-menu>summary{list-style:none;font-size:23px;line-height:1}
+html body #page-content .daily-planner-reference .daily-task-menu>summary::-webkit-details-marker{display:none}
+html body #page-content .daily-planner-reference .daily-task-menu-pop{position:absolute;z-index:20;right:0;bottom:calc(100% + 7px);display:flex;flex-direction:column;min-width:175px;padding:6px;border:1px solid #e0e8df;border-radius:12px;background:#fff;box-shadow:0 8px 25px rgba(0,0,0,.12)}
+html body #page-content .daily-planner-reference .daily-task-menu-pop button{padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#26352b;text-align:left;cursor:pointer}
+html body #page-content .daily-planner-reference .daily-task-menu-pop button:hover{background:#f1f6ef}
+html body #page-content .daily-planner-reference .daily-reference-fab{position:fixed;right:26px;bottom:24px;z-index:15;display:grid;place-items:center;width:54px;height:54px;border:0;border-radius:50%;background:#08743b;color:#fff;font-size:30px;box-shadow:0 5px 18px rgba(8,116,59,.22);cursor:pointer}
+html body #page-content .daily-planner-reference .daily-task-card.is-complete{opacity:.78}
+html body #page-content .daily-planner-reference .daily-task-card.is-complete .daily-task-title{text-decoration:line-through}
+@media(max-width:700px){
+ html body #page-content .daily-planner-reference{padding:18px 14px 88px}
+ html body #page-content .daily-planner-reference .daily-planner-reference-heading h1{font-size:27px}
+ html body #page-content .daily-planner-reference .daily-category-chips{gap:8px;margin-bottom:16px}
+ html body #page-content .daily-planner-reference .daily-category-chips .planner-tab{min-height:38px;padding:8px 14px;font-size:13px}
+ html body #page-content .daily-planner-reference .daily-task-card{padding:18px 16px 13px;border-radius:19px}
+ html body #page-content .daily-planner-reference .daily-task-title{font-size:18px}
+ html body #page-content .daily-planner-reference .daily-task-footer{margin-top:13px;padding-top:11px}
+ html body #page-content .daily-planner-reference .daily-reference-fab{right:18px;bottom:calc(18px + env(safe-area-inset-bottom))}
+}
