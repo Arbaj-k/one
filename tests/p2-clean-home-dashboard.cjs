@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const app=fs.readFileSync('app.js','utf8');
+const life=fs.readFileSync('one-life-tools.js','utf8');
+const start=app.indexOf('function renderToday');
+const overview=app.slice(start,app.indexOf('async function autoProcessDocumentInsights',start));
+assert.ok(overview.includes("Today's priorities"),'Keep priorities.');
+assert.ok(!overview.includes('home-coming-up'),'Remove duplicate Up next.');
+assert.ok(!overview.includes('Workspace counts'),'Remove duplicate count cards.');
+assert.ok(overview.includes('${reminders.length?'),'Only show reminders when present.');
+assert.ok(overview.includes('${followups.length?'),'Only show Udhaar when due.');
+assert.ok(!overview.includes('Make today count.'),'Remove decorative greeting copy.');
+assert.ok(life.includes('function hub(){var s=stats();'),'Keep Monthly Recap.');
+assert.ok(!life.includes('CAREER WORKSPACE</span><h3>Career & freelance'),'Remove Career Workspace from Today.');
+assert.ok(life.includes('<h2>Quick note</h2>')&&life.includes('No saved notes.'),'Shorten Quick Capture copy.');
+assert.ok(!life.includes('What happens next?</b> Your note stays here'),'Remove lengthy help copy.');
+console.log('P2 clean home dashboard guardrails passed.');
