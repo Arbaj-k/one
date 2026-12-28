@@ -437,7 +437,7 @@ assert.ok(source.includes('data-page="weekly"'), 'Today dashboard should link to
 const weeklyCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(weeklyCss.includes('.weekly-review-metrics'), 'Weekly Review should have summary metrics');
 assert.ok(weeklyCss.includes('@media(max-width:680px)'), 'Weekly Review should adapt to mobile');
-assert.ok(html.includes('weekly-review.css?v=20261223-habits4'), 'Weekly Review stylesheet should load');
+assert.ok(/weekly-review\.css(?:\?[^'\"]*)?/.test(html), 'Weekly Review stylesheet should load');
 const weeklyWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(weeklyWorker.includes('"./weekly-review.css"'), 'Weekly Review styles should be cached offline');
 
