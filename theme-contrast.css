@@ -104,3 +104,100 @@ body.kuro #kuro-theme-toggle-mobile-top,
 body.kuro [data-action="toggle-theme"] {
   display:none!important;
 }
+
+
+/* Ask One: enforce the viewport layout even when the chat has existing messages.
+   Legacy .has-messages rules were shrinking the shell and its message area to content height. */
+html body.ask-page .app {
+  display:flex!important;
+  flex-direction:row!important;
+  width:100vw!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  overflow:hidden!important;
+}
+html body.ask-page .main {
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  width:100%!important;
+  min-width:0!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:100dvh!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+html body.ask-page #page-content.content {
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  width:100%!important;
+  min-width:0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+html body.ask-page #page-content .chat-shell,
+html body.ask-page #page-content .chat-shell.is-empty,
+html body.ask-page #page-content .chat-shell.has-messages {
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:16px 22px 12px!important;
+  border:0!important;
+  border-radius:0!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+html body.ask-page #page-content .chat-shell .chat-intro,
+html body.ask-page #page-content .chat-shell .chat-welcome,
+html body.ask-page #page-content .chat-shell .chat-form,
+html body.ask-page #page-content .chat-shell .chat-note {
+  flex:0 0 auto!important;
+}
+html body.ask-page #page-content .chat-shell .chat-messages,
+html body.ask-page #page-content .chat-shell.has-messages .chat-messages,
+html body.ask-page #page-content .chat-shell.is-empty .chat-messages {
+  display:flex!important;
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:0!important;
+  max-height:none!important;
+  margin:8px 0 6px!important;
+  padding:4px 2px 8px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+}
+html body.ask-page #page-content .chat-shell .chat-form {
+  position:relative!important;
+  width:100%!important;
+  margin:0!important;
+}
+html body.ask-page #page-content .chat-shell .chat-note {
+  width:100%!important;
+  margin:8px 0 0!important;
+  text-align:left!important;
+}
+@media(max-width:760px) {
+  html body.ask-page #page-content .chat-shell,
+  html body.ask-page #page-content .chat-shell.is-empty,
+  html body.ask-page #page-content .chat-shell.has-messages {
+    padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))!important;
+  }
+  html body.ask-page #page-content .chat-shell .chat-intro { padding:8px 4px 10px!important; }
+  html body.ask-page #page-content .chat-shell .chat-welcome { max-height:25dvh!important; overflow-y:auto!important; }
+}
