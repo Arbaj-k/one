@@ -31,7 +31,7 @@ const dynamicScripts = new Set([
 assert.ok(app.includes("script.src='group-trip.js'"), 'Group Trip must remain lazy-loaded by the app');
 assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgrades must remain lazy-loaded');
 assert.ok(app.includes("script.src='one-life-tools.js?v="), 'Life Tools must remain lazy-loaded');
-assert.ok(app.includes("'ask-one-command-ui.js'") && app.includes("'ask-one-reply-actions.js'"), 'Ask One command/reply modules must remain lazy-loaded');
+assert.ok(/loadAskScript\(['"]ask-one-command-ui\.js(?:\?[^'"]*)?['"]/.test(app) && /loadAskScript\(['"]ask-one-reply-actions\.js(?:\?[^'"]*)?['"]/.test(app), 'Ask One command/reply modules must remain lazy-loaded through the shared script loader');
 assert.ok(upgrades.includes('workspace-upgrades-core.js'), 'Workspace upgrades core must remain lazy-loaded');
 assert.ok(pwa.includes('navigator.serviceWorker.register("./service-worker.js"'), 'PWA bootstrap must register the service worker');
 
