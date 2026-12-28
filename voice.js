@@ -48,14 +48,16 @@
   form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);micNode=mic;
   mic.onclick=async()=>{mic.disabled=true;status.textContent='Preparing voice…';try{const center=await window.ensureOneCommandCenter?.();if(!center){status.textContent='Voice command engine could not load. Refresh and try again.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent="The microphone couldn't start. Please check your browser permissions."}}catch(error){closeOverlay();status.textContent='Voice could not start. Check microphone permission and try again.'}finally{mic.disabled=false}};
  }
- window.startStudentBrainListening=()=>{
+ window.startStudentBrainListening=async()=>{
   if(!SR){toastVoiceFallback();return false}
-  const center=window.ensureOneCommandCenter?.();
-  if(!center){toastVoiceFallback();return false}
-  if(center.isListening()){center.stopVoice();closeOverlay();return true}
-  openOverlay();
-  if(!center.startVoice()){closeOverlay();return false}
-  return true;
+  try{
+   const center=await window.ensureOneCommandCenter?.();
+   if(!center){toastVoiceFallback();return false}
+   if(center.isListening()){center.stopVoice();closeOverlay();return true}
+   openOverlay();
+   if(!center.startVoice()){closeOverlay();toastVoiceFallback();return false}
+   return true;
+  }catch(error){closeOverlay();toastVoiceFallback();return false}
  };
  function toastVoiceFallback(){const status=document.querySelector('#one-voice-status');if(status)status.textContent='Voice input is unavailable or Ask One is still loading. Please type your message.';else window.dispatchEvent(new CustomEvent('one:voice-unavailable'))}
  window.isStudentBrainVoiceRepliesOn=()=>speakReplies;window.speakVoiceConfirmation=speak;window.submitStudentBrainVoiceText=raw=>{const q=String(raw||'').trim();if(!q||typeof sendChat!=='function')return false;sendChat(q);return true};
