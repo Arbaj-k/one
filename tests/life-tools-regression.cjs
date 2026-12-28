@@ -106,6 +106,6 @@ assert.match(source,/if\(typeof C\.persist==='function'\)C\.persist\(\)/, 'Scrat
  assert.equal(context.data.lifeTools.scratchpad[0].content,'A note that must survive reload','Saved note should appear in the capture list');
  assert.equal(persistCalls,1,'Quick Capture must persist the updated workspace snapshot after IndexedDB save');
  assert.equal(renderCalls,1,'Successful save should refresh the visible workspace');
- assert.match(toastMessage,/saved on this device/i);
+ assert.match(toastMessage,/note saved.*saved captures/i);
  console.log('Quick Capture independent-save regression checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});
