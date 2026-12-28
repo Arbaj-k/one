@@ -131,6 +131,7 @@ assert.equal(Number(commandData.expenses[0].amount),500);
 assert.equal(commandData.expenses[0].kind,'expense');
 assert.equal(commandData.expenses[0].category,'Food');
 assert.ok(persistCount>0,'confirmed expense save must call persistence');
+commandData.expenses.length=0; // Keep budget balance assertions isolated from the earlier expense-confirmation case.
 const budgetPreview=commandWindow.OneCommands.executeCommand('mera budget isse month ka 2000 rupee hai');
 assert.equal(commandData.moneyBudgets.length,0,'budget command must not save before explicit confirmation');
 assert.match(budgetPreview.answer,/Reply YES to save or NO to cancel/i,'budget command must show a confirmation preview');
