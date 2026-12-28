@@ -1,7 +1,6 @@
 package app.one.android
 
 import android.app.Activity
-import android.database.Cursor
 import android.provider.OpenableColumns
 import android.webkit.JavascriptInterface
 import android.util.Base64
@@ -255,11 +254,12 @@ class MainActivity : Activity() {
         saveSharedTextIfReady()
     }
 
+    @Suppress("DEPRECATION")
     private fun captureShareIntent(incoming: Intent?) {
         if (incoming == null) return
         when (incoming.action) {
             Intent.ACTION_SEND -> {
-                val uri = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") (incoming.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+                val uri = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else incoming.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
                 if (uri != null) { pendingSharedUris.clear(); pendingSharedUris.add(uri); sharedFilesDelivered = false; requestedPage = "uploads" }
                 else {
                     val shared = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
@@ -267,7 +267,7 @@ class MainActivity : Activity() {
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                val uris = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") (incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM))
+                val uris = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) else incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
                 if (!uris.isNullOrEmpty()) { pendingSharedUris.clear(); pendingSharedUris.addAll(uris.take(10)); sharedFilesDelivered = false; requestedPage = "vault" }
             }
         }
