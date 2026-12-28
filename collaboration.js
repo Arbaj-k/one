@@ -42,7 +42,7 @@
       '<section class="collab-start-grid"><form class="collab-start-card" id="collab-create-form"><div class="eyebrow">NEW GROUP</div><h2>Create a shared space</h2><p>Start a private space for your flat, trip or team.</p><div class="collab-inline-form"><input name="space_name" maxlength="80" placeholder="e.g. Flat 402 or Goa trip" required><button class="btn primary" type="submit">Create space</button></div></form>'+
       '<form class="collab-start-card" id="collab-join-form"><div class="eyebrow">JOIN A GROUP</div><h2>Join with invite code</h2><p>Paste the code shared by your group owner.</p><div class="collab-inline-form"><input name="invite_code" autocomplete="off" placeholder="Paste invite code" required><button class="btn" type="submit">Join space</button></div></form></section>'+
       '<div class="collab-feedback" id="collab-feedback" role="status" aria-live="polite"></div><section class="collab-spaces" id="collab-spaces"><div class="collab-loading">Loading your shared spaces…</div></section>'+
-      '<section class="collab-notice"><b>Privacy first</b><p>Only members you invite can access a shared space. Your private notes, documents and personal expenses remain separate.</p></section></section>';
+      '<section class="collab-notice"><b>Privacy first</b><div><strong>Your personal workspace stays private.</strong><p>Only people who join with your invite code can see this group’s tasks and files. Your personal notes, documents, expenses and reminders are never added to a shared space automatically.</p></div></section></section>';
   }
   async function mountWorkspace(){
     const root=document.getElementById('one-shared-workspace');
