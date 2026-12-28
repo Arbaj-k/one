@@ -87,7 +87,7 @@ assert.ok(source.includes('current.forEach(function(item){if(item&&item.id&&!byI
 assert.ok(!source.includes('if(!saved.migrationComplete)current.forEach'), 'An empty dedicated store must never erase captures from the workspace snapshot');
 assert.ok(source.includes('var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)})'), 'Workspace-only captures must be copied into dedicated storage even after an old migration marker exists');
 assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
-assert.ok(source.includes("if(typeof C.persist==='function')C.persist();"), 'Scratchpad save must persist its workspace snapshot as well as IndexedDB');
+assert.match(source,/if\(typeof C\.persist==='function'\)C\.persist\(\)/, 'Scratchpad save must persist its workspace snapshot as well as IndexedDB');
 (async()=>{
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
  const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
