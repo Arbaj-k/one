@@ -73,3 +73,8 @@
 .collab-file>span{font-size:19px;color:var(--muted)}.collab-file-list{margin-bottom:7px}.collab-upload-label{cursor:pointer}
 .collab-no-items{padding:12px;color:var(--muted);font-size:12px}
 @media(max-width:650px){.collab-start-grid{grid-template-columns:1fr}.collab-inline-form{flex-direction:column}.collab-task-form{flex-wrap:wrap}.collab-task-form input[type=date]{flex:1 1 120px}.collab-space-card{padding:14px}.collab-task{align-items:flex-start;flex-direction:column}.collab-task-actions{align-self:flex-end}}
+
+/* Keep the personal-data boundary readable in the shared workspace. */
+.collaboration-page .collab-notice>div{min-width:0;display:grid;gap:5px;}
+.collaboration-page .collab-notice>div>strong{font-size:13px;color:var(--text);}
+.collaboration-page .collab-notice>div>p{margin:0;line-height:1.6;color:var(--muted);}
