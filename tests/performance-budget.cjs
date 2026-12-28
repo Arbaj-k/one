@@ -52,6 +52,18 @@ assert.match(scrollCss, /html \{\s*scrollbar-gutter:\s*stable;/,
 assert.match(scrollCss, /body\.kuro #page-content,[\s\S]*?overscroll-behavior-y:\s*contain/,
   'Main content and chat scrolling must contain overscroll.');
 
+const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+assert.match(appSource, /function ensureOneRouteModules\(route\)/,
+  'Secondary route modules must have an on-demand loader.');
+for (const asset of ['integrations.js', 'google-integrations.js', 'collaboration.js', 'loan-sharing.js', 'profile.js']) {
+  assert.ok(!html.includes('src="'+asset), 'Secondary route module must not be loaded in the initial shell: ' + asset);
+}
+assert.match(appSource, /cloudSaveDebounceTimer[\s\S]*?setTimeout\(\(\)=>\{/,
+  'Rapid workspace updates must be coalesced before cloud snapshot writes.');
+assert.match(scrollCss, /\.task-entry\s*\{[\s\S]*?content-visibility:\s*auto/);
+assert.match(scrollCss, /\.note-card\s*\{[\s\S]*?content-visibility:\s*auto/);
+assert.match(scrollCss, /\.money-transaction-row\s*\{[\s\S]*?content-visibility:\s*auto/);
+
 const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 const precacheMatch = serviceWorker.match(/const PRECACHE=\[([\s\S]*?)\];/);
 assert.ok(precacheMatch, 'PWA must define an explicit asset precache list');
