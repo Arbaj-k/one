@@ -1182,6 +1182,7 @@ function overview(){
   <section class="today-quick-grid" aria-label="Quick actions">
    <button type="button" data-action="new-task"><span class="today-quick-icon">＋</span><b>Add task</b></button>
    <button type="button" data-action="new-expense"><span class="today-quick-icon">₹</span><b>Log expense</b></button>
+   <button type="button" data-action="new-note"><span class="today-quick-icon">▤</span><b>Save note</b></button>
    <button type="button" data-action="quick-add-upload"><span class="today-quick-icon">↑</span><b>Upload</b></button>
   </section>
   <section class="today-card today-money-card">
