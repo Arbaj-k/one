@@ -130,6 +130,20 @@ private object WidgetData {
                     }
                     data.put("tasks", tasks)
                 }
+                "task_complete" -> {
+                    val tasks = data.optJSONArray("tasks") ?: JSONArray()
+                    val patch = op.optJSONObject("changes") ?: JSONObject()
+                    for (j in 0 until tasks.length()) {
+                        val task = tasks.optJSONObject(j) ?: continue
+                        if (task.optString("id") != op.optString("id")) continue
+                        for (key in listOf("done", "due", "updated", "completedAt", "repeatAnchorDate",
+                            "lastCompletedAt", "lastCompletedOccurrence", "completionCount", "snoozedUntil")) {
+                            if (patch.has(key)) task.put(key, patch.get(key)) else if (key in listOf("completedAt", "snoozedUntil")) task.remove(key)
+                        }
+                        break
+                    }
+                    data.put("tasks", tasks)
+                }
                 "note_add" -> {
                     val notes = data.optJSONArray("notes") ?: JSONArray()
                     notes.put(op.getJSONObject("value")); data.put("notes", notes)
@@ -159,14 +173,22 @@ private object WidgetData {
             // Keep actions queued during this replay visible in the cached workspace snapshot.
             for (index in 0 until remaining.length()) {
                 val op = remaining.optJSONObject(index) ?: continue
-                if (op.optString("type") == "task_toggle") {
+                if (op.optString("type") == "task_toggle" || op.optString("type") == "task_complete") {
                     val taskRows = data.optJSONArray("tasks") ?: JSONArray()
+                    val changes = op.optJSONObject("changes")
                     for (taskIndex in 0 until taskRows.length()) {
                         val task = taskRows.optJSONObject(taskIndex) ?: continue
-                        if (task.optString("id") == op.optString("id")) {
+                        if (task.optString("id") != op.optString("id")) continue
+                        if (op.optString("type") == "task_toggle") {
                             task.put("done", op.optBoolean("done")).put("updated", op.optLong("updated"))
-                            break
+                        } else if (changes != null) {
+                            for (key in listOf("done", "due", "updated", "completedAt", "repeatAnchorDate",
+                                "lastCompletedAt", "lastCompletedOccurrence", "completionCount", "snoozedUntil")) {
+                                if (changes.has(key)) task.put(key, changes.get(key))
+                                else if (key == "completedAt" || key == "snoozedUntil") task.remove(key)
+                            }
                         }
+                        break
                     }
                     data.put("tasks", taskRows)
                 }
@@ -176,6 +198,48 @@ private object WidgetData {
             else editor.putString("widget_pending_ops", remaining.toString())
             editor.commit()
         }
+    }
+    private fun completeTaskForWidget(task: JSONObject, now: Long, today: LocalDate) : JSONObject {
+        val rule = task.optString("repeatRule", "none")
+        val changes = JSONObject().put("updated", now)
+        if (rule != "none" && task.optString("due").matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
+            val due = LocalDate.parse(task.optString("due"))
+            val anchorDay = task.optString("repeatAnchorDate", task.optString("due")).takeLast(2).toIntOrNull() ?: due.dayOfMonth
+            var next = when (rule) {
+                "daily" -> due.plusDays(1)
+                "weekly" -> due.plusWeeks(1)
+                "monthly" -> java.time.YearMonth.from(due).plusMonths(1).atDay(minOf(anchorDay, java.time.YearMonth.from(due).plusMonths(1).lengthOfMonth()))
+                else -> due
+            }
+            if (rule == "daily" || rule == "weekly") {
+                val step = if (rule == "daily") 1L else 7L
+                if (!next.isAfter(today)) {
+                    val gap = java.time.temporal.ChronoUnit.DAYS.between(next, today)
+                    next = next.plusDays((gap / step + 1) * step)
+                }
+            } else if (rule == "monthly") {
+                var guard = 0
+                while (!next.isAfter(today) && guard++ < 2400) {
+                    val month = java.time.YearMonth.from(next).plusMonths(1)
+                    next = month.atDay(minOf(anchorDay, month.lengthOfMonth()))
+                }
+            }
+            changes.put("done", false).put("due", next.toString())
+                .put("repeatAnchorDate", task.optString("repeatAnchorDate").ifBlank { task.optString("due") })
+                .put("lastCompletedAt", now).put("lastCompletedOccurrence", due.toString())
+                .put("completionCount", task.optInt("completionCount", 0) + 1)
+            task.remove("completedAt")
+            task.remove("snoozedUntil")
+        } else {
+            changes.put("done", true).put("completedAt", now)
+        }
+        task.put("done", changes.optBoolean("done")).put("updated", now)
+        if (changes.has("due")) task.put("due", changes.getString("due"))
+        for (key in listOf("repeatAnchorDate", "lastCompletedAt", "lastCompletedOccurrence", "completionCount")) {
+            if (changes.has(key)) task.put(key, changes.get(key))
+        }
+        if (changes.has("completedAt")) task.put("completedAt", now)
+        return changes
     }
     suspend fun toggleTaskOfflineFirst(c: Context, taskId: String) {
         require(taskId.isNotBlank()) { "Task is no longer available. Refresh and try again." }
@@ -188,13 +252,10 @@ private object WidgetData {
             val task = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
                 .firstOrNull { it.optString("id") == taskId }
                 ?: throw IllegalStateException("Task not found. Refresh the widget.")
-            val desired = !task.optBoolean("done")
-            val now = System.currentTimeMillis()
-            task.put("done", desired).put("updated", now)
+            val changes = completeTaskForWidget(task, System.currentTimeMillis(), LocalDate.now())
             val queue = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
             queue.put(JSONObject().put("opId", UUID.randomUUID().toString())
-                .put("type", "task_toggle").put("id", taskId)
-                .put("done", desired).put("updated", now))
+                .put("type", "task_complete").put("id", taskId).put("changes", changes))
             val committed = p.edit().putString("widget_last_snapshot", data.toString())
                 .putString("widget_pending_ops", queue.toString()).commit()
             if (!committed) throw IllegalStateException("Could not save this task offline. Please try again.")

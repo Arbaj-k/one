@@ -28,6 +28,13 @@ assert.ok(widgets.includes('goAsync()'), 'Network-backed widget updates must fin
 assert.ok(widgets.includes('EncryptedSharedPreferences'), 'Widget cache and session must use encrypted preferences');
 assert.ok(widgets.includes('widget_last_snapshot'), 'Widgets must retain a last-known workspace snapshot');
 assert.ok(widgets.includes('toggleTaskOfflineFirst'), 'Task completion must update optimistically offline-first');
+assert.ok(widgets.includes('private fun completeTaskForWidget('), 'Widget task completion must use the same recurring-task lifecycle as the web app');
+assert.ok(widgets.includes('"type", "task_complete"'), 'Offline recurring task completion must queue its complete state transition');
+assert.ok(widgets.includes('"lastCompletedOccurrence"') && widgets.includes('"completionCount"'), 'Widget recurrence must preserve completion history');
+assert.ok(widgets.includes('"daily" -> due.plusDays(1)') && widgets.includes('"weekly" -> due.plusWeeks(1)'), 'Widget recurrence must advance daily and weekly dates');
+assert.ok(widgets.includes('"monthly" -> java.time.YearMonth.from(due).plusMonths(1)'), 'Widget monthly recurrence must preserve its anchor day');
+assert.ok(widgets.includes('"task_complete" ->'), 'Pending recurring task completion must replay after reconnect');
+assert.ok(widgets.includes('op.optString("type") == "task_toggle" || op.optString("type") == "task_complete"'), 'A task completion queued during another sync must remain visible in the encrypted cache');
 assert.ok(widgets.includes('widget_pending_ops'), 'Offline widget actions must be queued for replay');
 assert.ok(widgets.includes('"note_add"') && widgets.includes('"expense_add"'), 'Queued note and expense mutations must be replayable');
 assert.ok(widgets.includes('setChronometerCountDown(R.id.widget_chronometer, true)'), 'Focus widget must use a native countdown chronometer');
