@@ -628,9 +628,6 @@ async function refreshCloudWorkspace(ownerId=cloudUser?.id){
   if(ownerId!==cloudUser?.id)return;
   if(!row){await saveCloudSnapshot(data,ownerId);return}
   const merged=mergeWorkspaceSnapshots(data,row.workspace_data||{});
-  // Restore private Storage references and server-side extraction metadata for
-  // legacy workspace documents. Workspace snapshots intentionally omit file bytes
-  // and storage paths; without this join automatic OCR recovery cannot reach originals.
   const {data:cloudDocs,error:cloudDocsError}=await cloudClient.from('user_documents')
    .select('storage_path,file_name,mime_type,byte_size,extracted_text,metadata,updated_at')
    .eq('user_id',ownerId);
@@ -2338,9 +2335,6 @@ function aiBuildDocumentEvidence(documents,question,targetDocId=null,limits={}){
   // or materially shorter than the persisted extraction.
   const sourceChunks=savedText&&(cachedText.length<savedText.length*0.85)?splitDocumentIntoChunks(savedText):(cachedChunks.length?cachedChunks:splitDocumentIntoChunks(searchableText));
   const ranked=aiRankDocumentChunks(sourceChunks,question),matching=ranked.filter(chunk=>chunk.score>0);
-  // Meal menus and explicit document questions need the complete saved extract:
-  // a Monday query must not lose Monday's row because OCR wording scored poorly.
-  // A saved document may be the only context for a short follow-up such as “hackathon kab hai?”. If it is the sole candidate, retain its complete page-labelled extract even when the follow-up words do not occur verbatim in OCR text.
   if(targetDocId||(documentQuestion&&documentList.length===1)||(mealMenuQuestion&&matching.length)){
    const complete=sourceChunks.map((item,index)=>({...item,index,score:Math.max(0.01,aiChunkIntentScore(item,intent))}))
     .filter(item=>String(item.text||'').trim()).slice(0,Math.min(maxChunks,32));
@@ -2789,9 +2783,6 @@ function resolveAskDocumentId(question,targetDocId){
  }).sort((a,b)=>b.score-a.score||b.created-a.created);
  if(timetableQuestion&&ranked[0]?.score>0)return ranked[0].doc.id;
  const named=ranked.find(item=>item.score>0);
- // Never silently attach an unrelated newest upload to a vague document question.
- // If there is only one saved document it is safe to use as the sole candidate;
- // otherwise leave selection open so retrieval can rank actual matching evidence.
  return named?.doc?.id||(ranked.length===1?ranked[0].doc.id:null);
 }
 function detectIntent(query){
@@ -3600,9 +3591,6 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
    reply({answer:'Reminder list abhi load nahi ho paayi. Koi data change nahi kiya.',sources:['Reminders']});return;
   }
 
-  // Route workspace list/search and explicit task/note/project/money management to
-  // the local command engine before AI planning, document retrieval or OCR fallback.
-  // Slash-prefixed money commands belong to the deterministic Money handler, not the generic task parser.
   if(/^\s*\/expense\b/i.test(originalQuery)){
     const expenseResult=await chatActionIntent(query);
     if(expenseResult){reply(expenseResult,{pendingAction:!!pendingAction});return}
@@ -3616,9 +3604,6 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   // local "files" command only searches filenames/tags and used to intercept
   // questions about the contents of uploaded PDFs/images, returning a false "not found".
   const documentContentRequest=isDocumentContentQuestion(query)||/\b(?:uploaded|saved|attached)\s+(?:pdfs?|documents?|files?|images?)\b/i.test(query);
-  // A request for the inventory is deterministic: answer from the complete saved list.
-  // Detect inventory questions in English and Hindi/Hinglish. These must be
-  // answered from the active account's saved document records, never guessed by AI.
   const inventoryIntent=/\b(?:how many|count|list|show|name|names|which|all|total|kitne|kitni|ginti|naam|batao|dikhao|kaun|sabhi|saari|sare|sabke|kitna)\b/i.test(query);
   const fileNoun=/\b(?:files?|documents?|pdfs?|images?|uploads?|dastaavez|fileon|filen)\b/i.test(query);
   const inventoryContext=/\b(?:uploaded|saved|attached|my|workspace|mere|meri|mera|mere\s+workspace|upload|uploaded)\b/i.test(query);
