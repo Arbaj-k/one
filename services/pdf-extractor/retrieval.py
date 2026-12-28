@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+import re
 
 
 def prepare_nodes(documents: list[dict[str, Any]], max_documents: int = 24, max_chars: int = 120_000):
@@ -19,16 +20,42 @@ def prepare_nodes(documents: list[dict[str, Any]], max_documents: int = 24, max_
         content = content[: min(20_000, max_chars - total)]
         if not content:
             break
-        page = item.get("page")
-        metadata = {"source": source}
-        if isinstance(page, int) and 1 <= page <= 300:
-            metadata["page"] = page
         doc_id = str(item.get("document_id") or "")[:128]
+        base_metadata = {"source": source}
         if doc_id:
-            metadata["document_id"] = doc_id
-        nodes.append(TextNode(text=content, metadata=metadata))
-        total += len(content)
-        if total >= max_chars:
+            base_metadata["document_id"] = doc_id
+
+        # Split page-labelled OCR into page-scoped nodes so hybrid retrieval
+        # can return an exact page citation instead of losing provenance.
+        page_markers = list(re.finditer(r"(?m)^\\s*\\[Page\\s+(\\d+)\\]\\s*$", content))
+        if page_markers:
+            segments = []
+            for index, marker in enumerate(page_markers):
+                end = page_markers[index + 1].start() if index + 1 < len(page_markers) else len(content)
+                page_text = content[marker.end():end].strip()
+                if page_text:
+                    segments.append((int(marker.group(1)), page_text))
+        else:
+            page = item.get("page")
+            segments = [(page if isinstance(page, int) and 1 <= page <= 300 else None, content)]
+
+        for page, page_text in segments:
+            # Keep nodes small enough for precise matching while retaining the
+            # same page metadata when a page needs more than one retrieval chunk.
+            for offset in range(0, len(page_text), 4_000):
+                if total >= max_chars or len(nodes) >= 240:
+                    break
+                chunk = page_text[offset:offset + min(4_000, max_chars - total)]
+                if not chunk:
+                    break
+                metadata = dict(base_metadata)
+                if isinstance(page, int) and 1 <= page <= 300:
+                    metadata["page"] = page
+                nodes.append(TextNode(text=chunk, metadata=metadata))
+                total += len(chunk)
+            if total >= max_chars or len(nodes) >= 240:
+                break
+        if total >= max_chars or len(nodes) >= 240:
             break
     return nodes
 
