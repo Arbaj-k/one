@@ -1080,25 +1080,21 @@ function overview(){
  const reminderMarkup=reminders.length?reminders.map(t=>'<article class="today-task-row"><span class="today-task-alert" aria-hidden="true">⏰</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+' · '+esc(t.reminderTime||'09:00')+'</small></span></article>').join(''):'<p class="today-empty">No upcoming reminders. Add one from Ask One or Tasks.</p>';
  const dateLabel=new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
  return `<div class="home-dashboard today-mobile-dashboard">
-  <section class="today-greeting"><div class="today-greeting-top"><div><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1><p>Make today count.</p></div><button type="button" class="today-search-launch" data-page="search" aria-label="Search everything in One"><span aria-hidden="true">⌕</span><span>Search anything</span><kbd>Ctrl K</kbd></button></div></section>
+  <section class="today-greeting"><div class="today-greeting-top"><div><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1></div><button type="button" class="today-search-launch" data-page="search" aria-label="Search everything in One"><span aria-hidden="true">⌕</span><span>Search anything</span><kbd>Ctrl K</kbd></button></div></section>
   <div id="daily-briefing-panel" hidden>${dailyBriefingMarkup(todayDate)}</div>
   <section class="today-stat-grid today-hero-stats" aria-label="Your day at a glance">
    <button type="button" class="stat-card" data-page="tasks"><span class="stat-card-top"><span class="stat-label">Tasks remaining</span><span class="stat-icon" aria-hidden="true">✓</span></span><strong class="stat-number">${open.length}</strong><span class="stat-note">${overdue.length} overdue</span></button>
-   <button type="button" class="stat-card" data-action="show-daily-briefing" aria-controls="daily-briefing-panel" aria-expanded="false"><span class="stat-card-top"><span class="stat-label">Daily briefing</span><span class="stat-icon" aria-hidden="true">✦</span></span><strong class="stat-number">✦</strong><span class="stat-note">Your day at a glance</span></button>
-   <button type="button" class="stat-card" data-page="expenses"><span class="stat-card-top"><span class="stat-label">Spent today</span><span class="stat-icon" aria-hidden="true">₹</span></span><strong class="stat-number">${money(todaySpend)}</strong><span class="stat-note">Today's expenses</span></button>
-   <button type="button" class="stat-card" data-page="vault"><span class="stat-card-top"><span class="stat-label">Documents</span><span class="stat-icon" aria-hidden="true">▣</span></span><strong class="stat-number">${(data.documents||[]).length}</strong><span class="stat-note">Saved on your workspace</span></button>
+   <button type="button" class="stat-card" data-action="show-daily-briefing" aria-controls="daily-briefing-panel" aria-expanded="false"><span class="stat-card-top"><span class="stat-label">Daily briefing</span><span class="stat-icon" aria-hidden="true">✦</span></span><strong class="stat-number">✦</strong></button>
+   <button type="button" class="stat-card" data-page="expenses"><span class="stat-card-top"><span class="stat-label">Spent today</span><span class="stat-icon" aria-hidden="true">₹</span></span><strong class="stat-number">${money(todaySpend)}</strong></button>
+   <button type="button" class="stat-card" data-page="vault"><span class="stat-card-top"><span class="stat-label">Documents</span><span class="stat-icon" aria-hidden="true">▣</span></span><strong class="stat-number">${(data.documents||[]).length}</strong></button>
   </section>
   <section class="today-card today-up-next" aria-label="Today's priorities">
-   <header><div><h2>Today's priorities</h2><p>What needs your attention</p></div><span>${due.length+overdue.length} items</span></header>
+   <header><h2>Today's priorities</h2><span>${due.length+overdue.length}</span></header>
    ${overdue.map(t=>'<article class="today-task-row is-overdue"><span class="today-task-alert">!</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>Overdue · '+dateFmt(t.due)+'</small></span></article>').join('')}
    ${tasksMarkup}
    <button type="button" class="today-view-all" data-page="tasks">View all tasks →</button>
   </section>
-  <section class="today-card today-reminders" aria-label="Upcoming reminders">
-   <header><div><h2>Upcoming reminders</h2><p>Your next 3 reminders</p></div><span>${reminders.length}</span></header>
-   ${reminderMarkup}
-   <button type="button" class="today-view-all" data-action="open-notifications">View notifications →</button>
-  </section>
+  ${reminders.length?`<section class="today-card today-reminders" aria-label="Upcoming reminders"><header><h2>Reminders</h2><span>${reminders.length}</span></header>${reminderMarkup}<button type="button" class="today-view-all" data-action="open-notifications">View all →</button></section>`:""}
   <section class="today-ask" aria-label="Ask One">
    <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask a question or type 'Spent ₹50 on coffee'" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
 
@@ -1117,24 +1113,9 @@ function overview(){
    <footer><span>${limit?money(Math.max(0,limit-spend))+' left in '+money(limit)+' budget':'No monthly budget set'}</span><button type="button" data-page="expenses">Money details ↗</button></footer>
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
-  <section class="today-card today-up-next home-coming-up">
-   <header><h2>Up next</h2><span>${due.length} due</span></header>
-   ${due.length?due.slice(0,3).map(t=>'<article class="today-task-row"><span class="today-task-check" aria-hidden="true">○</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+'</small></span><span class="today-task-time">'+(t.time?esc(t.time):'Upcoming')+'</span></article>').join(''):'<p class="today-empty">No upcoming events. Add a meeting or reminder to your schedule.</p>'}
-   <button type="button" class="today-view-all" data-page="tasks">View schedule →</button>
-  </section>
-  <section class="today-card today-followups">
-   <header><h2>Udhaar & repayments</h2><span>${followups.length} due soon</span></header>
-   ${followMarkup}
-   <button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button>
-  </section>
-  <section class="today-weekly-review"><div><b>Daily habits</b><small>${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length} / ${(data.habits||[]).length} completed today.</small></div><button type="button" data-page="habits">Check in →</button></section>
- <section class="today-weekly-review"><div><b>Your week, at a glance</b><small>Progress, spending and what’s coming next.</small></div><button type="button" data-page="weekly">Open weekly review →</button></section>
-  <section class="today-stat-grid" aria-label="Workspace counts">
-   <button type="button" class="stat-card" data-page="tasks"><span class="stat-card-top"><span class="stat-label">Tasks</span><span class="stat-icon" aria-hidden="true">✓</span></span><strong class="stat-number">${open.length}</strong><span class="stat-note">Open tasks</span></button>
-   <button type="button" class="stat-card" data-page="vault"><span class="stat-card-top"><span class="stat-label">Vault</span><span class="stat-icon" aria-hidden="true">▣</span></span><strong class="stat-number">${(data.documents||[]).length}</strong><span class="stat-note">Saved documents</span></button>
-   <button type="button" class="stat-card" data-page="notes"><span class="stat-card-top"><span class="stat-label">Notes</span><span class="stat-icon" aria-hidden="true">▤</span></span><strong class="stat-number">${(data.notes||[]).length}</strong><span class="stat-note">${(data.notes||[]).filter(n=>n&&(n.pinned||n.isPinned)).length} pinned</span></button>
-   <button type="button" class="stat-card" data-page="projects"><span class="stat-card-top"><span class="stat-label">Projects</span><span class="stat-icon" aria-hidden="true">▱</span></span><strong class="stat-number">${(data.projects||[]).length}</strong><span class="stat-note">${(data.projects||[]).filter(p=>p&&!p.completed&&!p.archived&&p.status!=='completed').length} active</span></button>
-  </section>
+  ${followups.length?`<section class="today-card today-followups"><header><h2>Udhaar & repayments</h2><span>${followups.length}</span></header>${followMarkup}<button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button></section>`:""}
+  <section class="today-weekly-review"><div><b>Habits</b><small>${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length}/${(data.habits||[]).length} done</small></div><button type="button" data-page="habits">Check in →</button></section>
+ <section class="today-weekly-review"><div><b>Weekly review</b></div><button type="button" data-page="weekly">Open weekly review →</button></section>
  </div>`;
 }
 async function autoProcessDocumentInsights(id){
