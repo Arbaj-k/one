@@ -35,7 +35,7 @@ class MainActivity : Activity() {
     private var sharedFilesDelivered = false
 
     private fun safeRequestedPage(value: String?): String = when (value) {
-        "tasks", "expenses", "notes", "ask" -> value
+        "tasks", "expenses", "notes", "ask", "uploads" -> value
         else -> "overview"
     }
 
