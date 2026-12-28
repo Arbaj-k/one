@@ -87,12 +87,15 @@ assert.ok(source.includes('current.forEach(function(item){if(item&&item.id&&!byI
 assert.ok(!source.includes('if(!saved.migrationComplete)current.forEach'), 'An empty dedicated store must never erase captures from the workspace snapshot');
 assert.ok(source.includes('var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)})'), 'Workspace-only captures must be copied into dedicated storage even after an old migration marker exists');
 assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
-assert.match(source,/if\(typeof C\.persist==='function'\)C\.persist\(\)/, 'Scratchpad save must persist its workspace snapshot as well as IndexedDB');
+assert.ok(source.includes('async function persistQuickCapture(capture)'), 'Quick Capture must use one awaited durable-save path');
+assert.ok(source.includes('await C.persist()'), 'Quick Capture must wait for workspace persistence to finish before confirming a save');
+assert.ok(source.includes('if(!result||(!result.localSaved&&!result.indexedDbSaved))'), 'Quick Capture must reject a save when neither localStorage nor IndexedDB workspace backup succeeded');
+assert.ok(source.includes('persistQuickCapture(capture).then('), 'Scratchpad submit must confirm only after durable workspace persistence');
 (async()=>{
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
  const button={disabled:false,textContent:'Save note →'},status={textContent:'',className:''};
  const form={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?button:status},reset(){}};
- const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',persist:()=>{persistCalls++},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
+ const context={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'test-workspace',persist:()=>{persistCalls++;return Promise.resolve({localSaved:true,indexedDbSaved:true})},render:()=>{renderCalls++},toast:message=>{toastMessage=message}};
  window.OneLifeTools.saveCapture=async capture=>{savedCapture=capture;return capture};
  window.OneLifeTools.loadCaptures=async()=>{const records=[];records.migrationComplete=true;return records};
  window.OneLifeTools.markCapturesMigrated=async()=>true;
@@ -107,5 +110,19 @@ assert.match(source,/if\(typeof C\.persist==='function'\)C\.persist\(\)/, 'Scrat
  assert.equal(persistCalls,1,'Quick Capture must persist the updated workspace snapshot after IndexedDB save');
  assert.equal(renderCalls,1,'Successful save should refresh the visible workspace');
  assert.match(toastMessage,/note saved.*saved captures/i);
- console.log('Quick Capture independent-save regression checks passed.');
+ let failedCaptureWrites=0,failedRenderCalls=0,failedToast='';
+ const failedButton={disabled:false,textContent:'Save note →'},failedStatus={textContent:'',className:''};
+ const failedForm={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?failedButton:failedStatus},reset(){}};
+ const failedContext={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'failed-workspace',persist:()=>Promise.resolve({localSaved:false,indexedDbSaved:false}),render:()=>{failedRenderCalls++},toast:message=>{failedToast=message}};
+ window.OneLifeTools.saveCapture=async capture=>{failedCaptureWrites++;return capture};
+ window.OneLifeTools.enhance(failedContext);
+ listeners.submit({target:failedForm,preventDefault(){},stopPropagation(){}});
+ await new Promise(resolve=>setTimeout(resolve,20));
+ assert.equal(failedCaptureWrites,0,'Dedicated capture storage must not be treated as a successful save when the workspace snapshot also failed');
+ assert.equal(failedContext.data.lifeTools.scratchpad.length,0,'Failed workspace persistence must roll back the in-memory capture');
+ assert.equal(failedButton.disabled,false,'Failed save must re-enable the Save button');
+ assert.match(failedStatus.textContent,/not saved/i,'Failed save must show an honest error instead of a saved message');
+ assert.match(failedToast,/not saved/i,'Failed save toast must not claim success');
+ assert.equal(failedRenderCalls,0,'Failed save should keep the draft visible for retry');
+ console.log('Quick Capture durable workspace and device-save regression checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});
