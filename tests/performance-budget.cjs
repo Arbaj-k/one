@@ -45,7 +45,7 @@ assert.ok(total(js) <= MAX.totalJs, 'Referenced local JS exceeds 625 KiB budget:
 assert.ok(total(css) <= MAX.totalCss, 'Referenced local CSS exceeds 520 KiB budget: ' + kib(total(css)));
 
 const scrollCss = fs.readFileSync(path.join(root, 'theme-contrast.css'), 'utf8');
-assert.match(scrollCss, /body\\.kuro \\.topbar[\\s\\S]*?backdrop-filter:\\s*none\\s*!important/,
+assert.match(scrollCss, /body\.kuro \.topbar[\s\S]*?backdrop-filter:\s*none\s*!important/,
   'Sticky header must not continuously blur/composite while scrolling.');
 assert.match(scrollCss, /html \\{\\s*scrollbar-gutter:\\s*stable;/,
   'Stable scrollbar gutter must prevent horizontal layout shifts.');
