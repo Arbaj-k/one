@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const source = fs.readFileSync('supabase/functions/student-brain-ai/index.ts', 'utf8');
+const appSource = fs.readFileSync('app.js', 'utf8');
 function has(pattern, message) { assert.match(source, pattern, message); }
 
 // Only choose models that the configured API key reports as callable.
@@ -9,8 +10,12 @@ has(/async function discoverGeminiModels\(\)/, 'Gemini model discovery helper mi
 has(/supportedGenerationMethods\.includes\("generateContent"\)/, 'Model discovery must require generateContent support');
 has(/preferred\.filter\(name => available\.includes\(name\)\)/, 'Preferred models must be checked against the live model catalogue');
 has(/\.slice\(0, 3\)/, 'Candidate model list must be capped at three to respect the Edge Function wall-clock budget');
-has(/AbortSignal\.timeout\(8000\)/, 'Model discovery must have a short bounded timeout');
-has(/AbortSignal\.timeout\(35000\)/, 'Each generation attempt must have a bounded timeout');
+has(/AbortSignal\.timeout\(4000\)/, 'Model discovery must have a short bounded timeout');
+has(/AbortSignal\.timeout\(12000\)/, 'Each generation attempt must be short enough to finish fallback before the edge deadline');
+has(/const preferred = \["gemini-3\.1-flash-lite", "gemini-3\.5-flash-lite", "gemini-3\.8-flash"\]/, 'Recently successful model must be tried before quota-prone candidates');
+has(/signal: AbortSignal\.timeout\(6000\)/, 'Hybrid retrieval must not consume the entire request deadline');
+assert.match(appSource, /controller\.abort\(\),55000\)/, 'Browser timeout must leave enough time for bounded backend fallback');
+assert.match(appSource, /networkError\?\.name===\'AbortError\'\)break/, 'Client timeout must not duplicate a still-running AI request');
  
 // Hybrid retrieval source parsing must use real newlines and correctly escaped brackets.
 assert.ok(source.includes(String.raw`.replace(/\/$/, "")`), 'PDF extractor URL must remove a trailing slash');
