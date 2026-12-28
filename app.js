@@ -1461,7 +1461,7 @@ function planner(){
  const later=open.filter(t=>t.due&&t.due>weekEnd).sort((a,b)=>a.due.localeCompare(b.due));
  const noDate=open.filter(t=>!t.due).sort((a,b)=>(a.created||0)-(b.created||0));
  const view=window.plannerView||'All',categoryFilter=window.plannerCategoryFilter||'All';
- const completedView=view==='Completed',completedTasks=done;
+ const completedView=view==='Completed',completedTasks=view==='Completed'?data.tasks.filter(t=>t.done):done;
  const total=all.length,doneCount=done.length,progress=total?Math.round(doneCount/total*100):0;
  const categories=[...new Set(all.map(t=>String(t.category||'General').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const dateLabel='YOUR TASKS',dueCount=open.filter(t=>!!t.due).length;
