@@ -3298,10 +3298,10 @@ window.ensureOneCommandCenter=async function(){
   speak:false, // voice.js speaks rendered replies once, avoiding duplicate speech
   // Side-channel replies may be stale or duplicated. sendChat owns one reply per turn.
   onReply:()=>{},
-  onHeard:(transcript)=>{const input=document.querySelector('#chat-input')||document.querySelector('#home-brain-query');if(input)input.value=transcript;window.OneVoice?.setTranscript?.(transcript);},
+  onHeard:(transcript)=>{const input=document.querySelector('#chat-input')||document.querySelector('#home-brain-query')||document.querySelector('#home-brain-search');if(input){input.value=transcript;input.dispatchEvent(new Event('input',{bubbles:true}));}window.OneVoice?.setTranscript?.(transcript);},
   onListening:(active)=>{const mic=document.querySelector('#one-voice-mic');mic?.classList.toggle('mic-on',active);const status=document.querySelector('#one-voice-status');if(status)status.textContent=active?'Listening…':'Processing voice command…';window.OneVoice?.setListening?.(active);},
   onVoiceError:(message)=>{const status=document.querySelector('#one-voice-status');if(status)status.textContent=message;window.OneVoice?.close?.();},
-  onVoiceSubmit:(transcript)=>{const input=document.querySelector('#chat-input');if(input)input.value=transcript;sendChat(transcript);}
+  onVoiceSubmit:(transcript)=>{const input=document.querySelector('#chat-input')||document.querySelector('#home-brain-query')||document.querySelector('#home-brain-search');if(input){input.value=transcript;input.dispatchEvent(new Event('input',{bubbles:true}));}sendChat(transcript);}
  });
  return window.OneCommandCenter;
 };
