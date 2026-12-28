@@ -5,4 +5,12 @@
     <string name="money_widget_description">See monthly One spending and add expenses.</string>
     <string name="notes_widget_description">See your latest One note and capture a new one.</string>
     <string name="focus_widget_description">Start and stop a focus session from your home screen.</string>
+    <string name="one_shortcut_tasks_short">Tasks</string>
+    <string name="one_shortcut_tasks_long">Open One Tasks</string>
+    <string name="one_shortcut_money_short">Money</string>
+    <string name="one_shortcut_money_long">Open One Money</string>
+    <string name="one_shortcut_notes_short">Notes</string>
+    <string name="one_shortcut_notes_long">Open One Notes</string>
+    <string name="one_shortcut_ask_short">Ask One</string>
+    <string name="one_shortcut_ask_long">Ask One AI assistant</string>
 </resources>
