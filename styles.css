@@ -397,3 +397,16 @@ html body .chat-shell .one-command-picker-head .one-command-picker-hint{
   font-size:16px!important;font-weight:700!important;line-height:1.35!important;
 }
 #page-content .task-accordion > .task-section-toggle > span{flex:0 0 auto!important;}
+
+/* Personal notes: clearer hierarchy, comfortable reading and responsive actions. */
+#page-content .note-card{display:flex;flex-direction:column;gap:0;min-height:220px;padding:20px;border-radius:16px;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+#page-content .note-card:hover{border-color:#cbd5ff;box-shadow:0 12px 28px rgba(50,78,170,.08);transform:translateY(-1px)}
+#page-content .note-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#page-content .note-card .note-title{margin:18px 0 0;font:800 17px/1.35 Manrope,sans-serif;letter-spacing:-.25px;overflow-wrap:anywhere}
+#page-content .note-card>p{flex:1;margin:10px 0 20px;color:var(--ink,#17243a);font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+#page-content .note-card-foot{display:grid;gap:12px;margin-top:auto;padding-top:13px;border-top:1px solid var(--line,#e7ebf1)}
+#page-content .note-card-foot>small{font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+#page-content .note-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+#page-content .note-card-actions .btn{min-height:36px}
+#page-content .notes-empty-card{min-height:190px;align-items:center;justify-content:center;text-align:center}
+@media(max-width:700px){#page-content .note-card{min-height:0;padding:16px;border-radius:14px}#page-content .note-card .note-title{font-size:16px;margin-top:15px}#page-content .note-card>p{-webkit-line-clamp:8;font-size:13px;line-height:1.7;margin-bottom:16px}#page-content .note-card-actions{display:grid;grid-template-columns:1fr 1fr}#page-content .note-card-actions .btn{min-height:42px;white-space:normal}}
