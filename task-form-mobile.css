@@ -20,3 +20,18 @@
 #modal-root .modal.create-form-screen.form-task #edit-form .field>label{font-size:13px!important}
 #modal-root .modal.create-form-screen.form-task #edit-form .modal-actions{position:sticky!important;bottom:0!important;z-index:3!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,rgba(20,25,36,0),#141924 22%)!important}
 }
+
+/* Make the Add task plus unmistakable inside its circular quick-action icon. */
+#page-content .today-quick-grid button[data-action="new-task"] .today-quick-icon{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+ padding:0!important;margin:0 0 9px!important;border-radius:50%!important;
+ background:#315eea!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:2px solid #244bd0!important;box-shadow:0 3px 10px rgba(49,94,234,.28)!important;
+ font-family:Arial,sans-serif!important;font-size:27px!important;font-weight:700!important;
+ line-height:1!important;opacity:1!important;visibility:visible!important;text-shadow:none!important;
+}
+#page-content .today-quick-grid button[data-action="new-task"] .today-quick-icon::before,
+#page-content .today-quick-grid button[data-action="new-task"] .today-quick-icon::after{content:none!important;display:none!important}
+#page-content .today-quick-grid button[data-action="new-task"]{gap:0!important;align-items:flex-start!important}
+#page-content .today-quick-grid button[data-action="new-task"] b{display:block!important;color:var(--ui-text,var(--ink))!important;opacity:1!important;visibility:visible!important}
