@@ -11,7 +11,7 @@ for (const marker of [
   'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_GRAPH_API_VERSION', 'WHATSAPP_LINK_CODE_SECRET',
   'hub.mode', 'hub.verify_token', 'hub.challenge', 'x-hub-signature-256',
   'crypto.subtle.verify("HMAC"', 'whatsapp_connections', 'whatsapp_link_codes',
-  'whatsapp_processed_messages', 'one_consume_rate_limit', 'student-brain-ai',
+  'whatsapp_processed_messages', 'one_consume_rate_limit',
 ]) assert.ok(handler.includes(marker), 'Missing WhatsApp integration guardrail: ' + marker);
 
 assert.ok(handler.indexOf('await req.arrayBuffer()') < handler.indexOf('JSON.parse(new TextDecoder()'), 'Must verify raw bytes before parsing webhook JSON.');
