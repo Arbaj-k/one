@@ -43,3 +43,11 @@ body.kuro #kuro-signin-proxy:hover,
 body.kuro #page-content #one-profile-signin:hover{
   background:var(--k-sunk)!important;
 }
+
+body.kuro .content:has(.one-profile-locked) #page-content{position:relative!important}
+body.kuro .content:has(.one-profile-locked) #page-content>.back-home-icon{
+  position:absolute!important;
+  top:0!important;
+  left:0!important;
+  margin:0!important;
+}
