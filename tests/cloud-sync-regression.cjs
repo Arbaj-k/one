@@ -71,7 +71,7 @@ assert.match(switchSource,/stopWorkspaceRealtime\(\);[\s\S]*Promise\.allSettled\
 
 // Ask One chat retention: keep the latest 48 hours and expire older turns.
 const retentionStart=app.indexOf('const ASK_CHAT_RETENTION_MS=48*60*60*1000;');
-const retentionEnd=app.indexOf('\\nfunction migrateData(',retentionStart);
+const retentionEnd=app.indexOf('\nfunction migrateData(',retentionStart);
 assert.ok(retentionStart>=0&&retentionEnd>retentionStart,'48-hour chat retention helpers must exist');
 const retentionSource=app.slice(retentionStart,retentionEnd);
 const retentionHarness={Date};
@@ -85,7 +85,7 @@ const retentionResult=retentionHarness.pruneAskChatHistory([
 ],retentionNow);
 assert.deepEqual(Array.from(retentionResult.messages).map(message=>message.id),['recent','boundary','legacy-unknown'],'Only chat messages older than 48 hours should be removed');
 assert.deepEqual(Array.from(retentionResult.removed).map(message=>message.id),['expired'],'Expired chat turns should be identified for deletion');
-assert.ok(app.includes('pruneChatHistory();\\n   let previousRaw=null;'),'Every workspace persist must prune expired chat and create deletion tombstones');
+assert.ok(app.includes('pruneChatHistory();\n   let previousRaw=null;'),'Every workspace persist must prune expired chat and create deletion tombstones');
 assert.ok(app.includes('setInterval(()=>{if(pruneChatHistory())persist()},60*1000);'),'Open app must enforce chat retention even without another user action');
 assert.ok(app.includes('Chat history is kept for 48 hours; messages older than 48 hours are automatically deleted.'),'Ask One must disclose the 48-hour chat retention policy');
 
