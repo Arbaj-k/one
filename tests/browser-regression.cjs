@@ -285,7 +285,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     localStorage.setItem('student-brain-data-v1-guest',JSON.stringify(snapshot));
   });
   const perfSamples=[];
-  for(const [route,selector,expected] of [['tasks','.task-entry',200],['notes','.note-card',200],['expenses','.money-transaction-row',200]]){
+  for(const [route,selector,expected] of [['tasks','.daily-task-card',200],['notes','.note-card',200],['expenses','.money-transaction-row',200]]){
     const started=Date.now();
     await page.goto('http://127.0.0.1:4173/'+route+'/',{waitUntil:'domcontentloaded'});
     await page.waitForSelector(selector,{timeout:10000});
@@ -318,12 +318,12 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const mobilePerf=await context.newPage();
   await mobilePerf.setViewportSize({width:390,height:844});
   await mobilePerf.goto('http://127.0.0.1:4173/tasks/',{waitUntil:'domcontentloaded'});
-  await mobilePerf.waitForSelector('.task-entry',{timeout:10000});
+  await mobilePerf.waitForSelector('.daily-task-card',{timeout:10000});
   const mobileSample=await mobilePerf.evaluate(async()=>{
     const nav=performance.getEntriesByType('navigation')[0],frames=[];
     for(let i=0;i<48;i++){const start=performance.now();await new Promise(resolve=>requestAnimationFrame(resolve));frames.push(performance.now()-start);window.scrollTo(0,Math.min(document.scrollingElement.scrollHeight-innerHeight,i*100))}
     frames.sort((a,b)=>a-b);
-    return {viewport:innerWidth+'x'+innerHeight,records:document.querySelectorAll('.task-entry').length,domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd||0),avgFrameMs:Math.round(frames.reduce((a,b)=>a+b,0)/frames.length*10)/10,p95FrameMs:Math.round(frames[Math.floor(frames.length*.95)]*10)/10};
+    return {viewport:innerWidth+'x'+innerHeight,records:document.querySelectorAll('.daily-task-card').length,domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd||0),avgFrameMs:Math.round(frames.reduce((a,b)=>a+b,0)/frames.length*10)/10,p95FrameMs:Math.round(frames[Math.floor(frames.length*.95)]*10)/10};
   });
   console.log('Mobile viewport Chromium emulation benchmark (not a physical Android device): '+JSON.stringify(mobileSample));
   await mobilePerf.close();
