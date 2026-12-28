@@ -342,7 +342,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   const entries=(data.expenses||[]).filter(x=>(x.kind||'expense')==='expense'&&String(x.category||'Other').toLowerCase()===category),total=entries.reduce((n,x)=>n+Number(x.amount||0),0);
   return answer('Your '+(category||'selected category')+' spending total: '+money(total)+'\nRecords: '+entries.length,'Money summary');
  }
- if(p.action==='summary'&&p.summary==='month-spending'){
+ if(p.action==='summary'&&p.summary==='month-spending'&& !(/\b(?:budget|monthly\s+(?:limit|allowance)|spending\s+limit)\b/i.test(q)&&/\b(?:left|remaining|balance|baaki|bacha|bachaa|kitna|kitne|kitni|how\s+much)\b/i.test(q))){
   const month=today().slice(0,7),entries=(data.expenses||[]).filter(x=>String(x.date||'').slice(0,7)===month),expenses=entries.filter(x=>(x.kind||'expense')==='expense'),total=expenses.reduce((n,x)=>n+Number(x.amount||0),0),categories={};
   expenses.forEach(x=>{const key=x.category||'Other';categories[key]=(categories[key]||0)+Number(x.amount||0)});
   const breakdown=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([key,value])=>key+': '+money(value)).join(' · ');
