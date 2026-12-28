@@ -7,3 +7,10 @@ body.kuro #page-content .task-entry .task-row-actions{margin-top:2px!important}
 @media(max-width:520px){body.kuro #page-content .task-entry{padding:11px!important;gap:8px!important}body.kuro #page-content .task-entry .task-row-actions{gap:6px!important}}
 
 body.kuro #page-content .task-share-menu{position:relative}body.kuro #page-content .task-share-menu>summary{cursor:pointer;list-style:none}body.kuro #page-content .task-share-menu>summary::-webkit-details-marker{display:none}body.kuro #page-content .task-share-menu-pop{position:absolute;z-index:30;top:100%;left:0;min-width:130px;padding:5px;background:var(--k-bg);border:1px solid var(--k-line);border-radius:9px;box-shadow:0 8px 20px #0002}body.kuro #page-content .task-share-menu-pop>button{display:block;width:100%;padding:8px;border:0;background:transparent;color:var(--k-ink);text-align:left;cursor:pointer}
+
+/* Habit form: keep title, frequency and submit aligned. */
+body.kuro #page-content .habit-add-main-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(145px,190px) auto!important;align-items:end!important;gap:10px!important;width:100%!important}
+body.kuro #page-content .habit-add-main-row>input{width:100%!important;min-width:0!important}
+body.kuro #page-content .habit-add-main-row .habit-frequency-field{min-width:0!important}
+body.kuro #page-content .habit-add-main-row .habit-add-submit{width:auto!important;min-width:0!important;min-height:42px!important;align-self:end!important;padding:9px 16px!important;white-space:nowrap!important}
+@media(max-width:560px){body.kuro #page-content .habit-add-main-row{grid-template-columns:minmax(0,1fr) minmax(110px,36%)!important;gap:8px!important}body.kuro #page-content .habit-add-main-row .habit-add-submit{grid-column:1/-1!important;justify-self:start!important}}
