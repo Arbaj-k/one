@@ -51,6 +51,13 @@ for (const [id, page] of [['one_tasks', 'tasks'], ['one_money', 'expenses'], ['o
 }
 const activity = fs.readFileSync(root + '/java/app/one/android/MainActivity.kt', 'utf8');
 assert.ok(activity.includes('safeRequestedPage') && activity.includes('"https://onebuddy.cv/?page=" + requestedPage'), 'Android app must open the requested workspace section');
+assert.ok(manifest.includes('android.intent.action.SEND') && manifest.includes('android:mimeType="text/plain"'), 'One must appear in Android text sharing targets');
+assert.ok(manifest.includes('android:mimeType="image/*"') && manifest.includes('android:mimeType="application/pdf"'), 'One must appear for image and PDF sharing');
+assert.ok(manifest.includes('android.intent.action.SEND_MULTIPLE'), 'One must accept multiple shared files');
+assert.ok(activity.includes('captureShareIntent') && activity.includes('pendingSharedText'), 'Shared text must be captured and routed to Notes');
+assert.ok(activity.includes('OneApi.addQuickNote(this@MainActivity, shared.first, shared.second)'), 'Shared text must be saved as a One note');
+assert.ok(activity.includes('OneShare') && activity.includes('readSharedFiles'), 'Shared file bytes must be passed into the existing upload flow');
+assert.ok(activity.includes("document.querySelector('#document-upload')") && activity.includes("new File([bytes],item.name"), 'Shared files must enter the existing document upload pipeline');
 
 
 console.log('Android widget guardrails passed: four standalone resizable widgets, encrypted cache, offline task actions, focus timer and quick-capture refresh.');
