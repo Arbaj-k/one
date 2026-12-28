@@ -52,13 +52,25 @@
     const list=root.querySelector('#collab-spaces');
     const feedback=root.querySelector('#collab-feedback');
     if(!client){list.innerHTML='<p class="collab-error">Shared workspace could not connect. Please refresh and try again.</p>';return;}
-    let currentUser=null;
+    let currentUser=null,realtimeChannel=null,reloadTimer=null;
     const say=(message,isError=false)=>{feedback.textContent=message;feedback.classList.toggle('is-error',isError);};
     const escHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const dateLabel=value=>value?new Date(value+'T00:00:00').toLocaleDateString(): 'No due date';
-    async function load(){
-      const auth=await client.auth.getUser();
-      currentUser=auth.data?.user||null;
+    function syncRealtime(){
+      if(!currentUser){if(realtimeChannel){client.removeChannel(realtimeChannel);realtimeChannel=null;}return;}
+      if(realtimeChannel?.topic==='realtime:one-shared-workspace-'+currentUser.id)return;
+      if(realtimeChannel)client.removeChannel(realtimeChannel);
+      realtimeChannel=client.channel('one-shared-workspace-'+currentUser.id);
+      for(const table of ['one_shared_spaces','one_shared_space_members','one_shared_tasks','one_shared_files']){
+        realtimeChannel.on('postgres_changes',{event:'*',schema:'public',table},()=>{
+          clearTimeout(reloadTimer);reloadTimer=setTimeout(()=>load(currentUser),180);
+        });
+      }
+      realtimeChannel.subscribe();
+    }
+    async function load(userOverride){
+      if(userOverride===undefined){const auth=await client.auth.getUser();currentUser=auth.data?.user||null;}else currentUser=userOverride;
+      syncRealtime();
       if(!currentUser){list.innerHTML='<div class="collab-empty"><h2>Sign in to use Shared Workspace</h2><p>Create a group or join one after signing in with your One account.</p><button class="btn primary" type="button" data-collab-signin>Sign in</button></div>';return;}
       const {data:spaces,error}=await client.from('one_shared_spaces').select('*').order('created_at',{ascending:false});
       if(error){list.innerHTML='<p class="collab-error">'+escHtml(error.message)+'</p>';return;}
@@ -69,7 +81,7 @@
           client.from('one_shared_tasks').select('*').eq('space_id',space.id).order('created_at',{ascending:false}),
           client.from('one_shared_files').select('*').eq('space_id',space.id).order('created_at',{ascending:false})
         ]);
-        const taskRows=(tasks.data||[]).map(task=>'<li class="collab-task '+(task.status==='done'?'is-done':'')+'"><div><b>'+escHtml(task.title)+'</b><small>'+escHtml(dateLabel(task.due_date))+' · '+escHtml(task.status.replace('_',' '))+'</small></div><div class="collab-task-actions"><button type="button" class="btn small" data-task-status="'+task.id+'" data-space="'+space.id+'">'+(task.status==='done'?'Reopen':'Next status')+'</button><button type="button" class="collab-icon-btn" aria-label="Delete task" data-task-delete="'+task.id+'" data-space="'+space.id+'">×</button></div></li>').join('');
+        const taskRows=(tasks.data||[]).map(task=>'<li class="collab-task '+(task.status==='done'?'is-done':'')+'"><div><b>'+escHtml(task.title)+'</b><small>'+escHtml(dateLabel(task.due_date))+' · '+escHtml(String(task.status||'todo').replace('_',' '))+'</small></div><div class="collab-task-actions"><button type="button" class="btn small" data-task-status="'+task.id+'" data-space="'+space.id+'">'+(task.status==='done'?'Reopen':'Next status')+'</button><button type="button" class="collab-icon-btn" aria-label="Delete task" data-task-delete="'+task.id+'" data-space="'+space.id+'">×</button></div></li>').join('')||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>';
         const fileRows=(files.data||[]).map(file=>'<li class="collab-file"><span>▤</span><div><b>'+escHtml(file.file_name)+'</b><small>'+Math.max(1,Math.round(file.byte_size/1024))+' KB</small></div><button type="button" class="btn small" data-file-open="'+file.id+'" data-space="'+space.id+'">Open</button></li>').join('');
         const memberRows=members.data||[];const memberCount=memberRows.length;const memberOptions=memberRows.map(m=>'<option value="'+m.user_id+'">'+(m.user_id===currentUser.id?'You':m.user_id.slice(0,8))+'</option>').join('');
         return '<article class="collab-space-card" data-space-card="'+space.id+'"><header><div><div class="eyebrow">SHARED SPACE</div><h2>'+escHtml(space.name)+'</h2><p>'+memberCount+' '+(memberCount===1?'member':'members')+'</p></div><button type="button" class="btn small" data-invite="'+space.id+'">＋ Invite</button></header>'+
@@ -110,6 +122,9 @@
       input.value='';
     });
     await load();
+    client.auth.onAuthStateChange((event,session)=>{
+      if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='USER_UPDATED')queueMicrotask(()=>load(session?.user||null));
+    });
   }
   window.OneCollabMount=mountWorkspace;
   document.addEventListener('click',e=>{
