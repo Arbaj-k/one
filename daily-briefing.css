@@ -20,3 +20,8 @@
 .daily-briefing>footer span{font-size:10px;color:var(--today-muted,var(--k-muted,#737a72));line-height:1.4}
 .daily-briefing>footer button{border:0;background:transparent;color:var(--today-accent,var(--k-accent,#527b68));font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
 @media(max-width:640px){.daily-briefing{gap:10px}.daily-briefing-highlights>div{padding:9px}.daily-briefing-highlights b{font-size:15px}.daily-briefing>footer{align-items:flex-start}.daily-briefing>footer span{max-width:65%}}
+
+/* Keep the briefing panel reliably collapsed until the user opens it. */
+#daily-briefing-panel[hidden]{display:none!important}
+#daily-briefing-panel:not([hidden]){display:block!important;scroll-margin-top:18px}
+#daily-briefing-panel .daily-briefing{outline:none}
