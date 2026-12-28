@@ -96,3 +96,12 @@
 .collaboration-page .collab-feature-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
 .collaboration-page .collab-feature-chips span{display:inline-flex;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:650;color:var(--text);background:var(--bg);}
 .collaboration-page .collab-error p{margin:7px 0 12px;}
+
+/* Shareable invite result: expose a code even without clipboard permission. */
+.collab-invite-result{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--text);}
+.collab-invite-result[hidden]{display:none;}
+.collab-invite-result>b{font-size:13px;}
+.collab-invite-result>p{margin:0;color:var(--muted);font-size:12px;}
+.collab-invite-copy{display:flex;gap:8px;align-items:center;}
+.collab-invite-copy input{min-width:0;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:600 12px ui-monospace,monospace;letter-spacing:.04em;}
+@media(max-width:600px){.collab-invite-copy{align-items:stretch;flex-direction:column;}}
