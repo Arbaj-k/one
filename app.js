@@ -517,13 +517,24 @@ function persist(){
   if(cloudReady&&cloudUser)queueCloudSave();
   return indexedDbSave.then(indexedDbSaved=>({localSaved,indexedDbSaved}));
 }
+let cloudSaveDebounceTimer=null,cloudSavePending=null,cloudSaveWaiters=[];
 function queueCloudSave(){
  if(!cloudReady||!cloudUser||!cloudClient)return Promise.resolve();
- const ownerId=cloudUser.id,snapshot=JSON.parse(JSON.stringify(data));
- try{localStorage.setItem(workspaceStorageKey()+'-pending-cloud',JSON.stringify({ownerId,snapshot,queuedAt:Date.now()}))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
+ const ownerId=cloudUser.id;
+ cloudSavePending={ownerId,snapshot:JSON.parse(JSON.stringify(data)),queuedAt:Date.now()};
  setCloudMode(navigator.onLine?'syncing':'offline');
- syncQueue=syncQueue.catch(()=>{}).then(()=>saveCloudSnapshot(snapshot,ownerId));
- return syncQueue;
+ const promise=new Promise((resolve,reject)=>cloudSaveWaiters.push({resolve,reject}));
+ if(cloudSaveDebounceTimer)clearTimeout(cloudSaveDebounceTimer);
+ cloudSaveDebounceTimer=setTimeout(()=>{
+  cloudSaveDebounceTimer=null;
+  const pending=cloudSavePending,waiters=cloudSaveWaiters;
+  cloudSavePending=null;cloudSaveWaiters=[];
+  if(!pending||pending.ownerId!==cloudUser?.id){waiters.forEach(waiter=>waiter.resolve(false));return}
+  try{localStorage.setItem(workspaceStorageKey()+'-pending-cloud',JSON.stringify(pending))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
+  syncQueue=syncQueue.catch(()=>{}).then(()=>saveCloudSnapshot(pending.snapshot,pending.ownerId));
+  syncQueue.then(value=>waiters.forEach(waiter=>waiter.resolve(value)),error=>waiters.forEach(waiter=>waiter.reject(error)));
+ },320);
+ return promise;
 }
 async function saveCloudSnapshot(snapshot,ownerId=cloudUser?.id){
   try{
@@ -1570,7 +1581,7 @@ function expenses(){
   return moneyTabs(tab)+titleBlock('MONEY INSIGHTS','Monthly reports','Category, month and group trends with a clear monthly cash-flow summary.')+'<div class="toolbar"><label for="expense-month">Month</label><input id="expense-month" type="month" class="search" value="'+esc(month)+'"></div><div class="grid stats"><div class="card"><span class="stat-label">Total spending</span><div class="stat-number">'+money(spent)+'</div></div><div class="card"><span class="stat-label">Income received</span><div class="stat-number">'+money(income)+'</div></div><div class="card"><span class="stat-label">Net cash flow</span><div class="stat-number">'+money(income-spent)+'</div></div><div class="card"><span class="stat-label">Transactions</span><div class="stat-number">'+count+'</div></div><div class="card"><span class="stat-label">Top category</span><div class="stat-number">'+esc(top)+'</div></div></div>'+moneyInsightsCharts(all,month);
  }
  const filterKind=tab==='income'?'income':'expense',records=monthRecords.filter(e=>kind(e)===filterKind);
- return moneyTabs(tab)+titleBlock('EVERYDAY MONEY','Money Spending',tab==='income'?'Track salary, refunds and other money received.':'Track everyday expenses and spending in one place.','<div class="money-heading-actions"><button type="button" class="btn" data-money-tab="split">÷ Split a bill</button>'+btn('+ Add transaction','new-expense',true)+'</div>')+'<div class="grid stats money-summary-grid">'+expenseStat('Spending this month',money(spent),'Expenses recorded this month','','expense')+expenseStat('You are owed',money(lent),'Lent less received repayments','↗','lent')+expenseStat('You owe others',money(borrowed),'Borrowed less repayments','↙','borrowed')+'<div class="card"><span class="stat-label">Income this month</span><div class="stat-number">'+money(income)+'</div><small class="stat-note">Money received this month</small></div></div><div class="toolbar"><input id="expense-month" type="month" class="search" style="max-width:210px" value="'+esc(month)+'">'+btn('Show all','all-expenses')+'</div><div class="card"><div class="list">'+(records.length?records.map(e=>'<div class="list-item"><div class="list-icon">₹</div><div class="list-copy"><b>'+esc(e.description)+'</b><small>'+esc(kind(e)==='income'?'Income received':'Expense')+' · '+esc(e.category||'Other')+' · '+dateFmt(e.date)+'</small></div><b>'+money(e.amount)+'</b><button class="btn small" data-action="edit-expense" data-id="'+e.id+'">Edit</button><button class="btn small danger" data-action="delete-expense" data-id="'+e.id+'">×</button></div>').join(''):empty('No '+(tab==='income'?'income':'spending')+' records for this month. Add your first transaction.','₹'))+'</div></div>';
+ return moneyTabs(tab)+titleBlock('EVERYDAY MONEY','Money Spending',tab==='income'?'Track salary, refunds and other money received.':'Track everyday expenses and spending in one place.','<div class="money-heading-actions"><button type="button" class="btn" data-money-tab="split">÷ Split a bill</button>'+btn('+ Add transaction','new-expense',true)+'</div>')+'<div class="grid stats money-summary-grid">'+expenseStat('Spending this month',money(spent),'Expenses recorded this month','','expense')+expenseStat('You are owed',money(lent),'Lent less received repayments','↗','lent')+expenseStat('You owe others',money(borrowed),'Borrowed less repayments','↙','borrowed')+'<div class="card"><span class="stat-label">Income this month</span><div class="stat-number">'+money(income)+'</div><small class="stat-note">Money received this month</small></div></div><div class="toolbar"><input id="expense-month" type="month" class="search" style="max-width:210px" value="'+esc(month)+'">'+btn('Show all','all-expenses')+'</div><div class="card"><div class="list">'+(records.length?records.map(e=>'<div class="list-item money-transaction-row"><div class="list-icon">₹</div><div class="list-copy"><b>'+esc(e.description)+'</b><small>'+esc(kind(e)==='income'?'Income received':'Expense')+' · '+esc(e.category||'Other')+' · '+dateFmt(e.date)+'</small></div><b>'+money(e.amount)+'</b><button class="btn small" data-action="edit-expense" data-id="'+e.id+'">Edit</button><button class="btn small danger" data-action="delete-expense" data-id="'+e.id+'">×</button></div>').join(''):empty('No '+(tab==='income'?'income':'spending')+' records for this month. Add your first transaction.','₹'))+'</div></div>';
 }function ask(){const hasMessages=data.messages.length>0;return `<section class="chat-shell ${hasMessages?"has-messages":"is-empty"}" aria-label="Ask One chat"><header class="chat-intro"><button type="button" class="chat-back" data-page="overview" aria-label="Back to Today" title="Back to Today">←</button><div class="chat-brand-mark" aria-hidden="true">✦</div><div class="chat-intro-copy"><div class="eyebrow">YOUR PERSONAL ASSISTANT</div><h2>Ask One</h2><p>Ask about your saved notes, files, tasks, projects and money.</p></div><span class="chat-context-pill"><span aria-hidden="true">●</span> Saved context</span></header>${!hasMessages?`<div class="chat-welcome">
 <div class="ask-welcome-heading"><p>What would you like to get done?</p><span>Ask in your own words. One can help plan, find and organize.</span></div>
 <section class="ask-prompt-group" aria-label="Create and organize"><h3>Take action</h3><div class="suggestions">
