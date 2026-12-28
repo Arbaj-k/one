@@ -8,12 +8,12 @@
     {id:'drive',name:'Google Drive',desc:'Import and export documents from Drive.',scope:'Selected files access',status:'Not connected'},
     {id:'onedrive',name:'Microsoft OneDrive',desc:'Import and export documents from OneDrive.',scope:'Selected files access',status:'Not connected'},
     {id:'upi',name:'UPI · Paytm · Google Pay',desc:'Import transaction records where the provider or Android companion makes them available.',scope:'User-approved transaction data',status:'Import options'},
-    {id:'whatsapp',name:'WhatsApp',desc:'Share reminders and updates through the official WhatsApp Business Platform.',scope:'Explicit message and recipient approval',status:'Business API setup required'}
+    {id:'whatsapp',name:'WhatsApp',desc:'Share reminders and updates through the official WhatsApp Business Platform.',scope:'Explicit message and recipient approval',status:'Connect your One account'}
   ];
   function page() {
     return `<section class="integrations-page">
       <header class="integrations-hero"><div><div class="eyebrow">CONNECTED WORKSPACE</div><h1>Integrations</h1><p>Connect the tools you already use. Every connection stays optional and requires your permission.</p></div><span class="integration-count">6 integrations</span></header>
-      <section class="integration-grid" aria-label="Available integrations">${providers.map(p=>`<article class="integration-card"><div class="integration-card-top"><span class="integration-icon" aria-hidden="true">${({calendar:'▦',gmail:'✉',drive:'▣',onedrive:'☁',upi:'₹',whatsapp:'◉'})[p.id]}</span><span class="integration-status">${esc(p.status)}</span></div><h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><small>Permission: ${esc(p.scope)}</small><button class="btn integration-connect" type="button" data-integration-info="${p.id}" ${['calendar','gmail','drive'].includes(p.id) ? 'data-google-connect="'+({calendar:'google_calendar',gmail:'gmail',drive:'google_drive'}[p.id])+'"' : (p.id==='upi'?'':'disabled')}>${['calendar','gmail','drive'].includes(p.id)?'Connect Google':(p.id==='upi'?'View import options':'Setup required')}</button></article>`).join('')}</section>
+      <section class="integration-grid" aria-label="Available integrations">${providers.map(p=>`<article class="integration-card"><div class="integration-card-top"><span class="integration-icon" aria-hidden="true">${({calendar:'▦',gmail:'✉',drive:'▣',onedrive:'☁',upi:'₹',whatsapp:'◉'})[p.id]}</span><span class="integration-status">${esc(p.status)}</span></div><h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><small>Permission: ${esc(p.scope)}</small><button class="btn integration-connect" type="button" data-integration-info="${p.id}" ${['calendar','gmail','drive'].includes(p.id) ? 'data-google-connect="'+({calendar:'google_calendar',gmail:'gmail',drive:'google_drive'}[p.id])+'"' : (p.id==='upi'||p.id==='whatsapp'?'':'disabled')}>${['calendar','gmail','drive'].includes(p.id)?'Connect Google':(p.id==='upi'?'View import options':(p.id==='whatsapp'?'Connect WhatsApp':'Setup required'))}</button>${p.id==='whatsapp'?'<div id="one-whatsapp-link-result" class="whatsapp-link-result" role="status" aria-live="polite"></div>':''}</article>`).join('')}</section>
       <section class="card bank-import-card"><div class="bank-import-heading"><div><div class="eyebrow">FINANCE · IMPORT</div><h2>Bank statement CSV import</h2><p class="muted">Import a CSV statement stored on your device. Preview and select transactions before saving them to Money.</p></div><span class="integration-status local-status">Runs locally</span></div>
       <div class="bank-import-controls"><label class="btn primary" for="one-bank-csv">Choose CSV statement</label><input id="one-bank-csv" type="file" accept=".csv,text/csv" hidden><button class="btn" type="button" data-integration-template>Download CSV template</button></div>
       <p class="integration-help">Supported columns: date, description/narration, amount, type (debit/credit), category. Amounts are parsed as numbers; no bank login or credentials are requested.</p>
@@ -74,8 +74,32 @@
     if(file.size>5*1024*1024){window.toast?.('CSV must be 5 MB or smaller.');return;}
     try{showPreview(parseStatement(await file.text()));}catch(err){const root=document.querySelector('#one-bank-preview');if(root)root.innerHTML='<p class="integration-error">'+esc(err.message||'Could not read CSV.')+'</p>';}
   });
-  document.addEventListener('click',e=>{
-    const info=e.target.closest('[data-integration-info]');if(info){window.toast?.('UPI options: use the Android companion SMS sync where enabled, or import a bank CSV statement.');return;}
+  document.addEventListener('click',async e=>{
+    const info=e.target.closest('[data-integration-info]');if(info){
+      if(info.dataset.integrationInfo==='whatsapp'){
+        const result=document.querySelector('#one-whatsapp-link-result');
+        if(!result)return;
+        const original=info.textContent;
+        info.disabled=true;info.textContent='Generating…';result.textContent='Creating a secure one-time link code…';
+        try{
+          const client=window.getOneSupabaseClient?.();
+          if(!client)throw new Error('Sign in to One before connecting WhatsApp.');
+          const {data:sessionData}=await client.auth.getSession();
+          if(!sessionData?.session?.access_token)throw new Error('Please sign in to your One account first.');
+          const {data,error}=await client.functions.invoke('whatsapp-webhook',{body:{action:'generate-link'}});
+          if(error)throw error;
+          if(!data?.code)throw new Error(data?.error||'WhatsApp linking is not configured yet.');
+          const number=data.business_number?'<p>Send this code to <strong>'+esc(data.business_number)+'</strong> on WhatsApp.</p>':'<p>Send this code to your connected One WhatsApp Business number.</p>';
+          result.innerHTML='<div class="whatsapp-link-code"><small>YOUR ONE-TIME LINK CODE · EXPIRES IN 10 MINUTES</small><strong>'+esc(data.code)+'</strong>'+number+'<p>WhatsApp par bhejein: <b>LINK '+esc(data.code)+'</b></p></div>';
+          info.textContent='Generate new code';window.toast?.('WhatsApp link code ready.');
+        }catch(error){
+          result.textContent=error?.message||'Could not generate a WhatsApp link code. Check the WhatsApp setup.';
+          info.textContent=original;
+        }finally{info.disabled=false;}
+        return;
+      }
+      if(info.dataset.integrationInfo==='upi'){window.toast?.('UPI options: use the Android companion SMS sync where enabled, or import a bank CSV statement.');return;}
+    }
     if(e.target.closest('[data-integration-template]')){const blob=new Blob(['date,description,amount,type,category\n2026-12-01,Example transaction,250,debit,Food\n'],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='one-bank-statement-template.csv';a.click();URL.revokeObjectURL(url);return;}
     if(e.target.closest('[data-bank-import]')){const selected=[...document.querySelectorAll('[data-bank-row]:checked')].map(x=>preview[Number(x.dataset.bankRow)]).filter(Boolean);if(!selected.length){window.toast?.('Select at least one transaction.');return;}window.dispatchEvent(new CustomEvent('one:bank-import',{detail:{rows:selected}}));}
   });
