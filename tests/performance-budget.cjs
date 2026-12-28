@@ -44,6 +44,14 @@ if (fs.existsSync(path.join(root, 'kuro-theme.css'))) assert.ok(bytes(path.join(
 assert.ok(total(js) <= MAX.totalJs, 'Referenced local JS exceeds 625 KiB budget: ' + kib(total(js)));
 assert.ok(total(css) <= MAX.totalCss, 'Referenced local CSS exceeds 520 KiB budget: ' + kib(total(css)));
 
+const scrollCss = fs.readFileSync(path.join(root, 'theme-contrast.css'), 'utf8');
+assert.match(scrollCss, /body\\.kuro \\.topbar[\\s\\S]*?backdrop-filter:\\s*none\\s*!important/,
+  'Sticky header must not continuously blur/composite while scrolling.');
+assert.match(scrollCss, /html \\{\\s*scrollbar-gutter:\\s*stable;/,
+  'Stable scrollbar gutter must prevent horizontal layout shifts.');
+assert.match(scrollCss, /body\\.kuro #page-content,[\\s\\S]*?overscroll-behavior-y:\\s*contain/,
+  'Main content and chat scrolling must contain overscroll.');
+
 const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 const precacheMatch = serviceWorker.match(/const PRECACHE=\[([\s\S]*?)\];/);
 assert.ok(precacheMatch, 'PWA must define an explicit asset precache list');
