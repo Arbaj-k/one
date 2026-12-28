@@ -407,7 +407,7 @@ assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}")
 assert.ok(app.includes("field('Due date (udhaar)','dueDate'"), 'Udhaar entries must support due dates.');
 assert.ok(app.includes("'loan-repayment':()=>"), 'Loan tracker must support repayment entry.');
 assert.ok(loanSharing.includes('window.loanPersonFilter'), 'Loan history must be filterable by person.');
-assert.ok(html.includes('data-page="expenses"') && !html.includes('data-page="loans"'), 'Money Spending must be accessible from the unified workspace navigation without a duplicate Loans page.');
+assert.ok(html.includes('data-page="expenses"') && html.includes('data-page="loans"') && app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Money must remain in primary navigation and the Udhaar shortcut must open its tab inside Money Spending rather than a separate page.');
 assert.ok(app.includes("expenses,splitBills:splitBillsPage,loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Money Spending and legacy Udhaar routes must remain available internally after navigation cleanup.');
 assert.ok(app.includes('save-money-budget') && app.includes('moneyBudgets'), 'Monthly budgets must persist in workspace data.');
 assert.ok(app.includes('Monthly reports') && app.includes('Spending by category'), 'Money reports must include category breakdown.');
