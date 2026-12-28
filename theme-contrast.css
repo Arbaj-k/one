@@ -289,3 +289,22 @@ html body.ask-page #page-content.content .chat-form {
     padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Scroll performance: avoid a continuously blurred sticky layer during long-page scrolling. */
+html { scrollbar-gutter: stable; }
+body.kuro .topbar {
+  background: var(--ui-sidebar) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.kuro #page-content,
+body.kuro .chat-messages {
+  overscroll-behavior-y: contain;
+}
+body.kuro .chat-messages {
+  scrollbar-gutter: stable;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto !important; }
+}
