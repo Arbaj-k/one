@@ -91,7 +91,7 @@
         const taskRows=(tasks.data||[]).map(task=>'<li class="collab-task '+(task.status==='done'?'is-done':'')+'"><div><b>'+escHtml(task.title)+'</b><small>'+escHtml(dateLabel(task.due_date))+' · '+escHtml(String(task.status||'todo').replace('_',' '))+(task.assigned_to?' · Assigned to '+escHtml(memberLabel(task.assigned_to)):' · Unassigned')+'</small></div><div class="collab-task-actions"><button type="button" class="btn small" data-task-status="'+task.id+'" data-space="'+space.id+'">'+(task.status==='done'?'Reopen':'Next status')+'</button>'+(task.created_by===currentUser.id||memberRows.some(m=>m.user_id===currentUser.id&&['owner','admin'].includes(m.role))?'<button type="button" class="collab-icon-btn" aria-label="Delete task" data-task-delete="'+task.id+'" data-space="'+space.id+'">×</button>':'')+'</div></li>').join('')||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>';
         const fileRows=(files.data||[]).map(file=>{const canDelete=file.uploaded_by===currentUser.id||memberRows.some(m=>m.user_id===currentUser.id&&(m.role==='owner'||m.role==='admin'));return '<li class="collab-file"><span>▤</span><div><b>'+escHtml(file.file_name)+'</b><small>'+Math.max(1,Math.round(file.byte_size/1024))+' KB</small></div><div class="collab-task-actions"><button type="button" class="btn small" data-file-open="'+file.id+'" data-space="'+space.id+'">Open</button>'+(canDelete?'<button type="button" class="collab-icon-btn" aria-label="Delete file" data-file-delete="'+file.id+'" data-space="'+space.id+'">×</button>':'')+'</div></li>';}).join('');
         return '<article class="collab-space-card" data-space-card="'+space.id+'"><header><div><div class="eyebrow">SHARED SPACE</div><h2>'+escHtml(space.name)+'</h2><p>'+memberCount+' '+(memberCount===1?'member':'members')+'</p></div><button type="button" class="btn small" data-invite="'+space.id+'">＋ Invite</button></header>'+
-          '<section class="collab-space-section"><div class="collab-section-heading"><h3>Team tasks</h3><span>'+((tasks.data||[]).filter(t=>t.status==='done').length)+' / '+((tasks.data||[]).length)+' done</span></div><form class="collab-task-form" data-task-form="'+space.id+'"><input name="title" maxlength="180" placeholder="Add a task…" required><input name="due_date" type="date" aria-label="Due date"><select name="assigned_to" aria-label="Assign to"><option value="">Unassigned</option>'+memberOptions+'</select><button class="btn primary small" type="submit">Add</button></form><ul class="collab-task-list">'+(taskRows||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>')+'</ul></section>'+
+          '<section class="collab-space-section"><div class="collab-section-heading"><h3>Team tasks</h3><span>'+((tasks.data||[]).filter(t=>t.status==='done').length)+' / '+((tasks.data||[]).length)+' done</span></div><form class="collab-task-form" data-task-form="'+space.id+'"><input name="title" maxlength="160" placeholder="Add a task…" required><input name="due_date" type="date" aria-label="Due date"><select name="assigned_to" aria-label="Assign to"><option value="">Unassigned</option>'+memberOptions+'</select><button class="btn primary small" type="submit">Add</button></form><ul class="collab-task-list">'+(taskRows||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>')+'</ul></section>'+
           '<section class="collab-space-section"><div class="collab-section-heading"><h3>Shared files</h3><label class="btn small collab-upload-label">＋ Upload file<input type="file" data-file-upload="'+space.id+'" hidden></label></div><ul class="collab-file-list">'+(fileRows||'<li class="collab-no-items">No files uploaded yet.</li>')+'</ul><small class="collab-file-limit">Private group storage · 25 MB per file</small></section></article>';
       }));
       list.innerHTML=cards.join('');
@@ -122,11 +122,33 @@
       }
       const del=e.target.closest('[data-task-delete]');
       if(del&&!requireAccount())return;
-      if(del&&confirm('Delete this shared task?')){const {error}=await client.from('one_shared_tasks').delete().eq('id',del.dataset.taskDelete);if(error)say(error.message,true);else{say('Task deleted.');load();}return;}
+      if(del&&confirm('Delete this shared task?')){
+        if(del.disabled)return;
+        del.disabled=true;
+        try{const {error}=await client.from('one_shared_tasks').delete().eq('id',del.dataset.taskDelete);if(error)throw error;say('Task deleted.');await load();}
+        catch(error){say(error?.message||'Task could not be deleted. Please try again.',true);}
+        finally{del.disabled=false;}
+        return;
+      }
       const fileDelete=e.target.closest('[data-file-delete]');
       if(fileDelete){if(!requireAccount())return;if(!confirm('Delete this shared file?'))return;const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',fileDelete.dataset.fileDelete).single();if(error){say(error.message,true);return;}const removed=await client.storage.from('one-shared-files').remove([file.storage_path]);if(removed.error){say(removed.error.message,true);return;}const result=await client.from('one_shared_files').delete().eq('id',fileDelete.dataset.fileDelete);if(result.error){say('File object removed, but its record could not be deleted: '+result.error.message,true);return;}say('Shared file deleted.');await load();return;}
       const open=e.target.closest('[data-file-open]');
-      if(open){if(!requireAccount())return;const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',open.dataset.fileOpen).single();if(error){if(tab)tab.close();say(error.message,true);return;}const signed=await client.storage.from('one-shared-files').createSignedUrl(file.storage_path,120);if(signed.error){if(tab)tab.close();say(signed.error.message,true);}else if(tab){tab.location.href=signed.data.signedUrl;}else{say('Your browser blocked the file window. Allow pop-ups for One and try again.',true);}return;}
+      if(open){
+        if(!requireAccount())return;
+        if(open.disabled)return;
+        const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
+        open.disabled=true;const oldLabel=open.textContent;open.textContent='Opening…';
+        try{
+          const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',open.dataset.fileOpen).single();
+          if(error)throw error;
+          const signed=await client.storage.from('one-shared-files').createSignedUrl(file.storage_path,120);
+          if(signed.error)throw signed.error;
+          if(tab)tab.location.href=signed.data.signedUrl;
+          else say('Your browser blocked the file window. Allow pop-ups for One and try again.',true);
+        }catch(error){if(tab)tab.close();say(error?.message||'Could not open this shared file.',true);}
+        finally{open.disabled=false;open.textContent=oldLabel;}
+        return;
+      }
     }, true);
     root.addEventListener('submit',async e=>{
       if(e.target.id==='collab-create-form'||e.target.id==='collab-join-form'){
