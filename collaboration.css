@@ -114,3 +114,17 @@
 .collab-invite-copy input{flex:1 1 220px;}
 .collab-invite-result>small{color:var(--muted);font-size:11px;}
 @media(max-width:600px){.collab-invite-code span{width:44px;height:48px}.collab-invite-copy>*{flex:1 1 100%;}}
+
+
+/* Feature chips: fixed high-contrast styling in both light and dark themes. */
+body.kuro #page-content .collaboration-page .collab-feature-chips span{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:34px!important;padding:7px 13px!important;
+  background:#eef1f5!important;color:#172033!important;-webkit-text-fill-color:#172033!important;
+  border:1px solid #c5ced9!important;border-radius:999px!important;
+  font-size:12px!important;font-weight:750!important;line-height:1.25!important;
+  opacity:1!important;visibility:visible!important;
+}
+body.kuro #page-content .collaboration-page .collab-feature-chips span:focus-visible{
+  outline:2px solid #3159cf!important;outline-offset:3px!important;
+}
