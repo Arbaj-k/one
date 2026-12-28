@@ -88,7 +88,7 @@ assert.ok(collaboration.includes("!/^\\d{4}$/.test(code)"), 'Invite generation m
 /* Backup restore must validate data, keep a pre-restore copy and preserve offline pending changes. */
 assert.ok(backup.includes('sanitizeBackupValue') && backup.includes('parseBackupPayload'),
   'Backup restore must sanitize and validate the JSON payload before mutation.');
-assert.ok(app.includes("const snapshotKey=key+'-pre-restore'"), 'Restore must retain the previous workspace as a recovery snapshot.');
+assert.ok(app.includes("snapshotKey=key+'-pre-restore'"), 'Restore must retain the previous workspace as a recovery snapshot.');
 assert.ok(app.includes('saveWorkspaceSnapshot(data).catch'), 'Restored workspace must refresh its IndexedDB recovery copy.');
 assert.ok(cloud.includes("'-pending-cloud'"), 'Offline changes must be queued locally until cloud sync succeeds.');
 assert.ok(app.includes('async function restoreWorkspaceFromIndexedDB()'), 'Missing localStorage must recover from the IndexedDB safety copy.');
