@@ -13,6 +13,7 @@ const context = { data, today: () => todayValue, Date, Math, String, Number };
 vm.runInNewContext(
   app.slice(start, end) +
   '\nthis.nextReminderDate=nextReminderDate;' +
+  'this.nextFutureReminderDate=nextFutureReminderDate;' +
   'this.completeTaskRecord=completeTaskRecord;' +
   'this.reminderDuplicate=reminderDuplicate;' +
   'this.reminderOccurrenceOn=reminderOccurrenceOn;',
@@ -32,6 +33,16 @@ assert.equal(repeating.done, false, 'Completing a recurring task must keep the s
 assert.equal(repeating.due, '2026-12-24', 'Missed recurring occurrences must advance to the next future date');
 assert.equal(repeating.completionCount, 1);
 assert.ok(repeating.lastCompletedAt > 0);
+
+const oldDaily = { id: 'old-daily', due: '2024-01-01', repeatRule: 'daily', done: false };
+assert.equal(context.completeTaskRecord(oldDaily), true);
+assert.equal(oldDaily.due, '2026-12-24', 'Daily recurrence must skip more than 500 missed days in one completion');
+const oldWeekly = { id: 'old-weekly', due: '2010-01-03', repeatRule: 'weekly', done: false };
+assert.equal(context.completeTaskRecord(oldWeekly), true);
+assert.ok(oldWeekly.due > todayValue, 'Weekly recurrence must skip long overdue ranges and land in the future');
+const oldMonthly = { id: 'old-monthly', due: '2010-01-31', repeatRule: 'monthly', repeatAnchorDate: '2010-01-31', done: false };
+assert.equal(context.completeTaskRecord(oldMonthly), true);
+assert.equal(oldMonthly.due, '2026-12-31', 'Monthly recurrence must preserve the original day after long overdue ranges');
 
 const once = { id: 'once', due: '2026-12-23', repeatRule: 'none', done: false };
 assert.equal(context.completeTaskRecord(once), true);
