@@ -357,7 +357,7 @@ function saveWorkspaceSnapshot(snapshot){
  });
  return workspaceWriteQueue;
 }
-async let workspaceSnapshotTimer=null,workspaceSnapshotPending=null,workspaceSnapshotWaiters=[];
+let workspaceSnapshotTimer=null,workspaceSnapshotPending=null,workspaceSnapshotWaiters=[];
 function scheduleWorkspaceSnapshot(snapshot){
  workspaceSnapshotPending=snapshot;
  const promise=new Promise((resolve,reject)=>workspaceSnapshotWaiters.push({resolve,reject}));
@@ -370,7 +370,7 @@ function scheduleWorkspaceSnapshot(snapshot){
  },180);
  return promise;
 }
-function readWorkspaceSnapshot(){
+async function readWorkspaceSnapshot(){
  const db=await openAIFileDB();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('workspace','readonly'),req=tx.objectStore('workspace').get(workspaceIndexedDBKey());
