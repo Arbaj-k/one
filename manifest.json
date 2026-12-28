@@ -1,7 +1,7 @@
 {
   "name": "One",
   "short_name": "One",
-  "description": "A personal workspace for everyday tasks, notes, projects and money records.",
+  "description": "A lightweight installable workspace for tasks, notes, money and Ask One.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -33,6 +33,18 @@
       "short_name": "Udhaar",
       "description": "Open your loan and repayment tracker",
       "url": "./?open=loans",
+      "icons": [
+        {
+          "src": "icons/student-brain.svg",
+          "sizes": "any"
+        }
+      ]
+    },
+    {
+      "name": "Ask One",
+      "short_name": "Ask One",
+      "description": "Ask questions about your One workspace",
+      "url": "./?page=ask",
       "icons": [
         {
           "src": "icons/student-brain.svg",
