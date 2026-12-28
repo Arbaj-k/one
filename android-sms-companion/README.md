@@ -6,8 +6,8 @@ This companion app reads incoming SMS only after you sign in and explicitly enab
 Open this folder in Android Studio (JDK 17, Android SDK 35), or run `gradle :app:assembleDebug`.
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Install
-Install the debug APK on your own Android phone. Open One SMS Sync, sign in using the same One account, grant SMS receive permission, and turn on capture.
+## Install directly on Android
+Download `One-SMS-Sync-1.0.1.apk` from the latest **One SMS Sync** GitHub Release, open it from Downloads, and tap Install. If Android asks, allow your browser or Files app to install unknown apps, then return to the APK and retry. Requires Android 8.0 (API 26) or newer.\n\nThis CI build is debug-signed. Android blocks updates when an already-installed copy was signed with a different key. If that happens, uninstall the older One SMS Sync copy and install this APK again; uninstalling removes that app's local data.\n\nAfter installation, open One SMS Sync and sign in using the same One account. SMS capture is optional; grant SMS permission only if you choose to enable it.
 
 ## Privacy
 - No inbox scan or SMS body upload/storage.
