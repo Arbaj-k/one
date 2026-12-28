@@ -260,7 +260,7 @@ class MainActivity : Activity() {
         when (incoming.action) {
             Intent.ACTION_SEND -> {
                 val uri = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") (incoming.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
-                if (uri != null) { pendingSharedUris.clear(); pendingSharedUris.add(uri); sharedFilesDelivered = false; requestedPage = "vault" }
+                if (uri != null) { pendingSharedUris.clear(); pendingSharedUris.add(uri); sharedFilesDelivered = false; requestedPage = "uploads" }
                 else {
                     val shared = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
                     if (shared.isNotBlank()) { pendingSharedText = (incoming.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty() to shared); requestedPage = "notes" }
