@@ -101,7 +101,21 @@
       const invite=e.target.closest('[data-invite]');
       if(invite){if(!requireAccount())return;const button=invite;button.disabled=true;const oldLabel=button.textContent;button.textContent='Creating…';try{const {data,error}=await client.rpc('one_create_shared_space_invite',{p_space_id:button.dataset.invite});if(error)throw error;const code=typeof data==='string'?data:(data?.one_create_shared_space_invite||data?.code||'');if(!code)throw new Error('Invite was created but no code was returned. Please try again.');let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}if(copied){say('Invite code copied. Send this code to the person you want to invite.');}else{const manual=window.prompt('Copy this invite code and send it to your group member:',code);say(manual===null?'Invite created. You can click Invite again to generate another code.':'Share the invite code with your group member.');}}catch(error){say(error?.message||'Could not create invite. Check that you are a group owner/admin and try again.',true);}finally{button.disabled=false;button.textContent=oldLabel;}return;}
       const status=e.target.closest('[data-task-status]');
-      if(status){if(!requireAccount())return;const {data,error}=await client.from('one_shared_tasks').select('status').eq('id',status.dataset.taskStatus).single();if(error){say(error.message,true);return;}const next=data.status==='todo'?'in_progress':data.status==='in_progress'?'done':'todo';const result=await client.from('one_shared_tasks').update({status:next,updated_at:new Date().toISOString()}).eq('id',status.dataset.taskStatus);if(result.error)say(result.error.message,true);else{say('Task updated.');load();}return;}
+      if(status){
+        if(!requireAccount())return;
+        if(status.disabled)return;
+        status.disabled=true;const oldLabel=status.textContent;status.textContent='Saving…';
+        try{
+          const {data,error}=await client.from('one_shared_tasks').select('status').eq('id',status.dataset.taskStatus).single();
+          if(error)throw error;
+          const next=data.status==='todo'?'in_progress':data.status==='in_progress'?'done':'todo';
+          const result=await client.from('one_shared_tasks').update({status:next,updated_at:new Date().toISOString()}).eq('id',status.dataset.taskStatus);
+          if(result.error)throw result.error;
+          say('Task updated.');await load();
+        }catch(error){say(error?.message||'Task could not be updated.',true);}
+        finally{status.disabled=false;status.textContent=oldLabel;}
+        return;
+      }
       const del=e.target.closest('[data-task-delete]');
       if(del&&!requireAccount())return;
       if(del&&confirm('Delete this shared task?')){const {error}=await client.from('one_shared_tasks').delete().eq('id',del.dataset.taskDelete);if(error)say(error.message,true);else{say('Task deleted.');load();}return;}
@@ -111,10 +125,25 @@
       if(open){if(!requireAccount())return;const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',open.dataset.fileOpen).single();if(error){if(tab)tab.close();say(error.message,true);return;}const signed=await client.storage.from('one-shared-files').createSignedUrl(file.storage_path,120);if(signed.error){if(tab)tab.close();say(signed.error.message,true);}else if(tab){tab.location.href=signed.data.signedUrl;}else{say('Your browser blocked the file window. Allow pop-ups for One and try again.',true);}return;}
     }, true);
     root.addEventListener('submit',async e=>{
-      if(e.target.id==='collab-create-form'){e.preventDefault();if(!requireAccount())return;const name=new FormData(e.target).get('space_name')?.toString().trim();if(!name)return;const {data:spaceId,error}=await client.rpc('one_create_shared_space',{p_name:name});if(error)say(error.message,true);else{e.target.reset();say('Shared space created. Invite your group to join.');await load();}}
-      if(e.target.id==='collab-join-form'){e.preventDefault();if(!requireAccount())return;const code=new FormData(e.target).get('invite_code')?.toString().trim();const {error}=await client.rpc('one_join_shared_space',{p_invite_code:code});if(error)say(error.message,true);else{e.target.reset();say('You joined the shared space.');load();}}
+      if(e.target.id==='collab-create-form'||e.target.id==='collab-join-form'){
+        e.preventDefault();if(!requireAccount())return;
+        const form=e.target,submit=form.querySelector('button[type="submit"]');
+        if(submit?.disabled)return;
+        const data=new FormData(form);
+        const isCreate=form.id==='collab-create-form';
+        const value=String(data.get(isCreate?'space_name':'invite_code')||'').trim();
+        if(!value){say(isCreate?'Enter a name for your shared space.':'Paste an invite code first.',true);return;}
+        if(submit){submit.disabled=true;submit.textContent=isCreate?'Creating…':'Joining…';}
+        try{
+          const {error}=await client.rpc(isCreate?'one_create_shared_space':'one_join_shared_space',isCreate?{p_name:value}:{p_invite_code:value});
+          if(error)throw error;
+          form.reset();say(isCreate?'Shared space created. Invite your group to join.':'You joined the shared space.');
+          await load();
+        }catch(error){say(error?.message||(isCreate?'Could not create the shared space.':'Could not join this shared space.'),true);}
+        finally{if(submit){submit.disabled=false;submit.textContent=isCreate?'Create space':'Join space';}}
+      }
       const taskForm=e.target.closest('[data-task-form]');
-      if(taskForm){e.preventDefault();if(!requireAccount())return;const submit=taskForm.querySelector('button[type="submit"]');if(submit?.disabled)return;const data=new FormData(taskForm);const title=data.get('title')?.toString().trim();const due=data.get('due_date')||null;const assigned=data.get('assigned_to')||null;if(!title){say('Enter a task title first.',true);return;}if(due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)){say('Choose a valid due date.',true);return;}if(assigned&&!(taskForm.querySelector('select[name="assigned_to"] option[value="'+CSS.escape(assigned)+'"]'))){say('Choose a member of this shared space.',true);return;}if(submit){submit.disabled=true;submit.textContent='Adding…';}try{const {error}=await client.from('one_shared_tasks').insert({space_id:taskForm.dataset.taskForm,title,due_date:due||null,assigned_to:assigned||null,created_by:currentUser.id});if(error)throw error;taskForm.reset();say('Task added to the shared board.');await load();}catch(error){say(error?.message||'Task could not be added. Please try again.',true);}finally{if(submit){submit.disabled=false;submit.textContent='Add';}}}
+      if(taskForm){e.preventDefault();if(!requireAccount())return;const submit=taskForm.querySelector('button[type="submit"]');if(submit?.disabled)return;const data=new FormData(taskForm);const title=data.get('title')?.toString().trim();const due=data.get('due_date')||null;const assigned=data.get('assigned_to')||null;if(!title){say('Enter a task title first.',true);return;}if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){say('Choose a valid due date.',true);return;}if(assigned&&!(taskForm.querySelector('select[name="assigned_to"] option[value="'+CSS.escape(assigned)+'"]'))){say('Choose a member of this shared space.',true);return;}if(submit){submit.disabled=true;submit.textContent='Adding…';}try{const {error}=await client.from('one_shared_tasks').insert({space_id:taskForm.dataset.taskForm,title,due_date:due||null,assigned_to:assigned||null,created_by:currentUser.id});if(error)throw error;taskForm.reset();say('Task added to the shared board.');await load();}catch(error){say(error?.message||'Task could not be added. Please try again.',true);}finally{if(submit){submit.disabled=false;submit.textContent='Add';}}}
     });
     root.addEventListener('change',async e=>{
       const input=e.target.closest('[data-file-upload]');
