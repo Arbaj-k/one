@@ -21,7 +21,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   });
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
-  await page.waitForSelector('#up-cmd-btn',{timeout:10000});
+  await page.waitForSelector('#up-cmd-btn',{state:'attached',timeout:10000});
   await page.keyboard.press('Control+k');
   await page.waitForSelector('#one-cmd-palette');
   await page.locator('#up-cmd-input').fill('New task');
