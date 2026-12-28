@@ -24,8 +24,11 @@ No Google client secret or Supabase service-role key belongs in the Android app.
 
 ## Current scope
 
-- Add a resizable Android home-screen **One Quick Note** widget.
-- Tap the widget to open a note composer; saving uses the authenticated `add_workspace_note` RPC.
+- Android launcher shortcuts for **Tasks**, **Money**, **Notes**, and **Ask One**.
+- Resizable Android home-screen widgets for **Tasks**, **Money**, **Notes**, **Focus**, and **Quick Note**.
+- Tap the Quick Note widget to open a note composer; saving uses the authenticated `add_workspace_note` RPC.
+- Long-press the One app icon to jump directly to Tasks, Money, Notes, or Ask One.
+- The Android app opens the same One workspace and Google/Supabase account as the PWA; Ask One remains available in the web workspace.
 - No SMS reading, bank SMS sync, floating overlay, contacts, call log, or notification permission.
 
 ## Build
