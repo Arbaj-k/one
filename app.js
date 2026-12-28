@@ -2085,9 +2085,7 @@ function askDocument(id){
 
 async function convertDocumentToJSON(id){
  const doc=(data.documents||[]).find(item=>item.id===id);if(!doc)return;
- // Multiple upload/recovery/UI paths can request the same conversion at once.
- // Share one in-flight conversion per document in this browser tab.
- window.oneDocumentJSONInFlight=window.oneDocumentJSONInFlight||new Set();
+  window.oneDocumentJSONInFlight=window.oneDocumentJSONInFlight||new Set();
  if(window.oneDocumentJSONInFlight.has(id))return;
  window.oneDocumentJSONInFlight.add(id);
  doc.jsonStatus='processing';doc.jsonError='';persist();render();
