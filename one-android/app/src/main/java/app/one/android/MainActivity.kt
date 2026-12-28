@@ -25,9 +25,16 @@ class MainActivity : Activity() {
     private var workspace: WebView? = null
     private var workspaceFrame: FrameLayout? = null
     private var workspaceLoaded = false
+    private var requestedPage = "overview"
+
+    private fun safeRequestedPage(value: String?): String = when (value) {
+        "tasks", "expenses", "notes", "ask" -> value
+        else -> "overview"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedPage = safeRequestedPage(intent?.getStringExtra("one.page"))
         renderLogin()
         if (intent?.data != null) handleAuthCallback(intent.data!!)
         else restoreExistingSession()
@@ -162,7 +169,7 @@ class MainActivity : Activity() {
         frame.addView(loading, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         web.setBackgroundColor(Color.rgb(244, 244, 241))
         setContentView(frame)
-        web.loadUrl("https://onebuddy.cv/")
+        web.loadUrl("https://onebuddy.cv/?page=" + requestedPage)
         frame.postDelayed({ if (loading.parent != null) frame.removeView(loading) }, 1200)
     }
 
@@ -229,7 +236,9 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (intent == null) return
         setIntent(intent)
+        requestedPage = safeRequestedPage(intent.getStringExtra("one.page"))
         intent.data?.let { handleAuthCallback(it) }
+        if (OneApi.hasSession(this) && workspaceLoaded) workspace?.loadUrl("https://onebuddy.cv/?page=" + requestedPage)
         if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
     }
 
