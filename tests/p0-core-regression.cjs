@@ -21,7 +21,7 @@ assert.ok(commandsTag >= 0 && appTag > commandsTag,
   'Core command parser must load before the app.');
 assert.ok(!index.includes('one-commands.js?v=20261228-voice-start-fix2'),
   'Lazy voice command adapter must not be preloaded in the main app shell.');
-assert.match(app, /one-commands\.js[\s\S]{0,180}(?:createElement|script)/,
+assert.match(app, /function ensureOneCommandEngine\(\)[\s\S]*?loadAskScript\('one-commands\.js[\s\S]*?__oneCommandsAdapterLoaded/,
   'App must retain the on-demand voice command adapter loader.');
 assert.ok(index.includes('voice.js?v=20261228-voice-live-transcript1'),
   'Voice UI must be loaded in the main app shell.');
