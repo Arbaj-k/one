@@ -1,5 +1,5 @@
 -- Secure, authenticated entry point for creating a shared space.
--- The owner-membership trigger adds the creator as the first member.
+-- Explicitly inserts the creator membership; the trigger remains idempotent.
 create or replace function public.one_create_shared_space(p_name text)
 returns uuid
 language plpgsql
@@ -22,6 +22,9 @@ begin
   insert into public.one_shared_spaces(name, created_by)
   values (v_name, v_user_id)
   returning id into v_space_id;
+  insert into public.one_shared_space_members(space_id, user_id, role)
+  values (v_space_id, v_user_id, 'owner')
+  on conflict (space_id, user_id) do nothing;
   return v_space_id;
 end;
 $function$;
