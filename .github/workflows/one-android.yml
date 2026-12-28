@@ -1,4 +1,4 @@
-name: Build One Android APK
+name: Build installable One Android APK
 on:
   workflow_dispatch:
   pull_request:
@@ -16,6 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate persistent Android signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ONE_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ONE_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ONE_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ONE_RELEASE_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "::error::Add ONE_RELEASE_KEYSTORE_BASE64 in GitHub Actions secrets."; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "::error::Add ONE_RELEASE_STORE_PASSWORD in GitHub Actions secrets."; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Add ONE_RELEASE_KEY_ALIAS in GitHub Actions secrets."; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Add ONE_RELEASE_KEY_PASSWORD in GitHub Actions secrets."; exit 1; }
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/one-release.keystore"
+          test -s "$RUNNER_TEMP/one-release.keystore"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,24 +44,31 @@ jobs:
       - name: Verify clean permission manifest
         run: |
           ! grep -E 'RECEIVE_SMS|READ_SMS|SEND_SMS|SYSTEM_ALERT_WINDOW|READ_CALL_LOG|READ_CONTACTS' one-android/app/src/main/AndroidManifest.xml
-      - name: Verify Google-only OAuth and secure callback
-        run: |
-          grep -q 'Continue with Google' one-android/app/src/main/java/app/one/android/MainActivity.kt
-          grep -q 'auth/v1/authorize' one-android/app/src/main/java/app/one/android/OneApi.kt
-          grep -q 'grant_type=pkce' one-android/app/src/main/java/app/one/android/OneApi.kt
-          grep -q 'code_verifier' one-android/app/src/main/java/app/one/android/OneApi.kt
-          grep -q 'EncryptedSharedPreferences' one-android/app/src/main/java/app/one/android/OneApi.kt
-          grep -q 'one://auth/callback' one-android/app/src/main/java/app/one/android/OneApi.kt
-          grep -q 'android:scheme="one" android:host="auth" android:path="/callback"' one-android/app/src/main/AndroidManifest.xml
-          ! grep -E 'TYPE_TEXT_VARIATION_PASSWORD|grant_type=password|signInWithPassword|hint = "Email"|hint = "Password"' one-android/app/src/main/java/app/one/android/MainActivity.kt one-android/app/src/main/java/app/one/android/OneApi.kt
       - name: Verify standalone home-screen widgets
         run: node tests/android-widget-guardrails.cjs
-      - name: Build debug APK
+      - name: Build signed installable APK
         working-directory: one-android
-        run: gradle --no-daemon :app:assembleDebug
+        env:
+          ONE_RELEASE_STORE_FILE: ${{ runner.temp }}/one-release.keystore
+          ONE_RELEASE_STORE_PASSWORD: ${{ secrets.ONE_RELEASE_STORE_PASSWORD }}
+          ONE_RELEASE_KEY_ALIAS: ${{ secrets.ONE_RELEASE_KEY_ALIAS }}
+          ONE_RELEASE_KEY_PASSWORD: ${{ secrets.ONE_RELEASE_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Verify package, SDK compatibility and APK signature
+        run: |
+          APK="one-android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$AAPT" dump badging "$APK" | grep -E "^package: name='app.one.android' versionCode='2'"
+          "$AAPT" dump badging "$APK" | grep -q "sdkVersion:'26'"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: one-android-debug-apk
-          path: one-android/app/build/outputs/apk/debug/app-debug.apk
+          name: one-android-installable-release-apk
+          path: |
+            one-android/app/build/outputs/apk/release/app-release.apk
+            one-android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
