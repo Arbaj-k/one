@@ -68,7 +68,7 @@ function loadAskScript(src,flag){
 let oneCommandEngineLoad=null;
 function ensureOneCommandEngine(){
  if(window.OneCommands&&window.OneCommands.create)return Promise.resolve(true);
- if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js?v=20261228-flexible-budget1','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
+ if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js?v=20261228-flexible-budget2','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
  return oneCommandEngineLoad;
 }
 function ensureAskCommandUi(){
