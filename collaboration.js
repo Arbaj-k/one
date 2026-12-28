@@ -37,15 +37,86 @@
     draw();
   }
   function page(){
-    return '<section class="collaboration-page"><header class="collaboration-hero"><div><div class="eyebrow">WORK TOGETHER</div><h1>Shared workspace</h1><p>Bring flatmates, travel groups and project teams into one organised space.</p></div><span class="collab-pill">Collaboration</span></header>'+
-    '<section class="collab-grid">'+
-    '<article class="collab-card"><span class="collab-icon">₹</span><div class="eyebrow">GROUP MONEY</div><h2>Shared expense groups</h2><p>Create a flatmate or travel group, record shared costs and track who owes whom.</p><button type="button" class="btn primary" data-collab-expenses>Open split expenses</button><small>Uses One’s existing Group Trip / Split Bills flow.</small></article>'+
-    '<article class="collab-card collab-card-unavailable"><span class="collab-icon">☷</span><div class="eyebrow">TEAM TASKS</div><h2>Shared task boards</h2><p>Assign tasks to teammates, set due dates and track progress together.</p><div class="collab-status"><span class="collab-state">Setup required</span><small>Live membership, invitations and cross-account permissions need to be enabled before teams can share tasks securely.</small></div></article>'+
-    '<article class="collab-card collab-card-unavailable"><span class="collab-icon">▤</span><div class="eyebrow">TEAM FILES</div><h2>Shared document folders</h2><p>Organise shared files by folder, control access and collaborate on documents.</p><div class="collab-status"><span class="collab-state">Setup required</span><small>Secure shared-folder access and collaborative editing need server-side permissions before files can be shared.</small></div></article>'+
-    '</section><section class="collab-notice"><b>Privacy first</b><p>Shared spaces will be opt-in and invite-only. A person will only see a group’s tasks or files after joining it. Your private notes, documents and expenses remain private by default.</p></section></section>';
+    return '<section class="collaboration-page" id="one-shared-workspace">'+
+      '<header class="collaboration-hero"><div><div class="eyebrow">WORK TOGETHER</div><h1>Shared workspace</h1><p>Bring flatmates, travel groups and project teams into one organised space.</p></div><span class="collab-pill">Private by default</span></header>'+
+      '<section class="collab-start-grid"><form class="collab-start-card" id="collab-create-form"><div class="eyebrow">NEW GROUP</div><h2>Create a shared space</h2><p>Start a private space for your flat, trip or team.</p><div class="collab-inline-form"><input name="space_name" maxlength="80" placeholder="e.g. Flat 402 or Goa trip" required><button class="btn primary" type="submit">Create space</button></div></form>'+
+      '<form class="collab-start-card" id="collab-join-form"><div class="eyebrow">JOIN A GROUP</div><h2>Join with invite code</h2><p>Paste the code shared by your group owner.</p><div class="collab-inline-form"><input name="invite_code" autocomplete="off" placeholder="Paste invite code" required><button class="btn" type="submit">Join space</button></div></form></section>'+
+      '<div class="collab-feedback" id="collab-feedback" role="status" aria-live="polite"></div><section class="collab-spaces" id="collab-spaces"><div class="collab-loading">Loading your shared spaces…</div></section>'+
+      '<section class="collab-notice"><b>Privacy first</b><p>Only members you invite can access a shared space. Your private notes, documents and personal expenses remain separate.</p></section></section>';
   }
+  async function mountWorkspace(){
+    const root=document.getElementById('one-shared-workspace');
+    if(!root||root.dataset.ready)return;
+    root.dataset.ready='1';
+    const client=window.getOneSupabaseClient?.();
+    const list=root.querySelector('#collab-spaces');
+    const feedback=root.querySelector('#collab-feedback');
+    if(!client){list.innerHTML='<p class="collab-error">Shared workspace could not connect. Please refresh and try again.</p>';return;}
+    let currentUser=null;
+    const say=(message,isError=false)=>{feedback.textContent=message;feedback.classList.toggle('is-error',isError);};
+    const escHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const dateLabel=value=>value?new Date(value+'T00:00:00').toLocaleDateString(): 'No due date';
+    async function load(){
+      const auth=await client.auth.getUser();
+      currentUser=auth.data?.user||null;
+      if(!currentUser){list.innerHTML='<div class="collab-empty"><h2>Sign in to use Shared Workspace</h2><p>Create a group or join one after signing in with your One account.</p><button class="btn primary" type="button" data-collab-signin>Sign in</button></div>';return;}
+      const {data:spaces,error}=await client.from('one_shared_spaces').select('*').order('created_at',{ascending:false});
+      if(error){list.innerHTML='<p class="collab-error">'+escHtml(error.message)+'</p>';return;}
+      if(!spaces?.length){list.innerHTML='<div class="collab-empty"><h2>Your shared spaces will appear here</h2><p>Create a group above or join with an invite code.</p></div>';return;}
+      const cards=await Promise.all(spaces.map(async space=>{
+        const [members,tasks,files]=await Promise.all([
+          client.from('one_shared_space_members').select('user_id,role').eq('space_id',space.id),
+          client.from('one_shared_tasks').select('*').eq('space_id',space.id).order('created_at',{ascending:false}),
+          client.from('one_shared_files').select('*').eq('space_id',space.id).order('created_at',{ascending:false})
+        ]);
+        const taskRows=(tasks.data||[]).map(task=>'<li class="collab-task '+(task.status==='done'?'is-done':'')+'"><div><b>'+escHtml(task.title)+'</b><small>'+escHtml(dateLabel(task.due_date))+' · '+escHtml(task.status.replace('_',' '))+'</small></div><div class="collab-task-actions"><button type="button" class="btn small" data-task-status="'+task.id+'" data-space="'+space.id+'">'+(task.status==='done'?'Reopen':'Next status')+'</button><button type="button" class="collab-icon-btn" aria-label="Delete task" data-task-delete="'+task.id+'" data-space="'+space.id+'">×</button></div></li>').join('');
+        const fileRows=(files.data||[]).map(file=>'<li class="collab-file"><span>▤</span><div><b>'+escHtml(file.file_name)+'</b><small>'+Math.max(1,Math.round(file.byte_size/1024))+' KB</small></div><button type="button" class="btn small" data-file-open="'+file.id+'" data-space="'+space.id+'">Open</button></li>').join('');
+        const memberCount=(members.data||[]).length;
+        return '<article class="collab-space-card" data-space-card="'+space.id+'"><header><div><div class="eyebrow">SHARED SPACE</div><h2>'+escHtml(space.name)+'</h2><p>'+memberCount+' '+(memberCount===1?'member':'members')+'</p></div><button type="button" class="btn small" data-invite="'+space.id+'">＋ Invite</button></header>'+
+          '<section class="collab-space-section"><div class="collab-section-heading"><h3>Team tasks</h3><span>'+((tasks.data||[]).filter(t=>t.status==='done').length)+' / '+((tasks.data||[]).length)+' done</span></div><form class="collab-task-form" data-task-form="'+space.id+'"><input name="title" maxlength="180" placeholder="Add a task…" required><input name="due_date" type="date" aria-label="Due date"><button class="btn primary small" type="submit">Add</button></form><ul class="collab-task-list">'+(taskRows||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>')+'</ul></section>'+
+          '<section class="collab-space-section"><div class="collab-section-heading"><h3>Shared files</h3><label class="btn small collab-upload-label">＋ Upload file<input type="file" data-file-upload="'+space.id+'" hidden></label></div><ul class="collab-file-list">'+(fileRows||'<li class="collab-no-items">No files uploaded yet.</li>')+'</ul><small class="collab-file-limit">Private group storage · 25 MB per file</small></section></article>';
+      }));
+      list.innerHTML=cards.join('');
+    }
+    root.addEventListener('click',async e=>{
+      if(e.target.closest('[data-collab-signin]')){document.querySelector('#one-signin')?.click();return;}
+      const invite=e.target.closest('[data-invite]');
+      if(invite){const {data,error}=await client.rpc('one_create_shared_space_invite',{p_space_id:invite.dataset.invite});if(error){say(error.message,true);return;}const code=data;try{await navigator.clipboard.writeText(code);say('Invite code copied. Share it with the people you want to add.');}catch{say('Invite code: '+code);}return;}
+      const status=e.target.closest('[data-task-status]');
+      if(status){const {data,error}=await client.from('one_shared_tasks').select('status').eq('id',status.dataset.taskStatus).single();if(error){say(error.message,true);return;}const next=data.status==='todo'?'in_progress':data.status==='in_progress'?'done':'todo';const result=await client.from('one_shared_tasks').update({status:next,updated_at:new Date().toISOString()}).eq('id',status.dataset.taskStatus);if(result.error)say(result.error.message,true);else{say('Task updated.');load();}return;}
+      const del=e.target.closest('[data-task-delete]');
+      if(del&&confirm('Delete this shared task?')){const {error}=await client.from('one_shared_tasks').delete().eq('id',del.dataset.taskDelete);if(error)say(error.message,true);else{say('Task deleted.');load();}return;}
+      const open=e.target.closest('[data-file-open]');
+      if(open){const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',open.dataset.fileOpen).single();if(error){say(error.message,true);return;}const signed=await client.storage.from('one-shared-files').createSignedUrl(file.storage_path,120);if(signed.error)say(signed.error.message,true);else window.open(signed.data.signedUrl,'_blank','noopener');}
+    });
+    root.addEventListener('submit',async e=>{
+      if(e.target.id==='collab-create-form'){e.preventDefault();const name=new FormData(e.target).get('space_name')?.toString().trim();if(!name)return;const {error}=await client.from('one_shared_spaces').insert({name,created_by:currentUser.id});if(error)say(error.message,true);else{e.target.reset();say('Shared space created. Invite your group to join.');load();}}
+      if(e.target.id==='collab-join-form'){e.preventDefault();const code=new FormData(e.target).get('invite_code')?.toString().trim();const {error}=await client.rpc('one_join_shared_space',{p_invite_code:code});if(error)say(error.message,true);else{e.target.reset();say('You joined the shared space.');load();}}
+      const taskForm=e.target.closest('[data-task-form]');
+      if(taskForm){e.preventDefault();const data=new FormData(taskForm);const title=data.get('title')?.toString().trim();const due=data.get('due_date')||null;const {error}=await client.from('one_shared_tasks').insert({space_id:taskForm.dataset.taskForm,title,due_date:due,created_by:currentUser.id});if(error)say(error.message,true);else{taskForm.reset();say('Task added to the shared board.');load();}}
+    });
+    root.addEventListener('change',async e=>{
+      const input=e.target.closest('[data-file-upload]');
+      if(!input?.files?.[0])return;
+      const file=input.files[0],spaceId=input.dataset.fileUpload;
+      if(file.size>25*1024*1024){say('This file is over the 25 MB limit.',true);input.value='';return;}
+      const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,150);
+      const path=spaceId+'/'+crypto.randomUUID()+'-'+safeName;
+      say('Uploading '+file.name+'…');
+      const upload=await client.storage.from('one-shared-files').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+      if(upload.error){say(upload.error.message,true);input.value='';return;}
+      const saved=await client.from('one_shared_files').insert({space_id:spaceId,storage_path:path,file_name:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,uploaded_by:currentUser.id});
+      if(saved.error){await client.storage.from('one-shared-files').remove([path]);say(saved.error.message,true);}else{say('File uploaded to the shared space.');load();}
+      input.value='';
+    });
+    await load();
+  }
+  window.OneCollabMount=mountWorkspace;
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-collab-expenses]')){window.moneyTab='split';document.querySelector('[data-page="expenses"]')?.click();}
   });
   window.OneCollab={page,enhanceDashboard};
+  window.addEventListener('one:page-rendered',()=>mountWorkspace());
+  if(document.readyState!=='loading')mountWorkspace();
+  else document.addEventListener('DOMContentLoaded',mountWorkspace);
 })();
