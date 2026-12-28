@@ -72,10 +72,8 @@ assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sha
 for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
 assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
 
-assert.ok(source.includes("if(ctx.page==='overview'){home(root);var captureWorkspace=")&&source.includes('loadCaptures().then(function(){')&&source.includes("(C.workspaceKey||'student-brain-data-v1-guest')!==captureWorkspace"), 'Homepage must reload saved Quick Captures after a browser refresh and ignore stale workspace results');
-assert.ok(source.includes("captureWorkspace=ctx.workspaceKey||'student-brain-data-v1-guest'"), 'Homepage capture refresh must stay scoped to the active workspace');
-assert.ok(source.includes("typeof document.querySelector==='function'?document.querySelector('#page-content'):root")&&source.includes('if(activeRoot)refreshHomeScratchpad(activeRoot)'), 'Initial capture load must refresh the currently mounted page, not a detached render root');
-assert.ok(source.includes("(C.workspaceKey||'student-brain-data-v1-guest')!==captureWorkspace"), 'Initial capture refresh must remain scoped to the workspace that started the load');
+assert.ok(source.includes("if(ctx.page==='overview'){home(root)}"), 'Overview may add Monthly Recap and Career tools without rendering Quick Capture');
+assert.ok(!source.includes('refreshHomeScratchpad'), 'Quick Capture scratchpad must not be injected into the homepage');
 assert.ok(source.includes('async function saveCaptureRecord('), 'Quick Capture must have an independent IndexedDB save path');
 assert.ok(source.includes("function invalidateCaptureLoad(){captureLoadGeneration++;captureLoadPromise=null;captureLoadWorkspace=''}"), 'Quick Capture must invalidate cached records after writes');
 assert.ok(source.includes("item.key.indexOf(workspace+':')===0&&item.data"), 'Quick Capture reads must be isolated to the active workspace');
