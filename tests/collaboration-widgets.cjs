@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const listeners = {};
 const window = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
-const document = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
+const document = { getElementById: () => null, addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
 vm.runInNewContext(fs.readFileSync('collaboration.js','utf8'), { window, document, console, String, Array, Set, Math, JSON });
 assert.equal(typeof window.OneCollab.page,'function');
 assert.equal(typeof window.OneCollab.enhanceDashboard,'function');
