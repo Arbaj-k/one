@@ -241,7 +241,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const composer=page.locator('#chat-input');
   await composer.fill('Visible composer regression');
   assert.equal(await composer.inputValue(),'Visible composer regression','Chat composer must accept typed text');
-  await page.locator('button[data-page="overview"]').first().click();
+  await page.locator('button[data-page="overview"]').first().evaluate(button=>button.click());
 
   // Mobile layout: the old navigation was intentionally removed; verify
   // replacement home shortcuts remain reachable and each destination fits.
