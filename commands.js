@@ -186,7 +186,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   window.OneCommandsShowUndo?.();render();
   return answer('Reminder set: '+r.title+' · '+dateFmt(r.due)+' at '+r.reminderTime+(repeatRule!=='none'?' · Repeats '+repeatRule:''),'Task Briefing');
  }
- const p=parseCommand(query),s=p.section;
+ const p=parseCommand(query),s=p.section,budgetWrite=/\b(?:budget|monthly\s+limit|spending\s+limit)\b/i.test(q)&&Number(p.amount)>0;
 
  // Deterministic, account-local workspace commands. Keep these ahead of generic AI routing.
  const taskRows=()=>Array.isArray(data.tasks)?data.tasks:[];
