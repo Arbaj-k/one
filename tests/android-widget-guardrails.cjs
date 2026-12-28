@@ -43,5 +43,14 @@ assert.ok(layout.includes('@+id/widget_action') && layout.includes('@+id/widget_
 assert.ok(widgets.includes('setAction(if (kind == "note") "refresh_notes" else "refresh_money")'), 'Saving a quick note or expense must immediately refresh launcher widgets');
 assert.ok(api.includes('EncryptedSharedPreferences'), 'Android auth session must remain encrypted');
 assert.ok(!manifest.match(/READ_SMS|RECEIVE_SMS|SEND_SMS/), 'Standalone One app must not request SMS permissions');
+assert.ok(manifest.includes('android.app.shortcuts') && manifest.includes('@xml/shortcuts'), 'Android launcher shortcuts must be registered');
+const shortcuts = fs.readFileSync(root + '/res/xml/shortcuts.xml', 'utf8');
+for (const [id, page] of [['one_tasks', 'tasks'], ['one_money', 'expenses'], ['one_notes', 'notes'], ['one_ask', 'ask']]) {
+  assert.ok(shortcuts.includes('android:shortcutId="' + id + '"'), id + ' launcher shortcut is missing');
+  assert.ok(shortcuts.includes('android:value="' + page + '"'), id + ' must deep-link to its One section');
+}
+const activity = fs.readFileSync(root + '/java/app/one/android/MainActivity.kt', 'utf8');
+assert.ok(activity.includes('safeRequestedPage') && activity.includes('"https://onebuddy.cv/?page=" + requestedPage'), 'Android app must open the requested workspace section');
+
 
 console.log('Android widget guardrails passed: four standalone resizable widgets, encrypted cache, offline task actions, focus timer and quick-capture refresh.');
