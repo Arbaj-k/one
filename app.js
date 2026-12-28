@@ -2085,6 +2085,11 @@ function askDocument(id){
 
 async function convertDocumentToJSON(id){
  const doc=(data.documents||[]).find(item=>item.id===id);if(!doc)return;
+ // Multiple upload/recovery/UI paths can request the same conversion at once.
+ // Share one in-flight conversion per document in this browser tab.
+ window.oneDocumentJSONInFlight=window.oneDocumentJSONInFlight||new Set();
+ if(window.oneDocumentJSONInFlight.has(id))return;
+ window.oneDocumentJSONInFlight.add(id);
  doc.jsonStatus='processing';doc.jsonError='';persist();render();
  try{
   const token=await getStudentBrainAIToken();
@@ -2119,6 +2124,7 @@ async function convertDocumentToJSON(id){
   if(recoveredText){doc.extractedText=recoveredText;doc.chunks=splitDocumentIntoChunks(recoveredText);doc.ocrQuality=Math.round(documentTextQuality(recoveredText)*100);doc.ocrEngine='browser-text+structured-extraction';doc.ocrStatus='complete';}
   doc.jsonStatus='saved_to_knowledge';doc.jsonSavedToKnowledge=true;doc.jsonConvertedAt=Date.now();doc.jsonSavedAt=Date.now();doc.updated=Date.now();doc.structuredSearchText=JSON.stringify(payload.json);window.StudentBrainDocumentExtractor?.saveImageKnowledgeNote(doc);persist();if(doc.storagePath)syncCloudDocumentMetadata(doc);render();toast('Structured JSON saved to My Knowledge');
  }catch(error){doc.jsonStatus='error';doc.jsonError=friendlyAIError(error);persist();render();console.warn("Document conversion failed; diagnostic details redacted.");toast(doc.jsonError);}
+ finally{window.oneDocumentJSONInFlight.delete(id);}
 }
 function downloadDocumentJSON(id){
  const doc=(data.documents||[]).find(item=>item.id===id);if(!doc?.extractedJson){toast('Convert to JSON first');return}
