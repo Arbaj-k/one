@@ -206,7 +206,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const workerResponse=await fetch('/service-worker.js',{cache:'no-store'});
     if(!workerResponse.ok)throw new Error('Service worker source could not be loaded: '+workerResponse.status);
     const workerSource=await workerResponse.text();
-    const assetCache=workerSource.match(/ASSET_CACHE\\s*=\\s*['"]([^'"]+)['"]/);
+    const assetCache=workerSource.match(/ASSET_CACHE\s*=\s*['"]([^'"]+)['"]/);
     if(!assetCache)throw new Error('Service worker asset cache name is missing');
     const cache=await caches.open(assetCache[1]);
     const paths=['app.js','styles.css','auth.js','group-trip.js','quality-guardrails.css'];
