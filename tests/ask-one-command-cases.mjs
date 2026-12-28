@@ -121,7 +121,7 @@ assert.equal(callbacks,0,'competing callback mutation engines must not run');
 const commandData={tasks:[],notes:[],projects:[],routines:[],expenses:[],moneyBudgets:[],documents:[]};
 let persistCount=0,sequence=0;
 const commandWindow={};
-vm.runInNewContext(parserSource,{window:commandWindow,Date,Intl,console,today:()=> '2026-11-16',data:commandData,persist(){persistCount++},render(){},uid:()=> 'test-'+(++sequence),dateFmt:value=>value,money:value=>'₹'+value,localStorage:{getItem(){return null},setItem(){}}});
+vm.runInNewContext(parserSource,{window:commandWindow,Date,Intl,console,today:()=> '2026-11-16',data:commandData,persist(){persistCount++},render(){},uid:()=> 'test-'+(++sequence),dateFmt:value=>value,money:value=>'₹'+Number(value).toLocaleString('en-IN'),localStorage:{getItem(){return null},setItem(){}}});
 const moneyPreview=commandWindow.OneCommands.executeCommand('500 rupees chai pe kharcha add karo');
 assert.equal(commandData.expenses.length,0,'expense command must not save before explicit confirmation');
 assert.match(moneyPreview.answer,/Reply YES to save or NO to cancel/i,'expense command must show a confirmation preview');
