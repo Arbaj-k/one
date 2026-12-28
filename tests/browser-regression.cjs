@@ -277,6 +277,36 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   }
   assert.deepEqual(mobileErrors,[]);
   await mobile.close();
+
+  // Repeatable desktop workload benchmark: 200 records in each heavy collection.
+  await page.evaluate(()=>{
+    const now=Date.now(),due='2099-12-31';
+    const snapshot={schemaVersion:4,notes:Array.from({length:200},(_,i)=>({id:'perf-note-'+i,title:'Performance note '+i,content:'Synthetic note content for scrolling benchmark. '.repeat(3),subject:'Benchmark',created:now-i,updated:now-i})),tasks:Array.from({length:200},(_,i)=>({id:'perf-task-'+i,title:'Performance task '+i,category:'Benchmark',due,done:false,created:now-i,updated:now-i})),expenses:Array.from({length:200},(_,i)=>({id:'perf-money-'+i,kind:'expense',description:'Performance transaction '+i,category:'Benchmark',amount:100+i,date:'2099-12-31'})),projects:[],routines:[],people:[],splitBills:[],moneyBudgets:[],moneySettings:{currentBalance:10000},upcomingBills:[],messages:[],studySessions:[],documents:[],memories:[],notifications:[],deletedRecords:[],deletedCloudDocuments:[],habits:[],focusSessions:[],categoryBudgets:[]};
+    localStorage.setItem('student-brain-data-v1-guest',JSON.stringify(snapshot));
+  });
+  const perfSamples=[];
+  for(const [route,selector,expected] of [['tasks','.task-entry',200],['notes','.note-card',200],['expenses','.money-transaction-row',200]]){
+    const started=Date.now();
+    await page.goto('http://127.0.0.1:4173/'+route+'/',{waitUntil:'domcontentloaded'});
+    await page.waitForSelector(selector,{timeout:10000});
+    const result=await page.evaluate(async({selector,expected})=>{
+      const count=document.querySelectorAll(selector).length;
+      const nav=performance.getEntriesByType('navigation')[0];
+      const timings={domContentLoaded:Math.round(nav?.domContentLoadedEventEnd||0),load:Math.round(nav?.loadEventEnd||0)};
+      const scroller=document.scrollingElement,frames=[];
+      for(let i=0;i<48;i++){
+        const start=performance.now();
+        await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+        frames.push(performance.now()-start);
+        window.scrollTo(0,Math.min(scroller.scrollHeight-innerHeight,i*100));
+      }
+      frames.sort((a,b)=>a-b);
+      return {count,timings,avgFrameMs:Math.round(frames.reduce((a,b)=>a+b,0)/frames.length*10)/10,p95FrameMs:Math.round(frames[Math.floor(frames.length*.95)]*10)/10,expected};
+    },{selector,expected});
+    assert.equal(result.count,expected,route+' benchmark should render every seeded record');
+    perfSamples.push({route,wallMs:Date.now()-started,...result});
+  }
+  console.log('Desktop Chromium collection benchmark (200 records each): '+JSON.stringify(perfSamples));
   assert.deepEqual(errors,[]);
   console.log('Playwright browser regression passed: app boot, service-worker reminder notification, task create, expense create, knowledge note create, reload persistence and offline shell navigation.');
  }catch(err){console.error(err);process.exitCode=1}
