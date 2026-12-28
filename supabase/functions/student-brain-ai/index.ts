@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-one-extractor-secret": pdfServiceSecret },
             body: JSON.stringify({ query: message, documents: [...bySource.values()], top_k: 8 }),
-            signal: AbortSignal.timeout(12000),
+            signal: AbortSignal.timeout(6000),
           });
           if (response.ok) {
             const result = await response.json();
@@ -313,18 +313,18 @@ Rules:
         body: requestBody,
         // Keep the total fallback sequence within Supabase's request wall-clock
         // budget, even when an individual model stalls.
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(12000),
       });
     }
 
     // Discover models enabled for THIS API key. Prefer known stable Flash
     // models, then use only models that advertise generateContent support.
     async function discoverGeminiModels(): Promise<string[]> {
-      const preferred = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+      const preferred = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
       try {
         const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
           headers: { "x-goog-api-key": configuredGeminiKey },
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(4000),
         });
         if (!response.ok) return preferred;
         const payload = await response.json();
