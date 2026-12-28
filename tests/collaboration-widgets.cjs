@@ -14,6 +14,6 @@ const index=fs.readFileSync('index.html','utf8');
 assert.ok(app.includes("collaboration:()=>window.OneCollab?.page()"));
 assert.ok(!app.includes("window.OneCollab?.enhanceDashboard(c)"), "Today dashboard should not inject the redundant collaboration widgets panel");
 assert.ok(index.includes('data-page="collaboration"'));
-assert.ok(index.includes('src="collaboration.js"'));
-assert.ok(index.includes('href="collaboration.css"'));
+assert.ok(/src="collaboration\.js(?:\?[^'"]*)?"/.test(index), 'Collaboration script should be loaded');
+assert.ok(/href="collaboration\.css(?:\?[^'"]*)?"/.test(index), 'Collaboration stylesheet should be loaded');
 console.log('Collaboration hub and dashboard widget guardrails passed.');
