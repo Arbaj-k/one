@@ -308,3 +308,17 @@ body.kuro .chat-messages {
 @media (prefers-reduced-motion: reduce) {
   html:focus-within { scroll-behavior: auto !important; }
 }
+
+/* Large workspace collections: let the browser skip off-screen layout and paint. */
+body.kuro .task-entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 156px;
+}
+body.kuro .note-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 238px;
+}
+body.kuro .money-transaction-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
