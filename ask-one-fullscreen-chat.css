@@ -1,5 +1,5 @@
 /* Ask One: full-viewport conversation with a composer anchored at the bottom. */
-html,body.ask-page,body.ask-page .app,body.ask-page .main{
+body.ask-page,body.ask-page .app,body.ask-page .main{
   width:100%!important;max-width:none!important;min-width:0!important;
   height:100vh!important;height:100dvh!important;min-height:0!important;
   max-height:100dvh!important;margin:0!important;overflow:hidden!important;
