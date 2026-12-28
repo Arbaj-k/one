@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const listeners = {};
-const window = {};
+const window = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
 const document = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } };
 vm.runInNewContext(fs.readFileSync('collaboration.js','utf8'), { window, document, console, String, Array, Set, Math, JSON });
 assert.equal(typeof window.OneCollab.page,'function');
