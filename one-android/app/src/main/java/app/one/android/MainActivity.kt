@@ -250,9 +250,8 @@ class MainActivity : Activity() {
         captureShareIntent(intent)
         if (intent.hasExtra("one.page")) requestedPage = safeRequestedPage(intent.getStringExtra("one.page"))
         intent.data?.let { handleAuthCallback(it) }
-        if (OneApi.hasSession(this) && workspaceLoaded) workspace?.loadUrl("https://onebuddy.cv/?page=" + requestedPage)
+        if (OneApi.hasSession(this) && workspace != null) workspace?.loadUrl("https://onebuddy.cv/?page=" + requestedPage)
         if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
-        deliverSharedFiles()
         saveSharedTextIfReady()
     }
 
