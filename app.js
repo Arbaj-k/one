@@ -3287,7 +3287,11 @@ async function chatActionIntent(question){
  }
  return null;
 }
-window.ensureOneCommandCenter=window.ensureOneCommandCenter||function(){
+window.ensureOneCommandCenter=async function(){
+ if(window.OneCommandCenter)return window.OneCommandCenter;
+ // Voice can be tapped before the lazy command adapter has finished loading.
+ const ready=await ensureOneCommandEngine();
+ if(!ready||!window.OneCommands||typeof window.OneCommands.create!=='function')return null;
  if(window.OneCommandCenter)return window.OneCommandCenter;
  window.OneCommandCenter=window.OneCommands.create({
   lang:document.querySelector('#one-voice-language')?.value||'hi-IN',
