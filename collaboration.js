@@ -51,6 +51,8 @@
     const client=window.getOneSupabaseClient?.();
     const list=root.querySelector('#collab-spaces');
     const feedback=root.querySelector('#collab-feedback');
+    let invitePanel=root.querySelector('#collab-invite-result');
+    if(!invitePanel){invitePanel=document.createElement('div');invitePanel.id='collab-invite-result';invitePanel.className='collab-invite-result';invitePanel.hidden=true;feedback.insertAdjacentElement('afterend',invitePanel);}
     if(!client){list.innerHTML='<p class="collab-error">Shared workspace could not connect. Please refresh and try again.</p>';return;}
     let currentUser=null,realtimeChannel=null,reloadTimer=null;
     const say=(message,isError=false)=>{feedback.textContent=message;feedback.classList.toggle('is-error',isError);};
@@ -98,8 +100,10 @@
     root.addEventListener('click',async e=>{
       if(e.target.closest('[data-collab-retry]')){await load();return;}
       if(e.target.closest('[data-collab-signin]')){document.querySelector('#one-signin')?.click();return;}
+      const copyInvite=e.target.closest('[data-copy-invite]');
+      if(copyInvite){const code=invitePanel.querySelector('input')?.value||'';try{await navigator.clipboard.writeText(code);say('Invite code copied.');}catch{const field=invitePanel.querySelector('input');field?.focus();field?.select();say('Select the invite code and copy it.');}return;}
       const invite=e.target.closest('[data-invite]');
-      if(invite){if(!requireAccount())return;const button=invite;button.disabled=true;const oldLabel=button.textContent;button.textContent='Creating…';try{const {data,error}=await client.rpc('one_create_shared_space_invite',{p_space_id:button.dataset.invite});if(error)throw error;const code=typeof data==='string'?data:(data?.one_create_shared_space_invite||data?.code||'');if(!code)throw new Error('Invite was created but no code was returned. Please try again.');let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}if(copied){say('Invite code copied. Send this code to the person you want to invite.');}else{const manual=window.prompt('Copy this invite code and send it to your group member:',code);say(manual===null?'Invite created. You can click Invite again to generate another code.':'Share the invite code with your group member.');}}catch(error){say(error?.message||'Could not create invite. Check that you are a group owner/admin and try again.',true);}finally{button.disabled=false;button.textContent=oldLabel;}return;}
+      if(invite){if(!requireAccount())return;const button=invite;button.disabled=true;const oldLabel=button.textContent;button.textContent='Creating…';try{const {data,error}=await client.rpc('one_create_shared_space_invite',{p_space_id:button.dataset.invite});if(error)throw error;const code=typeof data==='string'?data:(data?.one_create_shared_space_invite||data?.code||'');if(!code)throw new Error('Invite was created but no code was returned. Please try again.');let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}if(copied){invitePanel.hidden=true;say('Invite code copied. Send this code to the person you want to invite.');}else{invitePanel.innerHTML='<b>Invite code ready</b><p>Copy this code and send it to your group member.</p><div class="collab-invite-copy"><input readonly aria-label="Invite code" value="'+escHtml(code)+'"><button type="button" class="btn small" data-copy-invite>Copy code</button></div>';invitePanel.hidden=false;say('Invite created. Copy the code below to share it.');}}catch(error){say(error?.message||'Could not create invite. Check that you are a group owner/admin and try again.',true);}finally{button.disabled=false;button.textContent=oldLabel;}return;}
       const status=e.target.closest('[data-task-status]');
       if(status){
         if(!requireAccount())return;
