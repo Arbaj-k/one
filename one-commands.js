@@ -14,6 +14,7 @@
     let recognition = null;
     let listening = false;
     let lastSubmittedTranscript = '';
+    let voiceError = null;
     const reply = (message, ok = true) => {
       if (typeof cfg.onReply === 'function') cfg.onReply(String(message), !!ok);
       if (cfg.speak && 'speechSynthesis' in global && typeof global.SpeechSynthesisUtterance === 'function') {
@@ -172,6 +173,7 @@
       try {
         recognition = new SpeechRecognition();
         lastSubmittedTranscript = '';
+        voiceError = null;
         recognition.lang = cfg.lang || 'hi-IN';
         recognition.interimResults = true;
         recognition.maxAlternatives = 1;
@@ -196,10 +198,14 @@
               : event.error === 'audio-capture'
                 ? 'Microphone unavailable hai. Check karo ki koi doosri app mic use nahi kar rahi.'
                 : 'Mic error: ' + event.error;
-          if (typeof cfg.onVoiceError === 'function') cfg.onVoiceError(message, event.error);
+          voiceError = { message, code: event.error };
           reply(message, false);
         };
-        recognition.onend = () => { listening = false; cfg.onListening?.(false); };
+        recognition.onend = () => {
+          listening = false;
+          cfg.onListening?.(false);
+          if (voiceError && typeof cfg.onVoiceError === 'function') cfg.onVoiceError(voiceError.message, voiceError.code);
+        };
         recognition.start();
         return true;
       } catch (error) {
