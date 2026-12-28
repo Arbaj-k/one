@@ -15,9 +15,9 @@ const appSource=fs.readFileSync('app.js','utf8');
 const htmlSource=fs.readFileSync('index.html','utf8');
 assert.ok(appSource.includes('integrations:()=>window.OneIntegrations?.page()'));
 assert.ok(appSource.includes('one:bank-import'));
-assert.ok(appSource.includes("integrations:[['integrations.js'") && !htmlSource.includes('src="integrations.js"'));
+assert.ok(/integrations:\[\['integrations\.js(?:\?v=[^']+)?'/.test(appSource) && !htmlSource.includes('src="integrations.js"'));
 assert.ok(!htmlSource.includes('href="integrations.css"'));
-assert.ok(appSource.includes("ensureOneStylesheet('integrations.css','integrations')"), 'Integrations stylesheet must load when the Integrations route opens');
+assert.ok(/ensureOneStylesheet\(['"]integrations\.css(?:\?v=[^'"]+)?['"],['"]integrations['"]\)/.test(appSource), 'Integrations stylesheet must load when the Integrations route opens');
 assert.equal(typeof parse, 'function');
 
 const standard = parse('date,description,amount,type,category\n01/12/2026,"Cafe, lunch",250,debit,Food\n02/12/2026,Salary,50000,credit,Income\n');
