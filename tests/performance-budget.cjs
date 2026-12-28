@@ -60,6 +60,8 @@ for (const asset of ['integrations.js', 'google-integrations.js', 'collaboration
 }
 assert.match(appSource, /cloudSaveDebounceTimer[\s\S]*?setTimeout\(\(\)=>\{/,
   'Rapid workspace updates must be coalesced before cloud snapshot writes.');
+assert.match(appSource, /function scheduleWorkspaceSnapshot\(snapshot\)[\s\S]*?setTimeout\(\(\)=>\{/,
+  'IndexedDB safety snapshots must be coalesced for rapid edits.');
 assert.match(scrollCss, /\.task-entry\s*\{[\s\S]*?content-visibility:\s*auto/);
 assert.match(scrollCss, /\.note-card\s*\{[\s\S]*?content-visibility:\s*auto/);
 assert.match(scrollCss, /\.money-transaction-row\s*\{[\s\S]*?content-visibility:\s*auto/);
