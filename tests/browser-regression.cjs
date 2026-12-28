@@ -289,7 +289,15 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const started=Date.now();
     await page.goto('http://127.0.0.1:4173/'+route+'/',{waitUntil:'domcontentloaded'});
     await page.waitForSelector(selector,{timeout:10000});
-    const result=await page.evaluate(async({selector,expected})=>{
+    const key=route==='tasks'?'tasks-open':route==='notes'?'notes':'money';
+    const initialCount=await page.locator(selector).count();
+    assert.ok(initialCount<=60,route+' should initially render no more than one 60-record batch');
+    while(await page.locator(selector).count()<expected){
+      const more=page.locator('[data-action="load-more-collection"][data-id="'+key+'"]');
+      await more.waitFor({timeout:5000});
+      await more.click();
+    }
+    const result=await page.evaluate(async({selector,expected,initialCount})=>{
       const count=document.querySelectorAll(selector).length;
       const nav=performance.getEntriesByType('navigation')[0];
       const timings={domContentLoaded:Math.round(nav?.domContentLoadedEventEnd||0),load:Math.round(nav?.loadEventEnd||0)};
@@ -301,9 +309,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
         window.scrollTo(0,Math.min(scroller.scrollHeight-innerHeight,i*100));
       }
       frames.sort((a,b)=>a-b);
-      return {count,timings,avgFrameMs:Math.round(frames.reduce((a,b)=>a+b,0)/frames.length*10)/10,p95FrameMs:Math.round(frames[Math.floor(frames.length*.95)]*10)/10,expected};
-    },{selector,expected});
-    assert.equal(result.count,expected,route+' benchmark should render every seeded record');
+      return {initialCount,count,timings,avgFrameMs:Math.round(frames.reduce((a,b)=>a+b,0)/frames.length*10)/10,p95FrameMs:Math.round(frames[Math.floor(frames.length*.95)]*10)/10,expected};
+    },{selector,expected,initialCount});
+    assert.equal(result.count,expected,route+' should load all records in successive batches');
     perfSamples.push({route,wallMs:Date.now()-started,...result});
   }
   console.log('Desktop Chromium collection benchmark (200 records each): '+JSON.stringify(perfSamples));
