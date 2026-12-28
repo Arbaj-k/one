@@ -174,7 +174,7 @@ assert.ok(app.includes('free-tier content may be used to improve Google products
 
 
 assert.ok(voiceAdapter.includes('const transcript = Array.from(event.results)') && voiceAdapter.includes('const last = event.results[event.results.length - 1]'), 'Voice adapter must collect final speech fragments from recognition results.');
-assert.ok(voiceAdapter.includes('if (last?.isFinal && transcript && transcript !== lastSubmittedTranscript)'), 'Voice adapter must only submit normalized final transcripts once.');
+assert.ok(voiceAdapter.includes('if (last?.isFinal && transcript && !voiceSubmitted)') && voiceAdapter.includes('voiceSubmitted = true;'), 'Voice adapter must only submit normalized final transcripts once per listening session.');
 
 assert.ok(app.includes("const taskCue=/"), 'Voice task intent matcher is missing.');
 assert.ok(app.includes("data.tasks.push(task);"), 'Voice task handler does not save captured tasks.');
