@@ -78,3 +78,10 @@
 .collaboration-page .collab-notice>div{min-width:0;display:grid;gap:5px;}
 .collaboration-page .collab-notice>div>strong{font-size:13px;color:var(--text);}
 .collaboration-page .collab-notice>div>p{margin:0;line-height:1.6;color:var(--muted);}
+
+
+/* Shared workspace contrast: cards must remain readable in the dark shell. */
+.collaboration-page .collab-start-card h2,.collaboration-page .collab-start-card p,.collaboration-page .collab-space-card h2,.collaboration-page .collab-space-card h3,.collaboration-page .collab-space-card p,.collaboration-page .collab-space-card label,.collaboration-page .collab-start-card label{color:var(--text);}
+.collaboration-page .collab-start-card .eyebrow,.collaboration-page .collab-space-card .eyebrow{color:var(--muted);}
+.collaboration-page .collab-inline-form input,.collaboration-page .collab-task-form input,.collaboration-page .collab-task-form select{color:var(--text);background:var(--bg);}
+.collaboration-page .collab-inline-form input::placeholder,.collaboration-page .collab-task-form input::placeholder{color:var(--muted);opacity:1;}
