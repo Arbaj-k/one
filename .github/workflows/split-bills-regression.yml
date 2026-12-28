@@ -1,0 +1,23 @@
+name: Split Bills regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  split-bills-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Check app JavaScript syntax
+        run: node --check app.js
+      - name: Install Playwright and Chromium
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Run split-bills browser regression
+        run: node tests/split-bills.browser.cjs
