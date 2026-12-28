@@ -15,7 +15,7 @@ const appSource=fs.readFileSync('app.js','utf8');
 const htmlSource=fs.readFileSync('index.html','utf8');
 assert.ok(appSource.includes('integrations:()=>window.OneIntegrations?.page()'));
 assert.ok(appSource.includes('one:bank-import'));
-assert.ok(htmlSource.includes('src="integrations.js"'));
+assert.ok(appSource.includes("integrations:[['integrations.js'") && !htmlSource.includes('src="integrations.js"'));
 assert.ok(htmlSource.includes('href="integrations.css"'));
 assert.equal(typeof parse, 'function');
 
