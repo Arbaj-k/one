@@ -67,7 +67,7 @@ function loadAskScript(src,flag){
 }
 const oneRouteModuleLoads=new Map();
 const oneRouteModuleAssets={
- integrations:[['integrations.js','__oneIntegrationsLoaded'],['google-integrations.js','__oneGoogleIntegrationsLoaded']],
+ integrations:[['integrations.js?v=20261229-whatsapp-connect1','__oneIntegrationsLoaded'],['google-integrations.js','__oneGoogleIntegrationsLoaded']],
  collaboration:[['collaboration.js?v=20261228-realtime-lifecycle2','__oneCollaborationLoaded']],
  profile:[['profile.js','__oneProfileLoaded']],
  analytics:[['analytics.js','__oneAnalyticsLoaded']],
@@ -83,7 +83,7 @@ function ensureOneStylesheet(href,marker){
  return new Promise(resolve=>{link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.oneStyle=marker;link.onload=()=>resolve(true);link.onerror=()=>{link.remove();resolve(false)};document.head.appendChild(link)});
 }
 function ensureOneRouteModules(route){
- const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css','integrations'):Promise.resolve(true);
+ const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css?v=20261229-whatsapp-connect1','integrations'):Promise.resolve(true);
  const assets=oneRouteModuleAssets[route]||[];
  if(!assets.length)return Promise.resolve(true);
  if(!oneRouteModuleLoads.has(route)){
