@@ -238,3 +238,54 @@ html body.ask-page #page-content .chat-shell.is-empty {
   margin:0!important;
   border-radius:0!important;
 }
+
+
+/* Ask One final viewport anchor: the app content wrapper is height-constrained by
+   legacy workspace layout. Pin this route's content layer to the viewport so the
+   conversation expands fully and the message composer stays at the bottom. */
+html body.ask-page #page-content.content {
+  position:fixed!important;
+  inset:0!important;
+  z-index:50!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  background:var(--k-bg,#f5f6f7)!important;
+}
+html body.ask-page #page-content.content > .chat-shell,
+html body.ask-page #page-content.content > .chat-shell.has-messages,
+html body.ask-page #page-content.content > .chat-shell.is-empty {
+  flex:1 1 0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  padding:16px 22px 14px!important;
+  overflow:hidden!important;
+}
+html body.ask-page #page-content.content .chat-messages {
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+}
+html body.ask-page #page-content.content .chat-form {
+  flex:0 0 auto!important;
+  margin-top:8px!important;
+}
+@media(max-width:760px) {
+  html body.ask-page #page-content.content > .chat-shell,
+  html body.ask-page #page-content.content > .chat-shell.has-messages,
+  html body.ask-page #page-content.content > .chat-shell.is-empty {
+    padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))!important;
+  }
+}
