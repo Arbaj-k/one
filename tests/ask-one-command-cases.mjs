@@ -321,6 +321,24 @@ assert.equal(commandData.tasks.length,initialCounts.tasks+1,'NO must cancel task
 const noteRead=commandWindow.OneCommands.executeCommand('search notes E2E audit unique note text');
 assert.match(noteRead.answer,/E2E audit unique text/i,'Notes retrieval should return the just-saved note body after structural words are stripped');
 
+// Voice adapter regression: interim speech must surface immediately, while a
+// repeated final result from the same recognition session is submitted only once.
+class MockSpeechRecognition {
+  start(){ this.started=true; }
+  stop(){ this.stopped=true; }
+}
+const voiceWindow={OneCommands:commandWindow.OneCommands,SpeechRecognition:MockSpeechRecognition};
+const voiceSandbox={window:voiceWindow,Date,Intl,console,today:()=> '2026-11-16'};
+vm.runInNewContext(adapterSource,voiceSandbox);
+const heardTranscripts=[],submittedTranscripts=[],listeningStates=[];
+const voiceController=voiceWindow.OneCommands.create({
+  lang:'hi-IN',
+  onHeard:value=>heardTranscripts.push(value),
+  onVoiceSubmit:value=>submittedTranscripts.push(value),
+  onListening:value=>listeningStates.push(value)
+});
+assert.equal(voiceController.startVoice(),true,'voice recognition should start when browser support exists');
+const recognition=mockRecognition;\nassert.ok(recognition?.started,'recognition.start() must be called');\nrecognition.onstart();\nrecognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:false}]});\nassert.deepEqual(heardTranscripts,['add task buy groceries'],'interim transcript must be emitted live');\nassert.equal(submittedTranscripts.length,0,'interim transcript must not execute a command');\nrecognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});\nrecognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});\nassert.equal(submittedTranscripts.length,1,'final transcript must be submitted once per recognition session');\nassert.equal(submittedTranscripts[0],'add task buy groceries');\nrecognition.onend();\nassert.deepEqual(listeningStates,[true,false],'listening state must return to inactive when recognition ends');
 console.log('Ask One command cases passed: '+cases.length+' natural-language cases, expense persistence, daily/weekly/monthly reminder creation, router, Udhaar and title-preservation checks.');
 
 // Flexible monthly budget: extra money increases this month's total without changing the base.
