@@ -175,3 +175,22 @@
  html body #page-content .daily-task-card .task-row-actions .daily-task-menu>summary{width:38px!important;height:40px!important}
  html body #page-content .daily-task-card .daily-task-menu-pop{right:0!important;left:auto!important}
 }
+
+/* Tasks: keep every card control on a consistent horizontal baseline. */
+html body #page-content .daily-task-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:16px!important;row-gap:10px!important}
+html body #page-content .daily-task-card .daily-task-main{min-width:0!important;width:100%!important}
+html body #page-content .daily-task-card .daily-task-main .planner-task{width:100%!important;min-width:0!important}
+html body #page-content .daily-task-card .task-row-actions{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;width:auto!important;min-width:0!important;margin:0!important;padding:0!important;white-space:nowrap!important}
+html body #page-content .daily-task-card .task-row-actions>.btn{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:68px!important;min-height:40px!important;padding:7px 12px!important;white-space:nowrap!important}
+html body #page-content .daily-task-card .task-row-actions .daily-task-menu{flex:0 0 38px!important;width:38px!important}
+html body #page-content .daily-task-card .task-row-actions .daily-task-menu>summary{width:38px!important;height:40px!important;display:grid!important;place-items:center!important}
+@media(max-width:700px){
+ html body #page-content .daily-task-card{grid-template-columns:minmax(0,1fr)!important;align-items:stretch!important;gap:10px!important}
+ html body #page-content .daily-task-card .task-row-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr)) 38px!important;gap:8px!important;width:100%!important}
+ html body #page-content .daily-task-card .task-row-actions>.btn{width:100%!important;min-width:0!important;min-height:40px!important;padding:7px 8px!important;font-size:12px!important}
+ html body #page-content .daily-task-card .task-row-actions .daily-task-menu{width:38px!important}
+}
+@media(max-width:360px){
+ html body #page-content .daily-task-card .task-row-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px!important;gap:6px!important}
+ html body #page-content .daily-task-card .task-row-actions>.btn{font-size:11px!important;padding-inline:5px!important}
+}
