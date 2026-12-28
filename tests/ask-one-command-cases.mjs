@@ -323,9 +323,11 @@ assert.match(noteRead.answer,/E2E audit unique text/i,'Notes retrieval should re
 
 // Voice adapter regression: interim speech must surface immediately, while a
 // repeated final result from the same recognition session is submitted only once.
+let mockRecognition;
 class MockSpeechRecognition {
-  start(){ this.started=true; }
-  stop(){ this.stopped=true; }
+  constructor(){mockRecognition=this;}
+  start(){this.started=true;}
+  stop(){this.stopped=true;}
 }
 const voiceWindow={OneCommands:commandWindow.OneCommands,SpeechRecognition:MockSpeechRecognition};
 const voiceSandbox={window:voiceWindow,Date,Intl,console,today:()=> '2026-11-16'};
@@ -338,7 +340,19 @@ const voiceController=voiceWindow.OneCommands.create({
   onListening:value=>listeningStates.push(value)
 });
 assert.equal(voiceController.startVoice(),true,'voice recognition should start when browser support exists');
-const recognition=mockRecognition;\nassert.ok(recognition?.started,'recognition.start() must be called');\nrecognition.onstart();\nrecognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:false}]});\nassert.deepEqual(heardTranscripts,['add task buy groceries'],'interim transcript must be emitted live');\nassert.equal(submittedTranscripts.length,0,'interim transcript must not execute a command');\nrecognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});\nrecognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});\nassert.equal(submittedTranscripts.length,1,'final transcript must be submitted once per recognition session');\nassert.equal(submittedTranscripts[0],'add task buy groceries');\nrecognition.onend();\nassert.deepEqual(listeningStates,[true,false],'listening state must return to inactive when recognition ends');
+const recognition=mockRecognition;
+assert.ok(recognition?.started,'recognition.start() must be called');
+recognition.onstart();
+recognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:false}]});
+assert.deepEqual(heardTranscripts,['add task buy groceries'],'interim transcript must be emitted live');
+assert.equal(submittedTranscripts.length,0,'interim transcript must not execute a command');
+recognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});
+recognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});
+assert.equal(submittedTranscripts.length,1,'final transcript must be submitted once per recognition session');
+assert.equal(submittedTranscripts[0],'add task buy groceries');
+recognition.onend();
+assert.deepEqual(listeningStates,[true,false],'listening state must return to inactive when recognition ends');
+
 console.log('Ask One command cases passed: '+cases.length+' natural-language cases, expense persistence, daily/weekly/monthly reminder creation, router, Udhaar and title-preservation checks.');
 
 // Flexible monthly budget: extra money increases this month's total without changing the base.
