@@ -468,6 +468,7 @@ function stopWorkspaceRealtime(){
  workspaceChannel=null;
 }
 function persist(){
+  pruneChatHistory();
   let previousRaw=null;try{previousRaw=localStorage.getItem(workspaceStorageKey())}catch(_){}
   data=trackWorkspaceDeletionTombstones(previousRaw,data);
   const snapshot=JSON.stringify(data);
