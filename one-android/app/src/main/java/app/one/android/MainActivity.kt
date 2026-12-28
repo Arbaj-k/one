@@ -149,6 +149,15 @@ class MainActivity : Activity() {
             }
         }
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
+        val widgetCenter = Button(this).apply {
+            text = "▦ Widgets"
+            textSize = 13f
+            setOnClickListener { startActivity(Intent(this@MainActivity, WidgetCenterActivity::class.java)) }
+        }
+        frame.addView(widgetCenter, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+            val margin = (12 * resources.displayMetrics.density).toInt()
+            setMargins(margin, margin, margin, margin)
+        })
         val loading = ProgressBar(this).apply { isIndeterminate = true }
         frame.addView(loading, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         web.setBackgroundColor(Color.rgb(244, 244, 241))
