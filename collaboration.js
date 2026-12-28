@@ -38,7 +38,7 @@
   }
   function page(){
     return '<section class="collaboration-page" id="one-shared-workspace">'+
-      '<header class="collaboration-hero"><div><div class="eyebrow">WORK TOGETHER</div><h1>Shared workspace</h1><p>Bring flatmates, travel groups and project teams into one organised space.</p></div><span class="collab-pill">Private by default</span></header>'+
+      '<header class="collaboration-hero"><div><div class="eyebrow">WORK TOGETHER</div><h1>Shared workspace</h1><p>Bring flatmates, travel groups and project teams into one organised space.</p><div class="collab-feature-chips"><span>Team Tasks</span><span>Shared Files</span><span>Invite-only groups</span></div></div><span class="collab-pill">Private by default</span></header>'+
       '<section class="collab-start-grid"><form class="collab-start-card" id="collab-create-form"><div class="eyebrow">NEW GROUP</div><h2>Create a shared space</h2><p>Start a private space for your flat, trip or team.</p><div class="collab-inline-form"><input name="space_name" maxlength="80" placeholder="e.g. Flat 402 or Goa trip" required><button class="btn primary" type="submit">Create space</button></div></form>'+
       '<form class="collab-start-card" id="collab-join-form"><div class="eyebrow">JOIN A GROUP</div><h2>Join with invite code</h2><p>Paste the code shared by your group owner.</p><div class="collab-inline-form"><input name="invite_code" autocomplete="off" placeholder="Paste invite code" required><button class="btn" type="submit">Join space</button></div></form></section>'+
       '<div class="collab-feedback" id="collab-feedback" role="status" aria-live="polite"></div><section class="collab-spaces" id="collab-spaces"><div class="collab-loading">Loading your shared spaces…</div></section>'+
@@ -70,6 +70,8 @@
       realtimeChannel.subscribe();
     }
     async function load(userOverride){
+      list.innerHTML='<div class="collab-loading">Loading your shared spaces…</div>';
+      try{
       if(userOverride===undefined){const auth=await client.auth.getSession();if(auth.error)throw auth.error;currentUser=auth.data?.session?.user||null;}else currentUser=userOverride;
       syncRealtime();
       if(!currentUser){list.innerHTML='<div class="collab-empty"><h2>Sign in to use Shared Workspace</h2><p>Create a group or join one after signing in with your One account.</p><button class="btn primary" type="button" data-collab-signin>Sign in</button></div>';return;}
@@ -90,8 +92,10 @@
           '<section class="collab-space-section"><div class="collab-section-heading"><h3>Shared files</h3><label class="btn small collab-upload-label">＋ Upload file<input type="file" data-file-upload="'+space.id+'" hidden></label></div><ul class="collab-file-list">'+(fileRows||'<li class="collab-no-items">No files uploaded yet.</li>')+'</ul><small class="collab-file-limit">Private group storage · 25 MB per file</small></section></article>';
       }));
       list.innerHTML=cards.join('');
+      }catch(error){list.innerHTML='<div class="collab-error"><b>Shared workspace could not load.</b><p>'+escHtml(error?.message||'Connection timed out. Please refresh and try again.')+'</p><button type="button" class="btn small" data-collab-retry>Try again</button></div>';}
     }
     root.addEventListener('click',async e=>{
+      if(e.target.closest('[data-collab-retry]')){await load();return;}
       if(e.target.closest('[data-collab-signin]')){document.querySelector('#one-signin')?.click();return;}
       const invite=e.target.closest('[data-invite]');
       if(invite){if(!requireAccount())return;const {data,error}=await client.rpc('one_create_shared_space_invite',{p_space_id:invite.dataset.invite});if(error){say(error.message,true);return;}const code=data;try{await navigator.clipboard.writeText(code);say('Invite code copied. Share it with the people you want to add.');}catch{say('Invite code: '+code);}return;}
