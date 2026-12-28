@@ -364,7 +364,7 @@ assert.ok(source.includes('const reminders=open.filter(t=>(t.isReminder||t.taskT
 assert.ok(source.includes('aria-label="Your day at a glance"'), 'Today dashboard must expose its four summary metrics');
 assert.ok(source.includes('aria-label="Today\'s priorities"'), 'Today dashboard must show a dedicated priorities section');
 assert.ok(source.includes('aria-label="Upcoming reminders"'), 'Today dashboard must show a dedicated upcoming reminders section');
-assert.ok(source.includes('Your next 3 reminders'), 'Reminder panel must be limited to the next three reminders');
+assert.ok(source.includes(".slice(0,3);\n const top=[...breakdown.entries()]"), 'Reminder records must be limited to the next three upcoming items');
 
 // Today dashboard responsive layout: desktop columns, compact mobile stack and theme tokens.
 const todayCss=fs.readFileSync('stitch-mobile-home.css','utf8');
