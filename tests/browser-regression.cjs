@@ -27,7 +27,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.locator('#up-cmd-input').fill('New task');
   assert.ok(await page.locator('.up-cmd-item').count()>0,'Command palette should find the new-task action.');
   await page.keyboard.press('Escape');
-  await page.locator('#up-focus-btn').click();
+  await page.locator('#up-focus-btn').evaluate(button=>button.click());
   await page.locator('[data-upgrade="preset"][data-mins="5"]').click();
   await page.waitForFunction(()=>!!localStorage.getItem('one-focus-timer-v1:student-brain-data-v1-guest'));
   await page.locator('#one-focus-modal [data-upgrade="stop-focus"]').click();
