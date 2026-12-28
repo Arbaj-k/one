@@ -20,6 +20,8 @@ const checks=[
  ['monthly budget records merge by month instead of changing JSON identity',/key==='moneyBudgets'&&item\?\.month\?'month:'\+item\.month/],
  ['upcoming bill add action validates and persists',/add-upcoming-bill':\(\)=>\{[\s\S]*data\.upcomingBills\.push/],
  ['existing debt dashboard remains available',/function loanTracker\(\)/,loanSharing],
+ ['split-bill ledger matches people independent of casing and whitespace',/ledger\.filter\(e=>normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(targetPerson\)\)/],
+ ['split settlement resolves the canonical participant before recording repayment',/const participant=\(bill\.participants\|\|\[\]\)\.find\(item=>normalizeLoanPerson\(item\.name\)===normalizeLoanPerson\(personName\)\)/],
  ['existing split-bill page remains available',/function splitBillsPage\(\)/],
  ['split bills can be deleted with linked ledger cleanup',/function deleteSplitBill\([\s\S]*data\.expenses=\(data\.expenses\|\|\[\]\)\.filter\(e=>e\.splitBillId!==id\)/,combined],
  ['loan history groups repeat entries by normalized friend name',/normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(window\.loanPersonFilter\)/,loanSharing],
