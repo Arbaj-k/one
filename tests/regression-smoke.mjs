@@ -401,8 +401,8 @@ assert.match(app, /Saved '\+category\+' '\+amountLabel/,'Voice money success con
 assert.ok(!app.includes('id="home-quick-note-form"'), 'Quick note capture widget must stay off the Today dashboard.');
 assert.ok(app.includes("if(e.target.id==='home-quick-note-form')"), 'Quick notes must save through the workspace data model.');
 assert.ok(loanSharing.includes('function loanTracker(){'), 'Udhaar tracker must remain available inside Money Spending.');
-assert.ok(app.includes('function moneyTabs(active){'), 'Money Spending must expose consolidated tabs.');
-assert.ok(app.includes("['udhaar','Udhaar']"), 'Udhaar must be a Money Spending tab.');
+assert.ok(app.includes("udhaar:()=>{window.moneyTab='udhaar';return expenses()}"), 'Udhaar route must open the Udhaar section inside Money Spending.');
+assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Legacy loan route must open the same Udhaar section.');
 assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Legacy loan links must redirect into Money Spending.');
 assert.ok(app.includes("field('Due date (udhaar)','dueDate'"), 'Udhaar entries must support due dates.');
 assert.ok(app.includes("'loan-repayment':()=>"), 'Loan tracker must support repayment entry.');
