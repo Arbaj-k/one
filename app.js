@@ -1179,14 +1179,11 @@ function overview(){
    <form class="home-brain-search today-ask-form" id="home-brain-search"><span class="today-ask-spark" aria-hidden="true">✦</span><input id="home-brain-query" aria-label="Ask One or log an expense" placeholder="Ask a question or type 'Spent ₹50 on coffee'" autocomplete="off"><button type="submit" class="today-ask-submit">Ask</button></form>
 
   </section>
-  <section class="today-quick-grid" aria-label="Quick capture">
+  <section class="today-quick-grid" aria-label="Quick actions">
    <button type="button" data-action="new-task"><span class="today-quick-icon">＋</span><b>Add task</b></button>
    <button type="button" data-action="new-expense"><span class="today-quick-icon">₹</span><b>Log expense</b></button>
-   <button type="button" data-action="new-note"><span class="today-quick-icon">▤</span><b>Save note</b></button>
    <button type="button" data-action="quick-add-upload"><span class="today-quick-icon">↑</span><b>Upload</b></button>
-   <button type="button" data-life-action="open-capture"><span class="today-quick-icon">✎</span><b>Quick Capture</b></button>
   </section>
-  <!-- quick-note-widget intentionally stays off Today; note capture remains in Quick actions. -->
   <section class="today-card today-money-card">
    <header><div><h2>Money pulse</h2><p>Spent in ${esc(new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{month:'short'}))}</p></div><strong>${money(spend)}</strong></header>
    ${limit?'<div class="today-budget-track"><span style="width:'+budgetPct+'%"></span></div>':''}
