@@ -69,6 +69,26 @@ assert.ok(switchStart>=0&&switchEnd>switchStart,'Account workspace switching fun
 const switchSource=app.slice(switchStart,switchEnd);
 assert.match(switchSource,/stopWorkspaceRealtime\(\);[\s\S]*Promise\.allSettled\(\[\.\.\.cloudRefreshInFlight\.values\(\)\]\)/,'Account switching must stop realtime and drain in-flight cloud refreshes before changing storage scope');
 
+// Ask One chat retention: keep the latest 48 hours and expire older turns.
+const retentionStart=app.indexOf('const ASK_CHAT_RETENTION_MS=48*60*60*1000;');
+const retentionEnd=app.indexOf('\\nfunction migrateData(',retentionStart);
+assert.ok(retentionStart>=0&&retentionEnd>retentionStart,'48-hour chat retention helpers must exist');
+const retentionSource=app.slice(retentionStart,retentionEnd);
+const retentionHarness={Date};
+vm.runInNewContext(retentionSource+';this.pruneAskChatHistory=pruneAskChatHistory;',retentionHarness);
+const retentionNow=Date.now();
+const retentionResult=retentionHarness.pruneAskChatHistory([
+ {id:'recent',role:'user',createdAt:retentionNow-47*60*60*1000},
+ {id:'boundary',role:'assistant',createdAt:retentionNow-48*60*60*1000},
+ {id:'expired',role:'user',createdAt:retentionNow-49*60*60*1000},
+ {id:'legacy-unknown',role:'assistant',content:'Keep unknown timestamp rather than deleting blindly'}
+],retentionNow);
+assert.deepEqual(Array.from(retentionResult.messages).map(message=>message.id),['recent','boundary','legacy-unknown'],'Only chat messages older than 48 hours should be removed');
+assert.deepEqual(Array.from(retentionResult.removed).map(message=>message.id),['expired'],'Expired chat turns should be identified for deletion');
+assert.ok(app.includes('pruneChatHistory();\\n   let previousRaw=null;'),'Every workspace persist must prune expired chat and create deletion tombstones');
+assert.ok(app.includes('setInterval(()=>{if(pruneChatHistory())persist()},60*1000);'),'Open app must enforce chat retention even without another user action');
+assert.ok(app.includes('Chat history is kept for 48 hours; messages older than 48 hours are automatically deleted.'),'Ask One must disclose the 48-hour chat retention policy');
+
 console.log('Cloud sync regression passed: concurrent merge, deletion tombstones, browser-local originals, legacy cloud document download/delete, metadata retry hooks, MIME handling and profile schema.');
 
 // Phase 3 upload format guardrails.
