@@ -16,6 +16,13 @@ for (const name of ['TasksWidget', 'MoneyWidget', 'NotesWidget', 'FocusWidget'])
   assert.ok(xml.includes('android:minResizeWidth=') && xml.includes('android:minResizeHeight='), name + ' needs usable resize bounds');
 }
 assert.ok(manifest.includes('android:name=".WidgetActionReceiver"'), 'Widget actions must use the internal receiver');
+assert.ok(manifest.includes('android:name=".WidgetCenterActivity"'), 'Widget Center must be registered');
+assert.ok(manifest.includes('android:name=".WidgetPinReceiver"'), 'Pinned-widget callback receiver must be registered');
+const center = fs.readFileSync(root + '/java/app/one/android/WidgetCenterActivity.kt', 'utf8');
+assert.ok(center.includes('requestPinAppWidget'), 'Widget Center must request launcher pinning through Android');
+for (const name of ['TasksWidget', 'MoneyWidget', 'NotesWidget', 'FocusWidget', 'QuickNoteWidget']) {
+  assert.ok(center.includes(name + '::class.java'), name + ' must be selectable in Widget Center');
+}
 assert.ok(widgets.includes('PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE'), 'Widget PendingIntents must be immutable');
 assert.ok(widgets.includes('goAsync()'), 'Network-backed widget updates must finish asynchronously');
 assert.ok(widgets.includes('EncryptedSharedPreferences'), 'Widget cache and session must use encrypted preferences');
