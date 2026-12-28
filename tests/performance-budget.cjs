@@ -53,6 +53,11 @@ assert.match(scrollCss, /body\.kuro #page-content,[\s\S]*?overscroll-behavior-y:
   'Main content and chat scrolling must contain overscroll.');
 
 const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+assert.match(appSource, /const ONE_COLLECTION_BATCH=60/);
+assert.match(appSource, /function collectionVisibleCount\(key,total\)/);
+assert.match(appSource, /collectionMoreButton\('notes'/);
+assert.match(appSource, /collectionMoreButton\('tasks-'/);
+assert.match(appSource, /collectionMoreButton\('money'/);
 assert.match(appSource, /function ensureOneRouteModules\(route\)/,
   'Secondary route modules must have an on-demand loader.');
 for (const asset of ['integrations.js', 'google-integrations.js', 'collaboration.js', 'loan-sharing.js', 'profile.js']) {
