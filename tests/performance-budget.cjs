@@ -55,6 +55,7 @@ assert.match(scrollCss, /body\.kuro #page-content,[\s\S]*?overscroll-behavior-y:
 const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 assert.match(appSource, /const ONE_COLLECTION_BATCH=60/);
 assert.match(appSource, /function collectionVisibleCount\(key,total\)/);
+assert.match(appSource, /function observeCollectionLoadMore\(root\)/);
 assert.match(appSource, /collectionMoreButton\('notes'/);
 assert.match(appSource, /collectionMoreButton\('tasks-'/);
 assert.match(appSource, /collectionMoreButton\('money'/);
