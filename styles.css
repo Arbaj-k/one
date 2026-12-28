@@ -166,7 +166,9 @@
  html body #page-content .daily-task-card .daily-task-main .task-meta-separator{display:none!important}
  html body #page-content .daily-task-card .daily-task-main .task-due{white-space:normal!important;overflow-wrap:anywhere!important}
  html body #page-content .daily-task-card .daily-task-main .task-complete-action{grid-column:3;grid-row:1;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;font-size:0!important;border:1px solid #dce3ef!important;border-radius:10px!important;background:#f7f9fd!important;color:#526b91!important}
- html body #page-content .daily-task-card .daily-task-main .task-complete-action:before{content:"◷";font-size:16px}
+ html body #page-content .daily-task-card .daily-task-main .task-complete-action:before{content:"✓";font-size:17px;font-weight:800}
+ html body #page-content .daily-task-card .daily-task-main .task-complete-action{border-radius:50%!important;background:#eef3ff!important;border-color:#cbd8f6!important;color:#3159bd!important}
+ html body #page-content .daily-task-card.is-complete .daily-task-main .task-complete-action{background:#3159bd!important;border-color:#3159bd!important;color:#fff!important}
  html body #page-content .daily-task-card .task-row-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px!important;align-items:center!important;justify-content:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;margin:0!important}
  html body #page-content .daily-task-card .task-row-actions>.btn{display:flex!important;width:100%!important;min-width:0!important;min-height:40px!important;padding:7px 8px!important;white-space:nowrap!important;font-size:12px!important}
  html body #page-content .daily-task-card .task-row-actions .daily-task-menu{position:relative!important;width:38px!important}
