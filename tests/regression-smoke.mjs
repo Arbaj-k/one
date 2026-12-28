@@ -563,7 +563,7 @@ assert.ok(app.includes('No tasks scheduled.') && app.includes('No money activity
 
 // Planner summary navigation and completion timestamp regressions.
 assert.ok(app.includes('data-action="planner-view" data-id="All" aria-label="Show all open tasks"'), 'Open task summary must open all open tasks.');
-assert.ok(app.includes("view==='Completed'?data.tasks.filter(t=>t.done)"), 'Completed view must list completed tasks.');
+assert.ok(app.includes("if(completedView)items=filtered(completedTasks)"), 'Completed view must list completed tasks.');
 assert.ok(app.includes('task.completedAt=now'), 'Completing a task must record its completion timestamp.');
 assert.ok(app.includes('task-completed-at'), 'Completed tasks must display their completion time.');
 assert.ok(app.includes("'planner-view':()=>{window.plannerView=id"), 'Planner view controls must be interactive.');
