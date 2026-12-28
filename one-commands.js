@@ -13,7 +13,7 @@
     const cfg = config || {};
     let recognition = null;
     let listening = false;
-    let lastSubmittedTranscript = '';
+    let voiceSubmitted = false;
     let voiceError = null;
     const reply = (message, ok = true) => {
       if (typeof cfg.onReply === 'function') cfg.onReply(String(message), !!ok);
@@ -172,7 +172,7 @@
       if (listening) return true;
       try {
         recognition = new SpeechRecognition();
-        lastSubmittedTranscript = '';
+        voiceSubmitted = false;
         voiceError = null;
         recognition.lang = cfg.lang || 'hi-IN';
         recognition.interimResults = true;
@@ -182,10 +182,9 @@
           const transcript = Array.from(event.results).map(item => item[0]?.transcript || '').join(' ').trim();
           cfg.onHeard?.(transcript);
           const last = event.results[event.results.length - 1];
-          if (last?.isFinal && transcript && transcript !== lastSubmittedTranscript) {
-            // Speech engines can replay the same final result across onresult events.
-            // Submit once per recognition session to avoid duplicate mutations.
-            lastSubmittedTranscript = transcript;
+          if (last?.isFinal && transcript && !voiceSubmitted) {
+            // Speech engines can replay or revise final results; submit only once per session.
+            voiceSubmitted = true;
             if (typeof cfg.onVoiceSubmit === 'function') cfg.onVoiceSubmit(transcript);
             else run(transcript);
           }
