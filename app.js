@@ -68,7 +68,7 @@ function loadAskScript(src,flag){
 let oneCommandEngineLoad=null;
 function ensureOneCommandEngine(){
  if(window.OneCommands&&window.OneCommands.create)return Promise.resolve(true);
- if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js?v=20261228-flexible-budget3','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
+ if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js?v=20261228-flexible-budget3','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js?v=20261228-voice-start-fix1','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
  return oneCommandEngineLoad;
 }
 function ensureAskCommandUi(){
@@ -3300,6 +3300,7 @@ window.ensureOneCommandCenter=async function(){
   onReply:()=>{},
   onHeard:(transcript)=>{const input=document.querySelector('#chat-input')||document.querySelector('#home-brain-query');if(input)input.value=transcript;window.OneVoice?.setTranscript?.(transcript);},
   onListening:(active)=>{const mic=document.querySelector('#one-voice-mic');mic?.classList.toggle('mic-on',active);const status=document.querySelector('#one-voice-status');if(status)status.textContent=active?'Listening…':'Processing voice command…';window.OneVoice?.setListening?.(active);},
+  onVoiceError:(message)=>{const status=document.querySelector('#one-voice-status');if(status)status.textContent=message;window.OneVoice?.close?.();},
   onVoiceSubmit:(transcript)=>{const input=document.querySelector('#chat-input');if(input)input.value=transcript;sendChat(transcript);}
  });
  return window.OneCommandCenter;
