@@ -25,6 +25,7 @@ assert.ok(source.includes(String.raw`block.match(/^\[([^\]]+)\]\n([\s\S]*)$/)`),
 assert.ok(source.includes(String.raw`source.match(/ · Page (\d+)$/)`), 'Page metadata must be extracted from exact source labels');
 assert.ok(!source.includes(String.raw`.join("\\n")`), 'Do not join document chunks with literal backslash-n text');
 has(/strategy: "llamaindex-hybrid"/, 'Hybrid retrieval evidence must be attached to the model context');
+has(/MONTHLY BUDGET QUESTIONS[\s\S]*?Do not ask whether they saved a budget note\/document/, 'Missing monthly-budget clarification behavior: ask the user for the amount directly instead of asking for a saved file.');
 has(/allowedSources\.includes\(String\(item\.source \|\| ""\)\)/, 'Retrieved evidence must be restricted to the source allow-list');
 has(/top_k: 8/, 'Hybrid retrieval must cap returned evidence');
 
