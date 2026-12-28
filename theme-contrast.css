@@ -201,3 +201,40 @@ html body.ask-page #page-content .chat-shell .chat-note {
   html body.ask-page #page-content .chat-shell .chat-intro { padding:8px 4px 10px!important; }
   html body.ask-page #page-content .chat-shell .chat-welcome { max-height:25dvh!important; overflow-y:auto!important; }
 }
+
+
+/* Ask One full-bleed correction: .content has a global 1260px max-width,
+   which must not constrain the dedicated chat screen. */
+html,html body.ask-page,html body.ask-page .app,
+html body.ask-page .main,html body.ask-page #page-content.content {
+  width:100%!important;
+  max-width:none!important;
+}
+html body.ask-page {
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+html body.ask-page .app { min-width:0!important; }
+html body.ask-page .main {
+  flex:1 1 100%!important;
+  min-width:0!important;
+  max-width:none!important;
+}
+html body.ask-page #page-content.content {
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:0!important;
+  margin:0!important;
+  padding:0!important;
+}
+html body.ask-page #page-content .chat-shell,
+html body.ask-page #page-content .chat-shell.has-messages,
+html body.ask-page #page-content .chat-shell.is-empty {
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  border-radius:0!important;
+}
