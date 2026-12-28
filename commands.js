@@ -115,7 +115,8 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   if(planSummary)det.intent='tasks';
   const readVerb=noteReadQuestion||/\b(?:show|list|display|tell|batao|dikhao|sunao|what|which|when|where|how|kitna|kitne|kitni|kya\s+(?:set|saved|scheduled|hai))\b/i.test(q);
   const amount=parseAmount(query);
-  const budgetExtra=/\b(?:extra\s+(?:money|paisa|paise|funds?)|ghar\s+se|family\s+se|additional\s+(?:money|funds?)|top\s*up)\b/i.test(q)&&amount>0&&/\b(?:budget|extra|money|paisa|paise|mile|mila|mili|received|got|add|include)\b/i.test(q);\n  const budgetWrite=(/\b(?:budget|monthly\s+limit|spending\s+limit)\b/i.test(q)||budgetExtra)&&amount>0;
+  const budgetExtra=/\b(?:extra\s+(?:money|paisa|paise|funds?)|ghar\s+se|family\s+se|additional\s+(?:money|funds?)|top\s*up)\b/i.test(q)&&amount>0&&/\b(?:budget|extra|money|paisa|paise|mile|mila|mili|received|got|add|include)\b/i.test(q);
+  const budgetWrite=(/\b(?:budget|monthly\s+limit|spending\s+limit)\b/i.test(q)||budgetExtra)&&amount>0;
   if(budgetExtra)det.intent='money';
   const expenseWrite=/\b(?:spent|spend|kharch(?:a|e)?\s+(?:kiya|kiye|hua|hue)|kharch\s+kar(?:a|e)?|paid\s+for|bought)\b/i.test(q)&&amount>0;
   const writeVerb=/\b(?:add|create|make|save|record|log|schedule|set|lagao|laga|banao|bana|jodo|daalo|dalo|yaad\s+dila)\b/i.test(q)||expenseWrite||budgetWrite;
