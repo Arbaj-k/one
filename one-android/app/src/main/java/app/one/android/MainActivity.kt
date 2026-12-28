@@ -236,7 +236,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (intent == null) return
         setIntent(intent)
-        requestedPage = safeRequestedPage(intent.getStringExtra("one.page"))
+        if (intent.hasExtra("one.page")) requestedPage = safeRequestedPage(intent.getStringExtra("one.page"))
         intent.data?.let { handleAuthCallback(it) }
         if (OneApi.hasSession(this) && workspaceLoaded) workspace?.loadUrl("https://onebuddy.cv/?page=" + requestedPage)
         if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
