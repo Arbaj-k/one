@@ -191,7 +191,12 @@
         recognition.onerror = event => {
           const message = event.error === 'not-allowed' || event.error === 'service-not-allowed'
             ? 'Mic permission nahi mili. Browser settings mein microphone allow karo.'
-            : 'Mic error: ' + event.error;
+            : event.error === 'no-speech'
+              ? 'Awaaz nahi mili. Mic ke paas bolkar dobara try karo.'
+              : event.error === 'audio-capture'
+                ? 'Microphone unavailable hai. Check karo ki koi doosri app mic use nahi kar rahi.'
+                : 'Mic error: ' + event.error;
+          if (typeof cfg.onVoiceError === 'function') cfg.onVoiceError(message, event.error);
           reply(message, false);
         };
         recognition.onend = () => { listening = false; cfg.onListening?.(false); };
