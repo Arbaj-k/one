@@ -24,7 +24,7 @@ const cases=[
  ['add expense 500 rupees for groceries','money'],['record income salary 25000','money'],
  ['received 1500 from client','money'],['Raj ko 500 udhaar diye','money'],
  ['borrowed 2000 from Aman','money'],['settled 300 with Raj','money'],
- ['how much did I spend this week?','money'],['aaj ka income dikhao','money'],
+ ['how much did I spend this week?','money'],['monthly budget abhi kitna baaki hai','money'],['how much budget is left this month','money'],['aaj ka income dikhao','money'],
  ['delete task call Raj','tasks'],['mark maths homework done','tasks'],
  ['itne bhi task completed hai sabko delete kardo','tasks'],['delete all completed tasks','tasks'],['remove done tasks','tasks'],
  ['edit task gym to evening gym','tasks'],['search notes about exam','notes'],['search notes about homework','notes'],['find notes about assignment','notes'],
@@ -139,6 +139,13 @@ commandWindow.OneCommands.executeCommand('yes');
 assert.equal(commandData.moneyBudgets.length,1,'confirmed monthly budget command must save one budget');
 assert.equal(Number(commandData.moneyBudgets[0].amount),2000);
 assert.equal(commandData.moneyBudgets[0].month,'2026-11','budget must default to the current month');
+const budgetBalance=commandWindow.OneCommands.executeCommand('monthly budget abhi kitna baaki hai');
+assert.match(budgetBalance.answer,/Your monthly budget for 2026-11: ₹2,000/,'budget balance query must return the saved monthly limit');
+assert.match(budgetBalance.answer,/Remaining budget: ₹2,000/,'budget balance query must calculate the remaining budget');
+commandData.expenses.push({id:'test-spend',amount:450,kind:'expense',date:'2026-11-10'});
+const budgetAfterSpend=commandWindow.OneCommands.executeCommand('how much budget is left this month');
+assert.match(budgetAfterSpend.answer,/Spent so far: ₹450/,'budget balance query must total this month expenses');
+assert.match(budgetAfterSpend.answer,/Remaining budget: ₹1,550/,'budget balance query must subtract spending from monthly budget');
 const cancelledExpense=commandWindow.OneCommands.executeCommand('250 rupees lunch expense');
 assert.equal(commandData.expenses.length,1,'second expense must remain unsaved before confirmation');
 commandWindow.OneCommands.executeCommand('no');
