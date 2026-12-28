@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="one_tasks" android:enabled="true" android:icon="@drawable/widget_icon_background" android:shortcutShortLabel="Tasks" android:shortcutLongLabel="Open One Tasks">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.one.android" android:targetClass="app.one.android.MainActivity">
+            <extra android:name="one.page" android:value="tasks" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="one_money" android:enabled="true" android:icon="@drawable/widget_icon_background" android:shortcutShortLabel="Money" android:shortcutLongLabel="Open One Money">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.one.android" android:targetClass="app.one.android.MainActivity">
+            <extra android:name="one.page" android:value="expenses" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="one_notes" android:enabled="true" android:icon="@drawable/widget_icon_background" android:shortcutShortLabel="Notes" android:shortcutLongLabel="Open One Notes">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.one.android" android:targetClass="app.one.android.MainActivity">
+            <extra android:name="one.page" android:value="notes" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="one_ask" android:enabled="true" android:icon="@drawable/widget_icon_background" android:shortcutShortLabel="Ask One" android:shortcutLongLabel="Ask One AI assistant">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.one.android" android:targetClass="app.one.android.MainActivity">
+            <extra android:name="one.page" android:value="ask" />
+        </intent>
+    </shortcut>
+</shortcuts>
