@@ -82,7 +82,7 @@
   // gap, replace the temporary loading placeholder as soon as this module exists.
   const hydrateProfileRoute = () => {
     const content = document.querySelector('#page-content');
-    const path = location.pathname.replace(/^\\/+|\\/+$/g, '').toLowerCase();
+    const path = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
     const requestedPage = new URLSearchParams(location.search).get('page');
     const isProfileRoute = path === 'profile' || requestedPage === 'profile' || history.state?.sbPage === 'profile';
     if (!isProfileRoute || !content || !content.textContent.includes('Profile is loading')) return;
