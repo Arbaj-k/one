@@ -292,14 +292,15 @@ class MainActivity : Activity() {
     private fun deliverSharedFiles() {
         if (sharedFilesDelivered || pendingSharedUris.isEmpty() || !workspaceLoaded || !OneApi.hasSession(this)) return
         sharedFilesDelivered = true
-        val script = "(function(){try{var raw=window.OneShare&&window.OneShare.readSharedFiles();if(!raw)return false;var items=JSON.parse(raw);var input=document.querySelector('#document-upload');if(!input)return false;var dt=new DataTransfer();items.forEach(function(item){var bin=atob(item.data),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);dt.items.add(new File([bytes],item.name,{type:item.type||'application/octet-stream'}));});input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch(e){console.error('One share import failed');return false;}})();"
+        val script = "(function(){try{var raw=window.OneShare&&window.OneShare.readSharedFiles();if(!raw)return false;var items=JSON.parse(raw);if(!items.length||items.length!==window.OneShare.sharedFileCount())return false;var input=document.querySelector('#document-upload');if(!input)return false;var dt=new DataTransfer();items.forEach(function(item){var bin=atob(item.data),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);dt.items.add(new File([bytes],item.name,{type:item.type||'application/octet-stream'}));});input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch(e){console.error('One share import failed');return false;}})();"
         workspace?.evaluateJavascript(script) { result ->
             if (result == "true") { pendingSharedUris.clear(); Toast.makeText(this, "Shared files added to One Uploads", Toast.LENGTH_LONG).show() }
             else { sharedFilesDelivered = false; Toast.makeText(this, "Open Uploads in One to finish importing the shared files.", Toast.LENGTH_LONG).show() }
         }
     }
 
-    private inner class ShareBridge {
+    inner class ShareBridge {
+        @JavascriptInterface fun sharedFileCount(): Int = pendingSharedUris.size
         @JavascriptInterface fun readSharedFiles(): String {
             val result = org.json.JSONArray()
             pendingSharedUris.forEach { uri ->
