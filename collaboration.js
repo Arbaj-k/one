@@ -70,7 +70,7 @@
       realtimeChannel.subscribe();
     }
     async function load(userOverride){
-      if(userOverride===undefined){const auth=await client.auth.getUser();currentUser=auth.data?.user||null;}else currentUser=userOverride;
+      if(userOverride===undefined){const auth=await client.auth.getSession();if(auth.error)throw auth.error;currentUser=auth.data?.session?.user||null;}else currentUser=userOverride;
       syncRealtime();
       if(!currentUser){list.innerHTML='<div class="collab-empty"><h2>Sign in to use Shared Workspace</h2><p>Create a group or join one after signing in with your One account.</p><button class="btn primary" type="button" data-collab-signin>Sign in</button></div>';return;}
       const {data:spaces,error}=await client.from('one_shared_spaces').select('*').order('created_at',{ascending:false});
@@ -135,7 +135,7 @@
         else say(error.message||'File upload failed. Please try again.',true);
       }finally{input.disabled=false;input.value='';}
     });
-    await load();
+    try{await load();}catch(error){list.innerHTML='<div class="collab-error">'+escHtml(error?.message||'Shared spaces could not load. Please refresh and try again.')+'</div>';}
     client.auth.onAuthStateChange((event,session)=>{
       if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='USER_UPDATED')queueMicrotask(()=>load(session?.user||null));
     });
