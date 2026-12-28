@@ -53,3 +53,23 @@
   .collaboration-page .collab-status { margin-top:14px; }
   .collaboration-page .collab-notice { flex-direction:column; gap:8px; }
 }
+
+
+/* Functional shared workspace */
+.collab-start-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.collab-start-card,.collab-space-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.collab-start-card h2{font-size:17px;margin:6px 0}.collab-start-card p,.collab-space-card header p{font-size:12px;color:var(--muted);margin:5px 0 12px}
+.collab-inline-form{display:flex;gap:8px}.collab-inline-form input,.collab-task-form input{min-width:0;flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.collab-feedback{min-height:18px;font-size:12px;color:var(--green,#16834a)}.collab-feedback.is-error,.collab-error{color:var(--red,#b42318)}
+.collab-spaces{display:grid;gap:14px}.collab-loading,.collab-empty,.collab-error{border:1px dashed var(--line);border-radius:14px;padding:24px;color:var(--muted);font-size:13px}
+.collab-empty h2{font-size:17px;color:var(--text);margin:0 0 6px}.collab-empty p{margin:0 0 14px}
+.collab-space-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.collab-space-card>header h2{font-size:20px;margin:4px 0}.collab-space-section{padding-top:16px}.collab-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.collab-section-heading h3{font-size:14px;margin:0}.collab-section-heading>span,.collab-file-limit{font-size:11px;color:var(--muted)}
+.collab-task-form{display:flex;gap:8px;margin-bottom:8px}.collab-task-form input[type=date]{flex:0 0 145px}
+.collab-task-list,.collab-file-list{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.collab-task,.collab-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;min-width:0}
+.collab-task>div:first-child,.collab-file>div{display:grid;gap:3px;min-width:0}.collab-task b,.collab-file b{font-size:12px;overflow-wrap:anywhere}.collab-task small,.collab-file small{font-size:10px;color:var(--muted);text-transform:capitalize}.collab-task.is-done b{text-decoration:line-through;color:var(--muted)}
+.collab-task-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}.collab-icon-btn{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font-size:18px;cursor:pointer}
+.collab-file>span{font-size:19px;color:var(--muted)}.collab-file-list{margin-bottom:7px}.collab-upload-label{cursor:pointer}
+.collab-no-items{padding:12px;color:var(--muted);font-size:12px}
+@media(max-width:650px){.collab-start-grid{grid-template-columns:1fr}.collab-inline-form{flex-direction:column}.collab-task-form{flex-wrap:wrap}.collab-task-form input[type=date]{flex:1 1 120px}.collab-space-card{padding:14px}.collab-task{align-items:flex-start;flex-direction:column}.collab-task-actions{align-self:flex-end}}
