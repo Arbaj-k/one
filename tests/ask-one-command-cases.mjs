@@ -348,7 +348,8 @@ assert.deepEqual(heardTranscripts,['add task buy groceries'],'interim transcript
 assert.equal(submittedTranscripts.length,0,'interim transcript must not execute a command');
 recognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});
 recognition.onresult({results:[{0:{transcript:'add task buy groceries'},isFinal:true}]});
-assert.equal(submittedTranscripts.length,1,'final transcript must be submitted once per recognition session');
+recognition.onresult({results:[{0:{transcript:'add task buy groceries tomorrow'},isFinal:true}]});
+assert.equal(submittedTranscripts.length,1,'replayed or revised final transcripts must not submit twice in one recognition session');
 assert.equal(submittedTranscripts[0],'add task buy groceries');
 recognition.onend();
 assert.deepEqual(listeningStates,[true,false],'listening state must return to inactive when recognition ends');
