@@ -730,14 +730,28 @@ function nextReminderDate(task,fromDate=task?.due||today()){
  else if(rule==='monthly'){const anchor=String(task?.repeatAnchorDate||task?.due||fromDate).split('-').map(Number),targetMonth=x.getUTCMonth()+1,year=x.getUTCFullYear()+Math.floor(targetMonth/12),month=targetMonth%12,last=new Date(Date.UTC(year,month+1,0)).getUTCDate();x.setUTCFullYear(year,month,Math.min(anchor[2]||d,last))}
  return x.toISOString().slice(0,10);
 }
+function nextFutureReminderDate(task,todayDate=today()){
+ let next=nextReminderDate(task,task?.due||todayDate);
+ if(!task?.due||next>todayDate)return next;
+ const rule=task.repeatRule||'none';
+ if(rule==='daily'||rule==='weekly'){
+  const [y,m,d]=next.split('-').map(Number),[ty,tm,td]=todayDate.split('-').map(Number);
+  const gap=Math.floor((Date.UTC(ty,tm-1,td)-Date.UTC(y,m-1,d))/86400000),step=rule==='daily'?1:7;
+  const jumps=Math.floor(gap/step)+1,date=new Date(Date.UTC(y,m-1,d+jumps*step));
+  return date.toISOString().slice(0,10);
+ }
+ if(rule==='monthly'){
+  let guard=0;
+  while(next<=todayDate&&guard++<2400)next=nextReminderDate(task,next);
+ }
+ return next;
+}
 function completeTaskRecord(task){
  if(!task)return false;
  const now=Date.now(),rule=task.repeatRule||'none';
  if(rule!=='none'&&task.due){
   task.repeatAnchorDate=task.repeatAnchorDate||task.due;task.lastCompletedAt=now;task.lastCompletedOccurrence=task.due;task.completionCount=(Number(task.completionCount)||0)+1;
-  let next=nextReminderDate(task,task.due),guard=0;
-  while(next<=today()&&guard++<500)next=nextReminderDate(task,next);
-  task.due=next;task.done=false;delete task.completedAt;delete task.snoozedUntil;
+  task.due=nextFutureReminderDate(task);task.done=false;delete task.completedAt;delete task.snoozedUntil;
  }else{task.done=true;task.completedAt=now}
  task.updated=now;return true;
 }
