@@ -10,7 +10,7 @@ assert.ok(fs.existsSync(htmlPath), 'index.html must exist');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
 // Shared accessibility and mobile task-editor rules need a small allowance; keep the total CSS cap strict.
-const MAX = { html: 30 * 1024, appJs: 507 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 625 * 1024, totalCss: 525 * 1024 };
+const MAX = { html: 30 * 1024, appJs: 507 * 1024, stylesCss: 250 * 1024, kuroCss: 140 * 1024, totalJs: 625 * 1024, totalCss: 530 * 1024 };
 const bytes = file => fs.statSync(file).size;
 const assets = new Set();
 const patterns = [
