@@ -117,6 +117,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   const amount=parseAmount(query);
   const budgetExtra=/\b(?:extra\s+(?:money|paisa|paise|funds?)|ghar\s+se|family\s+se|additional\s+(?:money|funds?)|top\s*up)\b/i.test(q)&&amount>0&&/\b(?:budget|extra|money|paisa|paise|mile|mila|mili|received|got|add|include)\b/i.test(q);
   const budgetWrite=(/\b(?:budget|monthly\s+limit|spending\s+limit)\b/i.test(q)||budgetExtra)&&amount>0;
+   const budgetBalanceQuery=/\b(?:budget|monthly\s+(?:limit|allowance)|spending\s+limit)\b/i.test(q)&&/\b(?:left|remaining|balance|baaki|bacha|bachaa|kitna|kitne|kitni|how\s+much)\b/i.test(q);
   if(budgetExtra)det.intent='money';
   const expenseWrite=/\b(?:spent|spend|kharch(?:a|e)?\s+(?:kiya|kiye|hua|hue)|kharch\s+kar(?:a|e)?|paid\s+for|bought)\b/i.test(q)&&amount>0;
   const writeVerb=/\b(?:add|create|make|save|record|log|schedule|set|lagao|laga|banao|bana|jodo|daalo|dalo|yaad\s+dila)\b/i.test(q)||expenseWrite||budgetWrite;
@@ -134,7 +135,8 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   if(/\b(kitna|kitni|kitne|kya hai|how much|what is)\b/.test(q))action='show';
   // A spend/add command may mention "aaj" and "spending/expense"; do not
   // downgrade that write into the daily-spending read-only summary.
-  if((planSummary||weeklySpending||dailySpending||monthlySpending||completeOverview||udhaarSummary||categorySpending)&&!writeVerb)action='summary';
+   if((planSummary||weeklySpending||dailySpending||monthlySpending||completeOverview||udhaarSummary||categorySpending)&&!writeVerb&&!budgetBalanceQuery)action='summary';
+   if(budgetBalanceQuery&&!writeVerb)action='show';
   const date=parseDate(query),time=parseTime(query);
   let title=q
    .replace(/\b(?:please|kindly|save this idea|remember that|add|jodo|daalo|dalo|banao|bana|create|likho|save|task|tasks|todo|assignment|assignments|homework|exam|exams|reminder|remind|yaad|dila|dilana|briefing|note|notes|project|routine|habit|paisa|paise|money|kharcha|kharch|expense|expenses|income|salary|set|schedule|kar do|karo|karna|mujhe|me|for|mere liye|mark|complete|finish|done|delete|remove|edit|update|do|this|idea)\b/gi,' ')
