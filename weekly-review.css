@@ -59,3 +59,12 @@
 .habit-week-dots span.is-frozen{background:#eee8fb;color:#6546a2}
 @media(max-width:600px){.habit-calendar-panel{padding:12px}.habit-calendar-panel>header{align-items:flex-start;flex-direction:column}.habit-calendar-panel nav{width:100%;justify-content:space-between}.habit-calendar-cell{min-height:52px}.habit-calendar-day{font-size:11px}.habit-calendar-cell small{font-size:8px}.habit-calendar-open{margin-right:auto}}
 
+
+
+/* Habit name and frequency share one row; the primary action spans its full width. */
+.habit-add-form .habit-add-main-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,190px);gap:8px;align-items:stretch}
+.habit-add-form .habit-add-main-row>input{width:100%;min-width:0}
+.habit-add-form .habit-frequency-field{display:grid;gap:5px;align-content:center;color:var(--today-muted,var(--k-muted,#737a72));font-size:11px}
+.habit-add-form .habit-frequency-field select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--today-line,var(--k-line,#deded8));border-radius:10px;background:var(--today-card,var(--k-card,#fff));color:inherit;font:inherit;font-size:13px}
+.habit-add-form>.habit-add-submit{display:block;width:100%;min-height:42px;padding:10px 14px}
+@media(max-width:600px){.habit-add-form .habit-add-main-row{grid-template-columns:minmax(0,1fr)}.habit-add-form>.habit-add-submit{width:100%}}
