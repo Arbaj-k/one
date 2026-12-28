@@ -173,14 +173,22 @@ private object WidgetData {
             // Keep actions queued during this replay visible in the cached workspace snapshot.
             for (index in 0 until remaining.length()) {
                 val op = remaining.optJSONObject(index) ?: continue
-                if (op.optString("type") == "task_toggle") {
+                if (op.optString("type") == "task_toggle" || op.optString("type") == "task_complete") {
                     val taskRows = data.optJSONArray("tasks") ?: JSONArray()
+                    val changes = op.optJSONObject("changes")
                     for (taskIndex in 0 until taskRows.length()) {
                         val task = taskRows.optJSONObject(taskIndex) ?: continue
-                        if (task.optString("id") == op.optString("id")) {
+                        if (task.optString("id") != op.optString("id")) continue
+                        if (op.optString("type") == "task_toggle") {
                             task.put("done", op.optBoolean("done")).put("updated", op.optLong("updated"))
-                            break
+                        } else if (changes != null) {
+                            for (key in listOf("done", "due", "updated", "completedAt", "repeatAnchorDate",
+                                "lastCompletedAt", "lastCompletedOccurrence", "completionCount", "snoozedUntil")) {
+                                if (changes.has(key)) task.put(key, changes.get(key))
+                                else if (key == "completedAt" || key == "snoozedUntil") task.remove(key)
+                            }
                         }
+                        break
                     }
                     data.put("tasks", taskRows)
                 }
