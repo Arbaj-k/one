@@ -103,7 +103,7 @@
       const fileDelete=e.target.closest('[data-file-delete]');
       if(fileDelete){if(!requireAccount())return;if(!confirm('Delete this shared file?'))return;const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',fileDelete.dataset.fileDelete).single();if(error){say(error.message,true);return;}const removed=await client.storage.from('one-shared-files').remove([file.storage_path]);if(removed.error){say(removed.error.message,true);return;}const result=await client.from('one_shared_files').delete().eq('id',fileDelete.dataset.fileDelete);if(result.error){say('File object removed, but its record could not be deleted: '+result.error.message,true);return;}say('Shared file deleted.');await load();return;}
       const open=e.target.closest('[data-file-open]');
-      if(open){if(!requireAccount())return;const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',open.dataset.fileOpen).single();if(error){say(error.message,true);return;}const signed=await client.storage.from('one-shared-files').createSignedUrl(file.storage_path,120);if(signed.error)say(signed.error.message,true);else window.open(signed.data.signedUrl,'_blank','noopener');}
+      if(open){if(!requireAccount())return;const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;const {data:file,error}=await client.from('one_shared_files').select('storage_path').eq('id',open.dataset.fileOpen).single();if(error){if(tab)tab.close();say(error.message,true);return;}const signed=await client.storage.from('one-shared-files').createSignedUrl(file.storage_path,120);if(signed.error){if(tab)tab.close();say(signed.error.message,true);}else if(tab){tab.location.href=signed.data.signedUrl;}else{say('Your browser blocked the file window. Allow pop-ups for One and try again.',true);}return;}
     });
     root.addEventListener('submit',async e=>{
       if(e.target.id==='collab-create-form'){e.preventDefault();if(!requireAccount())return;const name=new FormData(e.target).get('space_name')?.toString().trim();if(!name)return;const {data:spaceId,error}=await client.rpc('one_create_shared_space',{p_name:name});if(error)say(error.message,true);else{e.target.reset();say('Shared space created. Invite your group to join.');await load();}}
@@ -119,12 +119,21 @@
       if(file.size>25*1024*1024){say('This file is over the 25 MB limit.',true);input.value='';return;}
       const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,150);
       const path=spaceId+'/'+crypto.randomUUID()+'-'+safeName;
+      input.disabled=true;
       say('Uploading '+file.name+'…');
-      const upload=await client.storage.from('one-shared-files').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
-      if(upload.error){say(upload.error.message,true);input.value='';return;}
-      const saved=await client.from('one_shared_files').insert({space_id:spaceId,storage_path:path,file_name:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,uploaded_by:currentUser.id});
-      if(saved.error){await client.storage.from('one-shared-files').remove([path]);say(saved.error.message,true);}else{say('File uploaded to the shared space.');load();}
-      input.value='';
+      let uploaded=false;
+      try{
+        const upload=await client.storage.from('one-shared-files').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+        if(upload.error)throw upload.error;
+        uploaded=true;
+        const saved=await client.from('one_shared_files').insert({space_id:spaceId,storage_path:path,file_name:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,uploaded_by:currentUser.id});
+        if(saved.error)throw saved.error;
+        say('File uploaded to the shared space.');
+        await load();
+      }catch(error){
+        if(uploaded){const cleanup=await client.storage.from('one-shared-files').remove([path]);if(cleanup.error)say('Upload record failed and automatic file cleanup failed: '+cleanup.error.message,true);else say(error.message||'Could not save file details. Uploaded file was cleaned up.',true);}
+        else say(error.message||'File upload failed. Please try again.',true);
+      }finally{input.disabled=false;input.value='';}
     });
     await load();
     client.auth.onAuthStateChange((event,session)=>{
