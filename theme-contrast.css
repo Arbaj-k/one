@@ -336,3 +336,25 @@ body.kuro .money-transaction-row {
 @media (prefers-reduced-motion: reduce) {
   .collection-load-more { transition:none !important; }
 }
+
+
+/* Restore the global account and appearance controls outside distraction-free Ask One. */
+body.kuro:not(.ask-page) .main > .topbar{
+  display:flex!important;
+  visibility:visible!important;
+}
+body.kuro:not(.ask-page) #kuro-theme-toggle{
+  display:flex!important;
+  visibility:visible!important;
+  align-items:center!important;
+  gap:10px!important;
+}
+body.kuro:not(.ask-page) .topbar-right #one-account-menu,
+body.kuro:not(.ask-page) .topbar-right #one-signin{
+  display:flex!important;
+  visibility:visible!important;
+}
+body.kuro:not(.ask-page) .topbar-right #one-account-menu[hidden],
+body.kuro:not(.ask-page) .topbar-right #one-signin[hidden]{
+  display:none!important;
+}
