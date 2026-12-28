@@ -12,7 +12,7 @@
   document.body.appendChild(overlay);
   transcriptNode=overlay.querySelector('.one-voice-transcript');statusNode=overlay.querySelector('.one-voice-title');
   overlay.querySelector('.one-voice-close').onclick=closeOverlay;
-  overlay.querySelector('.one-voice-stop').onclick=()=>{window.ensureOneCommandCenter?.()?.stopVoice();setListening(false)};
+  overlay.querySelector('.one-voice-stop').onclick=()=>{Promise.resolve(window.ensureOneCommandCenter?.()).then(center=>center?.stopVoice()).catch(()=>{});setListening(false)};
   overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)closeOverlay()});
   const style=document.createElement('style');style.textContent=`
@@ -46,7 +46,7 @@
   const status=document.createElement('span');status.id='one-voice-status';status.className='voice-status';status.setAttribute('role','status');
   if(!SR){mic.disabled=true;mic.title='Voice input is not supported in this browser';status.textContent='Voice input is not supported. Please type your message.';form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);return}
   form.insertBefore(mic,form.querySelector('button[type=submit]'));form.after(status);micNode=mic;
-  mic.onclick=()=>{const center=window.ensureOneCommandCenter?.();if(!center){status.textContent='Ask One is loading. Please try again shortly.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent="The microphone couldn't start. Please check your browser permissions."}};
+  mic.onclick=async()=>{mic.disabled=true;status.textContent='Preparing voice…';try{const center=await window.ensureOneCommandCenter?.();if(!center){status.textContent='Voice command engine could not load. Refresh and try again.';return}if(center.isListening()){center.stopVoice();closeOverlay();return}openOverlay();status.textContent='Listening…';if(!center.startVoice()){closeOverlay();status.textContent="The microphone couldn't start. Please check your browser permissions."}}catch(error){closeOverlay();status.textContent='Voice could not start. Check microphone permission and try again.'}finally{mic.disabled=false}};
  }
  window.startStudentBrainListening=()=>{
   if(!SR){toastVoiceFallback();return false}
