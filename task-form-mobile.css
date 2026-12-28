@@ -1,0 +1,22 @@
+/* Task editor: restore readable field labels and visible form controls on mobile. */
+#modal-root .modal.create-form-screen.form-task,
+#modal-root .modal.create-form-screen.form-task #edit-form{color:#f4f6ff!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .field{display:flex!important;flex-direction:column!important;gap:8px!important;margin:0 0 14px!important;min-width:0!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .field>label{display:block!important;position:static!important;visibility:visible!important;opacity:1!important;color:#f1f4fc!important;-webkit-text-fill-color:#f1f4fc!important;font-size:13px!important;font-weight:700!important;line-height:1.45!important;letter-spacing:.01em!important;margin:0!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .field input:not([type=hidden]),
+#modal-root .modal.create-form-screen.form-task #edit-form .field select,
+#modal-root .modal.create-form-screen.form-task #edit-form .field textarea{color:#172033!important;-webkit-text-fill-color:#172033!important;background:#f7f8fb!important;border:1px solid #d5dbe7!important;opacity:1!important;visibility:visible!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .field input::placeholder,
+#modal-root .modal.create-form-screen.form-task #edit-form .field textarea::placeholder{color:#687386!important;-webkit-text-fill-color:#687386!important;opacity:1!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .choice-field .choice-options{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .choice-field .choice-option{color:#e9eefb!important;-webkit-text-fill-color:#e9eefb!important;border:1px solid #64718a!important;background:#252d3b!important;opacity:1!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .choice-field .choice-option.is-selected{color:#172033!important;-webkit-text-fill-color:#172033!important;background:#f7f8fb!important;border-color:#8da5ff!important}
+#modal-root .modal.create-form-screen.form-task .modal-head h2{color:#f7f8fc!important;-webkit-text-fill-color:#f7f8fc!important;text-transform:capitalize!important}
+#modal-root .modal.create-form-screen.form-task .form-intro{color:#c4ccda!important;-webkit-text-fill-color:#c4ccda!important;opacity:1!important}
+@media(max-width:600px){
+#modal-root .modal.create-form-screen.form-task{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+#modal-root .modal.create-form-screen.form-task #edit-form{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:0 2px calc(20px + env(safe-area-inset-bottom))!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .field{margin-bottom:16px!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .field>label{font-size:13px!important}
+#modal-root .modal.create-form-screen.form-task #edit-form .modal-actions{position:sticky!important;bottom:0!important;z-index:3!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,rgba(20,25,36,0),#141924 22%)!important}
+}
