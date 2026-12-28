@@ -45,6 +45,8 @@ jobs:
         run: node tests/auth-guardrails.cjs
       - name: Run P0 core reliability guardrails
         run: node tests/p0-core-regression.cjs
+      - name: Run Notes and Vault storage consistency tests
+        run: node tests/storage-copy-consistency.cjs
       - name: Run P2 clean home dashboard guardrails
         run: node tests/p2-clean-home-dashboard.cjs
       - name: Run SEO guardrails
