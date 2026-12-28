@@ -396,7 +396,7 @@ assert.ok(universalSearchCss.includes('@media(max-width:640px)'), 'Universal Sea
 assert.ok(html.includes('universal-search.css?v=20261223-search1'), 'Universal Search stylesheet should be loaded by the app');
 
 assert.ok(source.includes("function ensureOneCommandEngine()"), 'Ask One command engine should load on demand');
-assert.ok(source.includes("loadAskScript('commands.js'"), 'Legacy command parser should be loaded lazily');
+assert.ok(/loadAskScript\\('commands\\.js(?:\\?[^']*)?'/.test(source), 'Legacy command parser should be loaded lazily');
 assert.ok(!html.includes('<script src="commands.js"></script>'), 'Ask One parser should not block initial app entry loading');
 assert.ok(!html.includes('<script src="one-commands.js"></script>'), 'Ask One adapter should not block initial app entry loading');
 const serviceWorker=fs.readFileSync('service-worker.js','utf8');
