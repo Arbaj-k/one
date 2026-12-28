@@ -148,3 +148,28 @@
  .daily-mini-stats b{font-size:18px}
  .daily-mini-stats span{font-size:9px}
 }
+
+/* Mobile task cards: prevent narrow text columns and keep actions below content */
+@media(max-width:700px){
+ html body #page-content .daily-planner-redesign{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+ html body #page-content .daily-planner-content,
+ html body #page-content .daily-task-group,
+ html body #page-content .daily-task-stack{width:100%;min-width:0;max-width:100%}
+ html body #page-content .daily-task-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:14px!important;overflow:visible!important}
+ html body #page-content .daily-task-card .daily-task-main{display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;max-width:100%!important}
+ html body #page-content .daily-task-card .daily-task-main .list-item.planner-task{display:grid!important;grid-template-columns:24px minmax(0,1fr) 34px!important;align-items:start!important;gap:10px!important;width:100%!important;min-width:0!important;max-width:100%!important}
+ html body #page-content .daily-task-card .daily-task-main .planner-check-circle{grid-column:1;grid-row:1;width:23px!important;height:23px!important;margin-top:2px}
+ html body #page-content .daily-task-card .daily-task-main .planner-task-open{grid-column:2;grid-row:1;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow:visible!important}
+ html body #page-content .daily-task-card .daily-task-main .list-copy{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;min-width:0!important;max-width:100%!important}
+ html body #page-content .daily-task-card .daily-task-main .list-copy>b{display:block!important;width:100%!important;max-width:100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:14px!important;line-height:1.45!important}
+ html body #page-content .daily-task-card .daily-task-main .task-meta{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;white-space:normal!important;line-height:1.45!important}
+ html body #page-content .daily-task-card .daily-task-main .task-meta-separator{display:none!important}
+ html body #page-content .daily-task-card .daily-task-main .task-due{white-space:normal!important;overflow-wrap:anywhere!important}
+ html body #page-content .daily-task-card .daily-task-main .task-complete-action{grid-column:3;grid-row:1;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;font-size:0!important;border:1px solid #dce3ef!important;border-radius:10px!important;background:#f7f9fd!important;color:#526b91!important}
+ html body #page-content .daily-task-card .daily-task-main .task-complete-action:before{content:"◷";font-size:16px}
+ html body #page-content .daily-task-card .task-row-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px!important;align-items:center!important;justify-content:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;margin:0!important}
+ html body #page-content .daily-task-card .task-row-actions>.btn{display:flex!important;width:100%!important;min-width:0!important;min-height:40px!important;padding:7px 8px!important;white-space:nowrap!important;font-size:12px!important}
+ html body #page-content .daily-task-card .task-row-actions .daily-task-menu{position:relative!important;width:38px!important}
+ html body #page-content .daily-task-card .task-row-actions .daily-task-menu>summary{width:38px!important;height:40px!important}
+ html body #page-content .daily-task-card .daily-task-menu-pop{right:0!important;left:auto!important}
+}
