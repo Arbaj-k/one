@@ -287,7 +287,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   if(s==='money'){
    if(budgetWrite){
     const amount=p.amount,month=today().slice(0,7),existing=(data.moneyBudgets||[]).find(x=>x.month===month),previous=existing?Number(existing.amount||0):null;
-    pending={apply:()=>{data.moneyBudgets=Array.isArray(data.moneyBudgets)?data.moneyBudgets:[];const current=data.moneyBudgets.find(x=>x.month===month);if(current){current.amount=amount;current.updated=Date.now()}else data.moneyBudgets.push({id:uid(),month,amount,updated:Date.now()});persist();render();window.moneyTab='budget'},done:'Monthly budget saved: '+money(amount)+' for '+month};
+    pending={apply:()=>{data.moneyBudgets=Array.isArray(data.moneyBudgets)?data.moneyBudgets:[];const current=data.moneyBudgets.find(x=>x.month===month);if(current){current.amount=amount;current.updated=Date.now()}else data.moneyBudgets.push({id:uid(),month,amount,updated:Date.now()});persist();window.moneyTab='budget';render()},done:'Monthly budget saved: '+money(amount)+' for '+month};
     pendingExpiresAt=Date.now()+120000;
     return answer((previous===null?'Set':'Update')+' your monthly budget to '+money(amount)+' for '+month+'? Reply YES to save or NO to cancel. Abhi budget save nahi hua.','Budget & Savings');
    }
