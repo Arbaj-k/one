@@ -85,3 +85,14 @@
 .collaboration-page .collab-start-card .eyebrow,.collaboration-page .collab-space-card .eyebrow{color:var(--muted);}
 .collaboration-page .collab-inline-form input,.collaboration-page .collab-task-form input,.collaboration-page .collab-task-form select{color:var(--text);background:var(--bg);}
 .collaboration-page .collab-inline-form input::placeholder,.collaboration-page .collab-task-form input::placeholder{color:var(--muted);opacity:1;}
+
+
+/* Shared workspace: explicit contrast and persistent Team Tasks entry point. */
+.collaboration-page .collab-start-card{background:#fff!important;color:#171b23!important;border-color:#dfe3e8!important;}
+.collaboration-page .collab-start-card h2,.collaboration-page .collab-start-card p,.collaboration-page .collab-start-card .eyebrow{color:#171b23!important;}
+.collaboration-page .collab-start-card .eyebrow{opacity:.68;}
+.collaboration-page .collab-inline-form input{background:#fff!important;color:#171b23!important;border-color:#aeb7c2!important;}
+.collaboration-page .collab-inline-form input::placeholder{color:#667085!important;}
+.collaboration-page .collab-feature-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+.collaboration-page .collab-feature-chips span{display:inline-flex;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:650;color:var(--text);background:var(--bg);}
+.collaboration-page .collab-error p{margin:7px 0 12px;}
