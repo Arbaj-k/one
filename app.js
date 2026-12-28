@@ -357,7 +357,20 @@ function saveWorkspaceSnapshot(snapshot){
  });
  return workspaceWriteQueue;
 }
-async function readWorkspaceSnapshot(){
+async let workspaceSnapshotTimer=null,workspaceSnapshotPending=null,workspaceSnapshotWaiters=[];
+function scheduleWorkspaceSnapshot(snapshot){
+ workspaceSnapshotPending=snapshot;
+ const promise=new Promise((resolve,reject)=>workspaceSnapshotWaiters.push({resolve,reject}));
+ if(workspaceSnapshotTimer)clearTimeout(workspaceSnapshotTimer);
+ workspaceSnapshotTimer=setTimeout(()=>{
+  workspaceSnapshotTimer=null;
+  const latest=workspaceSnapshotPending,waiters=workspaceSnapshotWaiters;
+  workspaceSnapshotPending=null;workspaceSnapshotWaiters=[];
+  saveWorkspaceSnapshot(latest).then(value=>waiters.forEach(waiter=>waiter.resolve(value)),error=>waiters.forEach(waiter=>waiter.reject(error)));
+ },180);
+ return promise;
+}
+function readWorkspaceSnapshot(){
  const db=await openAIFileDB();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('workspace','readonly'),req=tx.objectStore('workspace').get(workspaceIndexedDBKey());
@@ -530,7 +543,7 @@ function persist(){
    setCloudMode('error',storageError&&storageError.message||'Browser storage is unavailable.');
    toast('Browser storage is full or unavailable. Your note was not saved; export a backup or free site storage, then try again.');
   }
-  const indexedDbSave=saveWorkspaceSnapshot(data).then(()=>true).catch(err=>{
+  const indexedDbSave=scheduleWorkspaceSnapshot(data).then(()=>true).catch(err=>{
    console.warn("Operation failed; diagnostic details redacted.");
    window.studentBrainStorageHealth={state:'warning',message:err.message||'IndexedDB copy failed'};
    return false;
@@ -542,7 +555,7 @@ let cloudSaveDebounceTimer=null,cloudSavePending=null,cloudSaveWaiters=[];
 function queueCloudSave(){
  if(!cloudReady||!cloudUser||!cloudClient)return Promise.resolve();
  const ownerId=cloudUser.id;
- cloudSavePending={ownerId,snapshot:JSON.parse(JSON.stringify(data)),queuedAt:Date.now()};
+ cloudSavePending={ownerId,queuedAt:Date.now()};
  setCloudMode(navigator.onLine?'syncing':'offline');
  const promise=new Promise((resolve,reject)=>cloudSaveWaiters.push({resolve,reject}));
  if(cloudSaveDebounceTimer)clearTimeout(cloudSaveDebounceTimer);
@@ -551,8 +564,9 @@ function queueCloudSave(){
   const pending=cloudSavePending,waiters=cloudSaveWaiters;
   cloudSavePending=null;cloudSaveWaiters=[];
   if(!pending||pending.ownerId!==cloudUser?.id){waiters.forEach(waiter=>waiter.resolve(false));return}
-  try{localStorage.setItem(workspaceStorageKey()+'-pending-cloud',JSON.stringify(pending))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
-  syncQueue=syncQueue.catch(()=>{}).then(()=>saveCloudSnapshot(pending.snapshot,pending.ownerId));
+  const snapshot=JSON.parse(JSON.stringify(data));
+  try{localStorage.setItem(workspaceStorageKey()+'-pending-cloud',JSON.stringify({...pending,snapshot}))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}
+  syncQueue=syncQueue.catch(()=>{}).then(()=>saveCloudSnapshot(snapshot,pending.ownerId));
   syncQueue.then(value=>waiters.forEach(waiter=>waiter.resolve(value)),error=>waiters.forEach(waiter=>waiter.reject(error)));
  },320);
  return promise;
