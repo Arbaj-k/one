@@ -321,3 +321,18 @@ const noteRead=commandWindow.OneCommands.executeCommand('search notes E2E audit 
 assert.match(noteRead.answer,/E2E audit unique text/i,'Notes retrieval should return the just-saved note body after structural words are stripped');
 
 console.log('Ask One command cases passed: '+cases.length+' natural-language cases, expense persistence, daily/weekly/monthly reminder creation, router, Udhaar and title-preservation checks.');
+
+// Flexible monthly budget: extra money increases this month's total without changing the base.
+const flexibleData={tasks:[],notes:[],projects:[],routines:[],expenses:[],moneyBudgets:[],documents:[]};
+const flexibleWindow={};
+vm.runInNewContext(parserSource,{window:flexibleWindow,Date,Intl,console,today:()=> '2026-11-16',data:flexibleData,persist(){},render(){},uid:(()=>{let i=0;return()=> 'flex-'+(++i)})(),dateFmt:value=>value,money:value=>'₹'+Number(value).toLocaleString('en-IN'),localStorage:{getItem(){return null},setItem(){}}});
+const baseDraft=flexibleWindow.OneCommands.executeCommand('my monthly budget is 5000 rupees');
+assert.match(baseDraft.answer,/₹5,000/,'base budget should preview the amount');
+flexibleWindow.OneCommands.executeCommand('yes');
+const extraDraft=flexibleWindow.OneCommands.executeCommand('Ghar se 2000 extra mile personal use ke liye');
+assert.match(extraDraft.answer,/extra money/i,'extra funds should be recognized as a budget top-up');
+assert.equal(flexibleData.moneyBudgets[0].amount,5000,'extra funds must not overwrite the base budget');
+flexibleWindow.OneCommands.executeCommand('yes');
+assert.equal(flexibleData.moneyBudgets[0].amount,5000,'base budget must remain unchanged after a top-up');
+assert.equal(flexibleData.moneyBudgets[0].adjustments[0].amount,2000,'extra funds should be stored as a separate adjustment');
+assert.match(flexibleWindow.OneCommands.executeCommand('monthly budget abhi kitna baaki hai').answer,/₹7,000/,'budget remaining query should include extra funds');
