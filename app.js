@@ -2405,7 +2405,7 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  // Bound every AI request so a stalled network cannot leave Ask One loading forever.
  for(let attempt=0;attempt<2;attempt++){
   const controller=new AbortController();
-  const timeoutId=setTimeout(()=>controller.abort(),30000);
+  const timeoutId=setTimeout(()=>controller.abort(),55000);
   try{
    response=await fetch(endpoint,{
     method:'POST',
@@ -2416,13 +2416,21 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
    networkError=null;
   }catch(error){networkError=error;response=null}
   finally{clearTimeout(timeoutId)}
-  // A timeout is transient too: retry it once just like a temporary 502/503/504.
-  // Keep the retry bounded so a stalled provider cannot leave Ask One loading forever.
-  if(response&&![502,503,504].includes(response.status))break;
-  if(attempt===0){
+  // Do not retry an aborted request: the backend may still be finishing it.
+  // Retry only a genuine network failure or a fast transient gateway response.
+  if(!response){
+   if(networkError?.name==='AbortError')break;
+   if(attempt===0&&networkError instanceof TypeError){
+    await new Promise(resolve=>setTimeout(resolve,700));
+    continue;
+   }
+   break;
+  }
+  if(attempt===0&&[502,503].includes(response.status)){
    await new Promise(resolve=>setTimeout(resolve,700));
    continue;
   }
+  break;
  }
  if(!response){
   const detail=String(networkError?.message||'').toLowerCase();
