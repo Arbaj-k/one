@@ -1,6 +1,10 @@
 package app.one.android
 
 import android.app.Activity
+import android.database.Cursor
+import android.provider.OpenableColumns
+import android.webkit.JavascriptInterface
+import android.util.Base64
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -26,6 +30,9 @@ class MainActivity : Activity() {
     private var workspaceFrame: FrameLayout? = null
     private var workspaceLoaded = false
     private var requestedPage = "overview"
+    private var pendingSharedText: Pair<String, String>? = null
+    private val pendingSharedUris = mutableListOf<Uri>()
+    private var sharedFilesDelivered = false
 
     private fun safeRequestedPage(value: String?): String = when (value) {
         "tasks", "expenses", "notes", "ask" -> value
@@ -35,6 +42,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedPage = safeRequestedPage(intent?.getStringExtra("one.page"))
+        captureShareIntent(intent)
         renderLogin()
         if (intent?.data != null) handleAuthCallback(intent.data!!)
         else restoreExistingSession()
@@ -136,6 +144,7 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = false
         web.settings.allowContentAccess = false
         web.settings.javaScriptCanOpenWindowsAutomatically = false
+        web.addJavascriptInterface(ShareBridge(), "OneShare")
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -153,6 +162,8 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String?) {
                 workspaceLoaded = true
                 syncSessionIntoWorkspace()
+                deliverSharedFiles()
+                saveSharedTextIfReady()
             }
         }
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
@@ -236,10 +247,77 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (intent == null) return
         setIntent(intent)
+        captureShareIntent(intent)
         if (intent.hasExtra("one.page")) requestedPage = safeRequestedPage(intent.getStringExtra("one.page"))
         intent.data?.let { handleAuthCallback(it) }
         if (OneApi.hasSession(this) && workspaceLoaded) workspace?.loadUrl("https://onebuddy.cv/?page=" + requestedPage)
         if (intent.getBooleanExtra(EXTRA_QUICK_NOTE, false)) openQuickNote()
+        deliverSharedFiles()
+        saveSharedTextIfReady()
+    }
+
+    private fun captureShareIntent(incoming: Intent?) {
+        if (incoming == null) return
+        when (incoming.action) {
+            Intent.ACTION_SEND -> {
+                val uri = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") (incoming.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+                if (uri != null) { pendingSharedUris.clear(); pendingSharedUris.add(uri); sharedFilesDelivered = false; requestedPage = "vault" }
+                else {
+                    val shared = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+                    if (shared.isNotBlank()) { pendingSharedText = (incoming.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty() to shared); requestedPage = "notes" }
+                }
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val uris = if (android.os.Build.VERSION.SDK_INT >= 33) incoming.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") (incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM))
+                if (!uris.isNullOrEmpty()) { pendingSharedUris.clear(); pendingSharedUris.addAll(uris.take(10)); sharedFilesDelivered = false; requestedPage = "vault" }
+            }
+        }
+    }
+
+    private fun saveSharedTextIfReady() {
+        val shared = pendingSharedText ?: return
+        if (!OneApi.hasSession(this)) { status.text = "Shared text is ready. Sign in to save it to One Notes."; return }
+        pendingSharedText = null
+        scope.launch {
+            try {
+                OneApi.addQuickNote(this@MainActivity, shared.first, shared.second)
+                workspace?.loadUrl("https://onebuddy.cv/?page=notes")
+                Toast.makeText(this@MainActivity, "Saved to One Notes", Toast.LENGTH_LONG).show()
+            } catch (error: Exception) {
+                pendingSharedText = shared
+                Toast.makeText(this@MainActivity, error.message ?: "Could not save shared text.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun deliverSharedFiles() {
+        if (sharedFilesDelivered || pendingSharedUris.isEmpty() || !workspaceLoaded || !OneApi.hasSession(this)) return
+        sharedFilesDelivered = true
+        val script = "(function(){try{var raw=window.OneShare&&window.OneShare.readSharedFiles();if(!raw)return false;var items=JSON.parse(raw);var input=document.querySelector('#document-upload');if(!input)return false;var dt=new DataTransfer();items.forEach(function(item){var bin=atob(item.data),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);dt.items.add(new File([bytes],item.name,{type:item.type||'application/octet-stream'}));});input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch(e){console.error('One share import failed');return false;}})();"
+        workspace?.evaluateJavascript(script) { result ->
+            if (result == "true") { pendingSharedUris.clear(); Toast.makeText(this, "Shared files added to One Uploads", Toast.LENGTH_LONG).show() }
+            else { sharedFilesDelivered = false; Toast.makeText(this, "Open Uploads in One to finish importing the shared files.", Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    private inner class ShareBridge {
+        @JavascriptInterface fun readSharedFiles(): String {
+            val result = org.json.JSONArray()
+            pendingSharedUris.forEach { uri ->
+                try {
+                    val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                    val name = contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+                    } ?: "shared-file"
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@forEach
+                    if (bytes.size > 12 * 1024 * 1024) return@forEach
+                    if (mime !in listOf("application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif")) return@forEach
+                    result.put(org.json.JSONObject().put("name", name).put("type", mime).put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)))
+                } catch (_: Exception) { }
+            }
+            return result.toString()
+        }
     }
 
     override fun onDestroy() {
