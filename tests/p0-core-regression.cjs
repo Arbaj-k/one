@@ -76,15 +76,11 @@ assert.ok(auth.includes("if(session?.user){paintUser(session.user)"),
   'A restored session must reopen the signed-in workspace without another login prompt.');
 
 /* Shared Workspace actions must use the secured database RPCs, not client-side membership writes. */
-for (const marker of [
-  "client.rpc(isCreate?'one_create_shared_space':'one_join_shared_space'",
-  "client.rpc('one_create_shared_space_invite'",
-  'data-invite="'+ "'
-]) {
-  if (marker === 'data-invite="' + '"') continue;
-  assert.ok(collaboration.includes(marker), 'Shared Workspace RPC wiring is missing: ' + marker);
-}
-assert.ok(collaboration.includes('data-invite="'+ "'+space.id+'"),
+assert.ok(collaboration.includes("client.rpc(isCreate?'one_create_shared_space':'one_join_shared_space'"),
+  'Create and join actions must use the secured RPCs.');
+assert.ok(collaboration.includes("client.rpc('one_create_shared_space_invite'"),
+  'Invite creation must use the secured invite RPC.');
+assert.ok(collaboration.includes("data-invite=\"'+space.id+'"),
   'Invite action must be bound to the selected shared space.');
 assert.ok(collaboration.includes('/collaboration/'), 'Invite links must return to the Shared Workspace route.');
 assert.ok(collaboration.includes("!/^\\d{4}$/.test(code)"), 'Invite generation must validate the four-digit code.');
