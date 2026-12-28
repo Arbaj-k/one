@@ -85,7 +85,7 @@ execFileSync(process.execPath, [
 ]);
 assert.ok(app.includes('window.submitStudentBrainVoiceText = function(raw)'), 'Global voice command handler is missing.');
 assert.ok(voice.includes('window.submitStudentBrainVoiceText=raw=>') && voice.includes('window.isStudentBrainVoiceRepliesOn=()=>speakReplies'), 'Active voice UI must expose the shared command and speech-reply adapters.');
-assert.ok(voiceAdapter.includes('recognition.onresult = event =>') && voiceAdapter.includes('transcript !== lastSubmittedTranscript'), 'Voice recognition must submit only one final transcript per listening session.');
+assert.ok(voiceAdapter.includes('recognition.onresult = event =>') && voiceAdapter.includes('!voiceSubmitted') && voiceAdapter.includes('voiceSubmitted = false;'), 'Voice recognition must submit only one final transcript per listening session.');
 assert.ok(!app.includes('id="chat-file-upload"'), 'Ask My Brain should not show a file picker.');
 assert.ok(!app.includes('id="chat-upload-status"'), 'Ask My Brain should not show an upload status row.');
 // Quick Add now opens a 3D radial menu instead of the previous modal grid.
@@ -101,7 +101,7 @@ for (const action of [
   assert.ok(app.includes("action:'" + action + "'"), 'Quick Add radial option is missing: ' + action);
 // Voice recognition may repeat the same final transcript; command submission must be deduplicated per session.
 const voiceAdapterSource=readFileSync(new URL('../one-commands.js',import.meta.url),'utf8');
-assert.ok(voiceAdapterSource.includes('lastSubmittedTranscript = \'\'') && voiceAdapterSource.includes('transcript !== lastSubmittedTranscript'), 'Voice adapter must suppress duplicate final transcript submissions per session');
+assert.ok(voiceAdapterSource.includes('voiceSubmitted = false;') && voiceAdapterSource.includes('!voiceSubmitted'), 'Voice adapter must suppress duplicate final transcript submissions per session');
 
 }
 assert.ok(app.includes("'new-knowledge-entry':()=>openForm('note')"), 'Quick Add Note action must open the Note form.');
