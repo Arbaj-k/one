@@ -14,12 +14,15 @@ const collaboration = read('collaboration.js');
 const backup = app.slice(app.indexOf('function parseBackupPayload('), app.indexOf('function updateRestorePreview('));
 const cloud = app.slice(app.indexOf('function persist(){'), app.indexOf("window.addEventListener('offline'"));
 
-/* First microphone tap must not depend on downloading the command engine. */
+/* Keep the small command parser preloaded; load the larger command adapter on demand. */
 const commandsTag = index.indexOf('commands.js?v=20261228-flexible-budget3');
-const adapterTag = index.indexOf('one-commands.js?v=20261228-voice-start-fix2');
 const appTag = index.indexOf('app.js?v=');
-assert.ok(commandsTag >= 0 && adapterTag > commandsTag && appTag > adapterTag,
-  'Voice command engine must be loaded before app and microphone handlers.');
+assert.ok(commandsTag >= 0 && appTag > commandsTag,
+  'Core command parser must load before the app.');
+assert.ok(!index.includes('one-commands.js?v=20261228-voice-start-fix2'),
+  'Lazy voice command adapter must not be preloaded in the main app shell.');
+assert.match(app, /one-commands\.js[\s\S]{0,180}(?:createElement|script)/,
+  'App must retain the on-demand voice command adapter loader.');
 assert.ok(index.includes('voice.js?v=20261228-voice-live-transcript1'),
   'Voice UI must be loaded in the main app shell.');
 assert.match(app, /onHeard:\(transcript\)=>[\s\S]*?window\.OneVoice\?\.setTranscript\?\.\(transcript\)/,
