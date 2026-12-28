@@ -77,11 +77,17 @@ const oneRouteModuleAssets={
  udhaar:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
  loans:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']]
 };
+function ensureOneStylesheet(href,marker){
+ let link=document.querySelector('link[data-one-style="'+marker+'"]');
+ if(link)return Promise.resolve(true);
+ return new Promise(resolve=>{link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.oneStyle=marker;link.onload=()=>resolve(true);link.onerror=()=>{link.remove();resolve(false)};document.head.appendChild(link)});
+}
 function ensureOneRouteModules(route){
+ const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css','integrations'):Promise.resolve(true);
  const assets=oneRouteModuleAssets[route]||[];
  if(!assets.length)return Promise.resolve(true);
  if(!oneRouteModuleLoads.has(route)){
-  const load=assets.reduce((chain,[src,flag])=>chain.then(ok=>ok?loadAskScript(src,flag):false),Promise.resolve(true));
+  const load=styleLoad.then(ok=>ok?assets.reduce((chain,[src,flag])=>chain.then(loaded=>loaded?loadAskScript(src,flag):false),Promise.resolve(true)):false);
   oneRouteModuleLoads.set(route,load.then(ok=>{if(!ok)oneRouteModuleLoads.delete(route);return ok}));
  }
  return oneRouteModuleLoads.get(route);
@@ -1046,6 +1052,7 @@ function habitPage(){
  return '<section class="habit-page"><header class="habit-heading"><div><p class="eyebrow">SMALL STEPS, EVERY DAY</p><h1>Daily habits</h1><p>Build consistency with a simple daily check-in.</p></div><span>'+doneToday+' / '+total+' today</span></header><section class="habit-progress-card"><div><b>'+doneToday+' of '+total+' habits done</b><small>'+(total?Math.round(doneToday/total*100):0)+'% daily consistency</small></div><div class="habit-progress-track"><span style="width:'+(total?Math.round(doneToday/total*100):0)+'%"></span></div></section>'+habitAnalyticsMarkup(data.habits)+smartHabitCoachMarkup(data.habits)+'<form class="habit-add-form" id="habit-add-form"><label for="habit-new-title">Add a daily habit</label><div class="habit-add-main-row"><input id="habit-new-title" name="title" maxlength="80" placeholder="e.g. Reading, workout, revision" required><label class="habit-frequency-field">Frequency<select id="up-habit-freq" name="schedule" aria-label="Frequency"><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label><button type="submit" class="habit-add-submit">+ Add habit</button></div><div class="habit-schedule-fields"><label>Reminder time<input name="reminderTime" type="time" value="08:00"></label></div><label class="habit-reminder-toggle"><input type="checkbox" name="remindersEnabled" checked> Remind me at this time</label></form><div class="habit-list">'+(rows||'<div class="habit-empty"><b>Start with one small habit</b><p>Add something you want to do regularly. Your streak starts when you check it off.</p></div>')+'</div>'+(selectedHabit?habitCalendarMarkup(selectedHabit):'')+'<footer class="habit-footer"><span>Check-ins are saved in this workspace and included in your backup.</span><button type="button" data-page="weekly">View weekly review →</button></footer></section>';
 }
 function weeklyReviewPage(){
+ ensureOneStylesheet('weekly-review.css?v=20261229-habit-inline-group2','weekly-review');
  const week=smartWeekSummary(),habitRows=(data.habits||[]).map(h=>({habit:h,dates:habitDateKeys(h),scheduled:Array.from({length:7},(_,i)=>addDaysToDate(week.start,i)).filter(d=>habitScheduledOn(h,d))})),habitCheckins=habitRows.reduce((sum,row)=>sum+row.dates.filter(d=>d>=week.start&&d<=week.end&&habitScheduledOn(row.habit,d)).length,0),habitOpportunities=habitRows.reduce((sum,row)=>sum+row.scheduled.length,0),habitRecovered=habitRows.reduce((sum,row)=>sum+habitFreezeDates(row.habit).filter(item=>item.date>=week.start&&item.date<=week.end&&habitScheduledOn(row.habit,item.date)).length,0),habitMissed=Math.max(0,habitOpportunities-habitCheckins-habitRecovered),habitConsistency=habitOpportunities?Math.round(habitCheckins/habitOpportunities*100):0,completed=(data.tasks||[]).filter(t=>t.done&&Number(t.completedAt||0)>=new Date(week.start+'T00:00:00').getTime()&&Number(t.completedAt||0)<new Date(addDaysToDate(week.end,1)+'T00:00:00').getTime()).sort((a,b)=>(b.completedAt||0)-(a.completedAt||0));
  const nextEnd=addDaysToDate(week.end,7),next=(data.tasks||[]).filter(t=>!t.done&&t.due&&t.due>week.end&&t.due<=nextEnd).sort((a,b)=>a.due.localeCompare(b.due));
  const categories={};(data.expenses||[]).filter(e=>(e.kind||'expense')==='expense'&&e.date>=week.start&&e.date<=week.end).forEach(e=>{const key=String(e.category||'Other').trim()||'Other';categories[key]=(categories[key]||0)+Math.max(0,Number(e.amount)||0);});
