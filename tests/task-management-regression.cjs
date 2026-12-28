@@ -63,7 +63,10 @@ assert.equal(context.reminderDuplicate({ title: 'submit assignment', due: '2026-
 for (const required of [
   'function tasks(){',
   'function planner(){',
-  "const tabs=['Today','Tomorrow','Upcoming','Overdue','All','Completed']",
+  'daily-planner-reference',
+  'daily-task-footer',
+  'daily-reference-fab',
+  "const chips=['All',...categories]",
   'function plannerCalendar(){',
   "field('Due date','due'",
   "choiceField('Priority','priority'",
