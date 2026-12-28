@@ -130,7 +130,8 @@ const ONE_PAGE_PATHS={ask:'ask',search:'search',weekly:'weekly',habits:'habits',
 const ONE_PATH_PAGES=Object.fromEntries(Object.entries(ONE_PAGE_PATHS).map(([key,path])=>[path,key]));
 const ONE_OPEN_PARAM=new URLSearchParams(location.search).get('open');
 const ONE_URL_PATH=location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase();
-const ONE_URL_PAGE=new URLSearchParams(location.search).get('page')||ONE_PATH_PAGES[ONE_URL_PATH]||null;
+const ONE_ROUTE_PARAM=String(new URLSearchParams(location.search).get('route')||'').replace(/^\\/+|\\/+$/g,'').toLowerCase();
+const ONE_URL_PAGE=new URLSearchParams(location.search).get('page')||ONE_PATH_PAGES[ONE_URL_PATH]||ONE_PATH_PAGES[ONE_ROUTE_PARAM]||null;
 const ONE_VALID_PAGES=['overview',...Object.keys(ONE_PAGE_PATHS)];
 let ONE_REQUESTED_FEATURE=ONE_FEATURE_DEEP_LINKS[ONE_OPEN_PARAM]?ONE_OPEN_PARAM:null;
 // Preserve the destination across Google's full-page OAuth redirect.
