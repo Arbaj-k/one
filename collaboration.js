@@ -55,22 +55,38 @@
     if(!invitePanel){invitePanel=document.createElement('div');invitePanel.id='collab-invite-result';invitePanel.className='collab-invite-result';invitePanel.hidden=true;feedback.insertAdjacentElement('afterend',invitePanel);}
     const sharedInvite=new URLSearchParams(location.search).get('invite');if(sharedInvite&&/^\d{4}$/.test(sharedInvite)){const codeInput=root.querySelector('input[name="invite_code"]');if(codeInput)codeInput.value=sharedInvite;}
     if(!client){list.innerHTML='<p class="collab-error">Shared workspace could not connect. Please refresh and try again.</p>';return;}
-    let currentUser=null,realtimeChannel=null,reloadTimer=null;
+    let currentUser=null,realtimeChannel=null,realtimeUserId=null,reloadTimer=null,realtimeSetup=Promise.resolve();
     const say=(message,isError=false)=>{feedback.textContent=message;feedback.classList.toggle('is-error',isError);};
     const escHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const dateLabel=value=>value?new Date(value+'T00:00:00').toLocaleDateString(): 'No due date';
     const requireAccount=()=>{if(currentUser)return true;say('Sign in with your One account before using Shared Workspace.',true);document.querySelector('#one-signin')?.click();return false;};
     function syncRealtime(){
-      if(!currentUser){if(realtimeChannel){client.removeChannel(realtimeChannel);realtimeChannel=null;}return;}
-      if(realtimeChannel?.topic==='realtime:one-shared-workspace-'+currentUser.id)return;
-      if(realtimeChannel)client.removeChannel(realtimeChannel);
-      realtimeChannel=client.channel('one-shared-workspace-'+currentUser.id);
-      for(const table of ['one_shared_spaces','one_shared_space_members','one_shared_tasks','one_shared_files']){
-        realtimeChannel.on('postgres_changes',{event:'*',schema:'public',table},()=>{
-          clearTimeout(reloadTimer);reloadTimer=setTimeout(()=>load(currentUser),180);
+      const userId=currentUser?.id||null;
+      realtimeSetup=realtimeSetup.catch(()=>{}).then(async()=>{
+        if(!userId){
+          const previous=realtimeChannel;realtimeChannel=null;realtimeUserId=null;
+          if(previous)await client.removeChannel(previous);
+          return;
+        }
+        // A user can trigger load() more than once while auth and realtime settle.
+        // Keep the existing channel instead of registering handlers after subscribe().
+        if(realtimeChannel&&realtimeUserId===userId)return;
+        const previous=realtimeChannel;realtimeChannel=null;realtimeUserId=null;
+        if(previous)await client.removeChannel(previous);
+        const channel=client.channel('one-shared-workspace-'+userId);
+        for(const table of ['one_shared_spaces','one_shared_space_members','one_shared_tasks','one_shared_files']){
+          channel.on('postgres_changes',{event:'*',schema:'public',table},()=>{
+            clearTimeout(reloadTimer);reloadTimer=setTimeout(()=>{if(currentUser?.id===userId)load(currentUser);},180);
+          });
+        }
+        realtimeChannel=channel;realtimeUserId=userId;
+        channel.subscribe(status=>{
+          if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+            say('Live updates are reconnecting. You can still use Try again to refresh.',true);
+          }
         });
-      }
-      realtimeChannel.subscribe();
+      });
+      return realtimeSetup;
     }
     async function load(userOverride){
       list.innerHTML='<div class="collab-loading">Loading your shared spaces…</div>';
