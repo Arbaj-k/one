@@ -15,8 +15,8 @@ const backup = app.slice(app.indexOf('function parseBackupPayload('), app.indexO
 const cloud = app.slice(app.indexOf('function persist(){'), app.indexOf("window.addEventListener('offline'"));
 
 /* First microphone tap must not depend on downloading the command engine. */
-const commandsTag = index.indexOf('commands.js?v=20261228-voice-preload1');
-const adapterTag = index.indexOf('one-commands.js?v=20261228-voice-preload1');
+const commandsTag = index.indexOf('commands.js?v=20261228-flexible-budget3');
+const adapterTag = index.indexOf('one-commands.js?v=20261228-voice-start-fix2');
 const appTag = index.indexOf('app.js?v=');
 assert.ok(commandsTag >= 0 && adapterTag > commandsTag && appTag > adapterTag,
   'Voice command engine must be loaded before app and microphone handlers.');
