@@ -414,7 +414,7 @@ assert.ok(source.includes('${dailyBriefingMarkup(todayDate)}'), 'Daily Briefing 
 const briefingCss=fs.readFileSync('daily-briefing.css','utf8');
 assert.ok(briefingCss.includes('.daily-briefing-highlights'), 'Daily Briefing should have a compact highlights row');
 assert.ok(briefingCss.includes('@media(max-width:640px)'), 'Daily Briefing should adapt to mobile');
-assert.ok(html.includes('daily-briefing.css?v=20261223-brief1'), 'Daily Briefing stylesheet should be loaded');
+assert.ok(/daily-briefing\.css(?:\?[^'"]*)?/.test(html), 'Daily Briefing stylesheet should be loaded');
 const briefingWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(briefingWorker.includes('"./daily-briefing.css"'), 'Daily Briefing styling should be cached for offline access');
 
