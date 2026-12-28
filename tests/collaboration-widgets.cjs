@@ -8,7 +8,7 @@ vm.runInNewContext(fs.readFileSync('collaboration.js','utf8'), { window, documen
 assert.equal(typeof window.OneCollab.page,'function');
 assert.equal(typeof window.OneCollab.enhanceDashboard,'function');
 const html=window.OneCollab.page();
-for(const phrase of ['Shared expense groups','Shared task boards','Shared document folders','Collaboration backend required']) assert.ok(html.includes(phrase), 'missing '+phrase);
+for(const phrase of ['Shared workspace','Team Tasks','Shared Files','Invite-only groups','Enter 4-digit code','Privacy first']) assert.ok(html.includes(phrase), 'missing '+phrase);
 const app=fs.readFileSync('app.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
 assert.ok(app.includes("collaboration:()=>window.OneCollab?.page()"));
