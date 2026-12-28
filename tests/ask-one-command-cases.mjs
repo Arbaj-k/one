@@ -325,7 +325,8 @@ console.log('Ask One command cases passed: '+cases.length+' natural-language cas
 // Flexible monthly budget: extra money increases this month's total without changing the base.
 const flexibleData={tasks:[],notes:[],projects:[],routines:[],expenses:[],moneyBudgets:[],documents:[]};
 const flexibleWindow={};
-vm.runInNewContext(parserSource,{window:flexibleWindow,Date,Intl,console,today:()=> '2026-11-16',data:flexibleData,persist(){},render(){},uid:(()=>{let i=0;return()=> 'flex-'+(++i)})(),dateFmt:value=>value,money:value=>'₹'+Number(value).toLocaleString('en-IN'),localStorage:{getItem(){return null},setItem(){}}});
+let flexibleToday='2026-11-16';
+vm.runInNewContext(parserSource,{window:flexibleWindow,Date,Intl,console,today:()=>flexibleToday,data:flexibleData,persist(){},render(){},uid:(()=>{let i=0;return()=> 'flex-'+(++i)})(),dateFmt:value=>value,money:value=>'₹'+Number(value).toLocaleString('en-IN'),localStorage:{getItem(){return null},setItem(){}}});
 const baseDraft=flexibleWindow.OneCommands.executeCommand('my monthly budget is 5000 rupees');
 assert.match(baseDraft.answer,/₹5,000/,'base budget should preview the amount');
 flexibleWindow.OneCommands.executeCommand('yes');
@@ -334,5 +335,8 @@ assert.match(extraDraft.answer,/extra money/i,'extra funds should be recognized 
 assert.equal(flexibleData.moneyBudgets[0].amount,5000,'extra funds must not overwrite the base budget');
 flexibleWindow.OneCommands.executeCommand('yes');
 assert.equal(flexibleData.moneyBudgets[0].amount,5000,'base budget must remain unchanged after a top-up');
+assert.equal(flexibleData.moneySettings?.baseMonthlyBudget,5000,'base budget should be saved as the recurring monthly default');
 assert.equal(flexibleData.moneyBudgets[0].adjustments[0].amount,2000,'extra funds should be stored as a separate adjustment');
 assert.match(flexibleWindow.OneCommands.executeCommand('monthly budget abhi kitna baaki hai').answer,/₹7,000/,'budget remaining query should include extra funds');
+flexibleToday='2026-12-02';
+assert.match(flexibleWindow.OneCommands.executeCommand('monthly budget abhi kitna baaki hai').answer,/₹5,000/,'next month should inherit the base budget without last month extra money');
