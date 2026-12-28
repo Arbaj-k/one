@@ -307,6 +307,18 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     perfSamples.push({route,wallMs:Date.now()-started,...result});
   }
   console.log('Desktop Chromium collection benchmark (200 records each): '+JSON.stringify(perfSamples));
+  const mobilePerf=await context.newPage();
+  await mobilePerf.setViewportSize({width:390,height:844});
+  await mobilePerf.goto('http://127.0.0.1:4173/tasks/',{waitUntil:'domcontentloaded'});
+  await mobilePerf.waitForSelector('.task-entry',{timeout:10000});
+  const mobileSample=await mobilePerf.evaluate(async()=>{
+    const nav=performance.getEntriesByType('navigation')[0],frames=[];
+    for(let i=0;i<48;i++){const start=performance.now();await new Promise(resolve=>requestAnimationFrame(resolve));frames.push(performance.now()-start);window.scrollTo(0,Math.min(document.scrollingElement.scrollHeight-innerHeight,i*100))}
+    frames.sort((a,b)=>a-b);
+    return {viewport:innerWidth+'x'+innerHeight,records:document.querySelectorAll('.task-entry').length,domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd||0),avgFrameMs:Math.round(frames.reduce((a,b)=>a+b,0)/frames.length*10)/10,p95FrameMs:Math.round(frames[Math.floor(frames.length*.95)]*10)/10};
+  });
+  console.log('Mobile viewport Chromium emulation benchmark (not a physical Android device): '+JSON.stringify(mobileSample));
+  await mobilePerf.close();
   assert.deepEqual(errors,[]);
   console.log('Playwright browser regression passed: app boot, service-worker reminder notification, task create, expense create, knowledge note create, reload persistence and offline shell navigation.');
  }catch(err){console.error(err);process.exitCode=1}
