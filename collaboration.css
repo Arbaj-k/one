@@ -105,3 +105,12 @@
 .collab-invite-copy{display:flex;gap:8px;align-items:center;}
 .collab-invite-copy input{min-width:0;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:600 12px ui-monospace,monospace;letter-spacing:.04em;}
 @media(max-width:600px){.collab-invite-copy{align-items:stretch;flex-direction:column;}}
+
+/* Simple, share-first four-digit workspace invitations. */
+.collab-invite-result{margin:12px 0;}
+.collab-invite-code{display:flex;gap:9px;align-items:center;margin:5px 0 8px;}
+.collab-invite-code span{display:grid;place-items:center;width:48px;height:52px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:750 25px/1 ui-monospace,monospace;color:var(--text);}
+.collab-invite-copy{flex-wrap:wrap;}
+.collab-invite-copy input{flex:1 1 220px;}
+.collab-invite-result>small{color:var(--muted);font-size:11px;}
+@media(max-width:600px){.collab-invite-code span{width:44px;height:48px}.collab-invite-copy>*{flex:1 1 100%;}}
