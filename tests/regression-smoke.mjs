@@ -609,7 +609,8 @@ assert.ok(!homeOverview.includes('home-today'), 'Today panel must be removed fro
 assert.ok(!homeOverview.includes('Project progress'), 'Project progress panel must be removed from the home dashboard.');
 assert.ok(!homeOverview.includes('PAYMENTS & REPAYMENTS'), 'Payments and repayments panel must be removed from the home dashboard.');
 assert.ok(!homeOverview.includes('loansDue'), 'Home dashboard must not surface repayment reminders.');
-assert.ok(homeOverview.includes('home-coming-up'), 'Upcoming tasks should remain on the home dashboard.');
+assert.ok(homeOverview.includes('today-up-next') && homeOverview.includes("Today's priorities"), 'Upcoming tasks should remain visible in the consolidated Today priorities section.');
+assert.ok(!homeOverview.includes('home-coming-up'), 'The duplicate Up next task section must stay removed from the home dashboard.');
 
 // Ask One keeps briefing creation available without adding a card to the compact Stitch Today dashboard.
 assert.ok(app.includes('const briefingIntent='), 'Ask One must understand briefing instructions.');
