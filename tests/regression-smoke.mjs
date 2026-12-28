@@ -402,13 +402,13 @@ assert.ok(!app.includes('id="home-quick-note-form"'), 'Quick note capture widget
 assert.ok(app.includes("if(e.target.id==='home-quick-note-form')"), 'Quick notes must save through the workspace data model.');
 assert.ok(loanSharing.includes('function loanTracker(){'), 'Udhaar tracker must remain available inside Money Spending.');
 assert.ok(app.includes('function moneyTabs(active){'), 'Money Spending must expose consolidated tabs.');
-assert.ok(app.includes("['udhaar','Udhaar']"), 'Udhaar must be a Money Spending tab.');
+assert.ok(app.includes("['udhaar','Udhaar','udhaar']"), 'Udhaar must be a Money Spending tab with its route target.');
 assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Legacy loan links must redirect into Money Spending.');
 assert.ok(app.includes("field('Due date (udhaar)','dueDate'"), 'Udhaar entries must support due dates.');
 assert.ok(app.includes("'loan-repayment':()=>"), 'Loan tracker must support repayment entry.');
 assert.ok(loanSharing.includes('window.loanPersonFilter'), 'Loan history must be filterable by person.');
 assert.ok(html.includes('data-page="expenses"') && !html.includes('data-page="loans"'), 'Money Spending must be accessible from the unified workspace navigation without a duplicate Loans page.');
-assert.ok(app.includes("expenses,splitBills:splitBillsPage,loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Money Spending and legacy Udhaar routes must remain available internally after navigation cleanup.');
+assert.ok(app.includes("udhaar:()=>{window.moneyTab='udhaar';return expenses()}") && app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Money Spending and legacy Udhaar routes must remain available internally after navigation cleanup.');
 assert.ok(app.includes('save-money-budget') && app.includes('moneyBudgets'), 'Monthly budgets must persist in workspace data.');
 assert.ok(app.includes('Monthly reports') && app.includes('Spending by category'), 'Money reports must include category breakdown.');
 assert.ok(css.includes('.quick-note-widget') && css.includes('.loan-person-card') && css.includes('.money-tabs'), 'Quick note, loan tracker and money tabs styles are missing.');
