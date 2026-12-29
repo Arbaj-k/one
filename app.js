@@ -1167,6 +1167,12 @@ function overview(){
  const reminders=open.filter(t=>(t.isReminder||t.taskType==='reminder')&&t.due&&t.due>=todayDate).sort((a,b)=>(a.due+' '+(a.reminderTime||'09:00')).localeCompare(b.due+' '+(b.reminderTime||'09:00'))).slice(0,3);
  const reminderMarkup=reminders.length?reminders.map(t=>'<article class="today-task-row"><span class="today-task-alert" aria-hidden="true">⏰</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+' · '+esc(t.reminderTime||'09:00')+'</small></span></article>').join(''):'<p class="today-empty">No upcoming reminders. Add one from Ask One or Tasks.</p>';
  const dateLabel=new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+ const studentAssignments=(data.tasks||[]).filter(t=>String(t.category||'').toLowerCase()==='assignment'&&!t.done);
+ const studentExams=(data.tasks||[]).filter(t=>String(t.category||'').toLowerCase()==='exam'&&!t.done&&t.due).sort((a,b)=>a.due.localeCompare(b.due));
+ const nextExam=studentExams.find(t=>t.due>=todayDate);
+ const examDays=nextExam?Math.ceil((Date.parse(nextExam.due+'T00:00:00Z')-Date.parse(todayDate+'T00:00:00Z'))/86400000):null;
+ const assignmentDueSoon=studentAssignments.filter(t=>t.due&&t.due>=todayDate&&t.due<=addDaysToDate(todayDate,7)).length;
+
  const monthExpenses=(data.expenses||[]).filter(e=>(e.kind||'expense')==='expense'&&String(e.date||'').startsWith(month));
  const monthCompleted=(data.tasks||[]).filter(t=>{const stamp=t.completedAt||t.lastCompletedAt;if(!stamp)return false;const d=new Date(Number(stamp));return Number.isFinite(d.getTime())&&d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===month;}).length;
  const expenseGroups=new Map();monthExpenses.forEach(e=>{const label=String(e.category||e.title||e.description||'Other').trim()||'Other';expenseGroups.set(label,(expenseGroups.get(label)||0)+Math.max(0,Number(e.amount)||0));});
@@ -1214,6 +1220,15 @@ function overview(){
   </section>
   ${followups.length?`<section class="today-card today-followups"><header><h2>Udhaar & repayments</h2><span>${followups.length}</span></header>${followMarkup}<button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button></section>`:""}
   <section class="today-weekly-review"><div><b>Habits</b><small class="today-habits-count">· ${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length}/${(data.habits||[]).length} done</small></div><button type="button" data-page="habits">Check in →</button></section>
+  <section class="today-card today-student-tools" aria-label="Student planner">
+   <header><div><h2>Student planner</h2><p>Keep exams, assignments and pocket money in view.</p></div><span class="today-recap-spark" aria-hidden="true">✎</span></header>
+   <div class="today-recap-stats">
+    <div><strong>${nextExam?(examDays===0?'Today':examDays+' days'):'—'}</strong><span>${nextExam?'Next exam · '+esc(nextExam.title):'No upcoming exam saved'}</span></div>
+    <div><strong>${studentAssignments.length}</strong><span>Pending assignments · ${assignmentDueSoon} due in 7 days</span></div>
+    <div><strong>${limit?money(Math.max(0,limit-spend)):'Not set'}</strong><span>${limit?'Pocket money left this month':'Monthly budget not set'}</span></div>
+   </div>
+   <footer class="today-student-actions"><button type="button" class="today-view-all" data-page="tasks">Track assignments & exams ↗</button><button type="button" class="today-view-all" data-page="expenses">Manage pocket money ↗</button></footer>
+  </section>
   <section class="today-card today-monthly-recap" aria-label="Monthly recap">
    <header><div><h2>${esc(recapMonth)} recap</h2><p>Your month, in a few highlights.</p></div><span class="today-recap-spark" aria-hidden="true">✦</span></header>
    <div class="today-recap-stats"><div><strong>${monthCompleted}</strong><span>Tasks done</span></div><div><strong>${topExpense?money(topExpense[1]):'—'}</strong><span>Top expense · ${esc(topExpense?topExpense[0]:'No data')}</span></div><div><strong>${longestStreak} days</strong><span>Longest habit streak</span></div></div>
