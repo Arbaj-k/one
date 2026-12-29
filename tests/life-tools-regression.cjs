@@ -24,8 +24,9 @@ assert.ok(!source.includes('Share your progress'),'Monthly Recap social story ca
 for(const marker of ['.life-home-tools','life-recap','@media (max-width: 700px)','@media (max-width: 380px)'])assert.ok(mobileCss.includes(marker),'Missing mobile layout rule: '+marker);
 console.log('One Life Tools and mobile layout regression checks passed.');
 
-assert.ok(source.includes('root.append(el)'), 'Home tools should follow the main Today dashboard, not appear above the greeting');
-assert.ok(!source.includes('root.prepend(el)'), 'Home tools must not push the Today greeting below the utility cards');
+assert.ok(!source.includes('root.append(el)'), 'Quick Capture must not be injected into the Today dashboard');
+assert.ok(!source.includes('root.prepend(el)'), 'Quick Capture must not push the Today greeting below utility cards');
+assert.ok(!source.includes("if(ctx.page==='overview'){home(root)}"), 'Quick Capture must remain out of the overview; the Save note quick-action is the only retained entry point');
 for(const marker of ['.life-home-tools{','min-height:44px','@media(max-width:700px)','@media(max-width:360px)'])assert.ok(fs.readFileSync(path.join(__dirname,'..','one-life-tools.css'),'utf8').includes(marker),'Missing refreshed home tools styling: '+marker);
 
 
