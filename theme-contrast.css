@@ -89,3 +89,31 @@ body.kuro #page-content .task-entry .task-row-actions>.btn{
   body.kuro #page-content .task-entry .task-meta{font-size:13px!important}
   body.kuro #page-content .task-entry .task-row-actions>.btn{min-height:44px!important}
 }
+
+/* Tasks page: give the completion control a comfortable touch target. */
+body.kuro #page-content .task-entry .planner-task{
+  grid-template-columns:44px minmax(0,1fr) auto!important;
+  gap:10px!important;
+}
+body.kuro #page-content .task-entry .planner-check-circle{
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  min-height:40px!important;
+  display:grid!important;
+  place-items:center!important;
+  margin-top:0!important;
+  align-self:start!important;
+}
+@media(max-width:520px){
+  body.kuro #page-content .task-entry .planner-task{
+    grid-template-columns:40px minmax(0,1fr)!important;
+    gap:9px!important;
+  }
+  body.kuro #page-content .task-entry .planner-check-circle{
+    width:40px!important;
+    height:40px!important;
+    min-width:40px!important;
+    min-height:40px!important;
+  }
+}
