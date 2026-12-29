@@ -198,3 +198,10 @@ body.kuro #page-content .task-share-menu>summary:focus-visible{
 body.kuro #page-content .task-share-menu>summary:active{
   background:var(--k-sunk)!important;
 }
+
+
+/* Your Focus: preserve the primary action's white label against its blue fill. */
+body.kuro #page-content .one-momentum-card .one-momentum-next .one-momentum-primary{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
