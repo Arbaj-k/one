@@ -1180,7 +1180,7 @@ function overview(){
 
   </section>
   <section class="today-quick-grid" aria-label="Quick actions">
-   <button type="button" data-action="new-task"><span class="today-quick-icon">＋</span><b>Add task</b></button>
+   <button type="button" data-action="new-task"><span class="today-quick-icon today-quick-icon-task" aria-hidden="true">＋</span><b>Add task</b></button>
    <button type="button" data-action="new-expense"><span class="today-quick-icon">₹</span><b>Log expense</b></button>
    <button type="button" data-action="new-note"><span class="today-quick-icon">▤</span><b>Save note</b></button>
    <button type="button" data-action="quick-add-upload"><span class="today-quick-icon">↑</span><b>Upload</b></button>
@@ -1192,7 +1192,7 @@ function overview(){
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
   ${followups.length?`<section class="today-card today-followups"><header><h2>Udhaar & repayments</h2><span>${followups.length}</span></header>${followMarkup}<button type="button" class="today-view-all" data-action="go-udhaar">Open Udhaar →</button></section>`:""}
-  <section class="today-weekly-review"><div><b>Habits</b><small>${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length}/${(data.habits||[]).length} done</small></div><button type="button" data-page="habits">Check in →</button></section>
+  <section class="today-weekly-review"><div><b>Habits</b><small class="today-habits-count">· ${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length}/${(data.habits||[]).length} done</small></div><button type="button" data-page="habits">Check in →</button></section>
  <section class="today-weekly-review"><div><b>Weekly review</b></div><button type="button" data-page="weekly">Open weekly review →</button></section>
  </div>`;
 }
