@@ -50,3 +50,42 @@ body.kuro #page-content :is(input,textarea,select,button,a){
   body.kuro #page-content :is(.card,.panel,.widget-card,.task-card,.note-card,.project-card){max-width:100%;min-width:0}
   body.kuro #page-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select){width:100%;max-width:100%}
 }
+
+/* Tasks page: make deadlines and card actions easier to scan. */
+body.kuro #page-content .task-entry .list-copy>b{
+  font-size:15px!important;
+  line-height:1.5!important;
+  letter-spacing:.005em;
+}
+body.kuro #page-content .task-entry .task-meta{
+  font-size:13px!important;
+  line-height:1.5!important;
+  gap:8px!important;
+}
+body.kuro #page-content .task-entry .task-category{
+  font-size:12px!important;
+  font-weight:650!important;
+  padding:4px 9px!important;
+}
+body.kuro #page-content .task-entry .task-due{
+  font-size:13px!important;
+  font-weight:750!important;
+}
+body.kuro #page-content .task-entry.is-overdue .task-due{
+  color:#ff9b91!important;
+}
+body.kuro #page-content .task-entry .task-notes{
+  font-size:13px!important;
+  line-height:1.6!important;
+}
+body.kuro #page-content .task-entry .task-row-actions>.btn{
+  min-height:44px!important;
+  font-size:12px!important;
+  font-weight:650!important;
+  line-height:1.35!important;
+}
+@media(max-width:520px){
+  body.kuro #page-content .task-entry .list-copy>b{font-size:15px!important}
+  body.kuro #page-content .task-entry .task-meta{font-size:13px!important}
+  body.kuro #page-content .task-entry .task-row-actions>.btn{min-height:44px!important}
+}
