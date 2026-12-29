@@ -49,6 +49,8 @@ jobs:
         run: node tests/p2-clean-home-dashboard.cjs
       - name: Run SEO guardrails
         run: node tests/seo-guardrails.cjs
+      - name: Run D7/D30 retention cohort guardrails
+        run: node tests/analytics-retention-guardrails.cjs
       - name: Run cloud sync regression tests
         run: node tests/cloud-sync-regression.cjs
       - name: Run Gemini fallback guardrails
