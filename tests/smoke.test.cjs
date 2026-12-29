@@ -464,7 +464,7 @@ assert.ok(source.includes("schedule==='weekends'"), 'Weekend schedule should be 
 assert.ok(habitsSource.includes('habit-reminder-toggle'), 'Habit reminders should be configurable');
 assert.ok(source.includes("One · Habit reminder"), 'Habit reminders should enter the notification scheduler');
 assert.ok(habitsSource.includes('habitMissed'), 'Weekly review should count missed scheduled check-ins');
-assert.ok(source.includes('function habitCalendarMarkup('), 'Habits should include a monthly calendar');
+assert.ok(habitsSource.includes('function habitCalendarMarkup('), 'Habits should include a monthly calendar in the lazy-loaded module');
 assert.ok(source.includes('function habitFreezeDates('), 'Habit streak freezes should have validated date records');
 assert.ok(source.includes('use-habit-freeze'), 'Streak freeze use should require an explicit action');
 assert.ok(source.includes('Use this month’s streak freeze for'), 'Streak freeze should require confirmation');
