@@ -4041,7 +4041,7 @@ async function enableAndroidPush(){
 }
 function reminderQuietHoursActive(prefs,now=new Date()){
  if(!prefs?.quietHoursEnabled)return false;
- const valid=value=>/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(value||''));
+ const valid=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||''));
  if(!valid(prefs.quietStart)||!valid(prefs.quietEnd)||prefs.quietStart===prefs.quietEnd)return false;
  const minutes=now.getHours()*60+now.getMinutes(),[sh,sm]=prefs.quietStart.split(':').map(Number),[eh,em]=prefs.quietEnd.split(':').map(Number),start=sh*60+sm,end=eh*60+em;
  return start<end?minutes>=start&&minutes<end:minutes>=start||minutes<end;
@@ -4058,7 +4058,7 @@ async function checkTaskReminders(){
   else new Notification(title,{body,tag});
  };
  const currentDate=today(),tomorrowDate=addDaysToDate(currentDate,1);
- const taskAlertCap=Math.max(1,Math.min(50,Number(prefs.maxTaskAlertsPerDay)||10));let taskAlertsSent=Object.keys(shown).filter(key=>key.startsWith('task-')&&key.includes('-'+currentDate+'-')).length;
+ const taskAlertCap=Math.max(1,Math.min(50,Number(prefs.maxTaskAlertsPerDay)||10));if(shown.__taskAlertDate!==currentDate){shown.__taskAlertDate=currentDate;shown.__taskAlertCount=0;}let taskAlertsSent=Math.max(0,Number(shown.__taskAlertCount)||0);
  for(const task of (data.tasks||[])){
   if(task.done||task.paused||!task.due)continue;
   const snoozed=task.snoozedUntil?Date.parse(task.snoozedUntil):NaN,lead=Math.max(0,Number(task.notifyBeforeMinutes)||0)*60000;
@@ -4078,7 +4078,7 @@ async function checkTaskReminders(){
    const linkText=linkedNote?' · Note: '+(linkedNote.title||'Saved note'):linkedDoc?' · Document: '+(linkedDoc.name||'Saved document'):'';
    try{addAppNotification({title:'One · Task reminder',body:task.title+' · Due '+dateFmt(occurrence)+' at '+(task.reminderTime||'09:00')+linkText,type:'task',taskId:task.id,tag:key,relatedType:linkedNote?'note':linkedDoc?'document':null,relatedId:linkedNote?.id||linkedDoc?.id||null});
     if('Notification' in window&&Notification.permission==='granted'){const reg=await navigator.serviceWorker?.ready,url='./?open=task&id='+encodeURIComponent(task.id);if(reg?.showNotification)await reg.showNotification('One · Task reminder',{body:task.title+' is due '+(lead?'soon':'today')+'.'+linkText,icon:'./icons/student-brain.svg',tag:key,data:{url}});else new Notification('One · Task reminder',{body:task.title+' is due today.'})}
-    shown[key]=true;taskAlertsSent++;
+    shown[key]=true;taskAlertsSent++;shown.__taskAlertCount=taskAlertsSent;
    }catch(err){console.warn("Operation failed; diagnostic details redacted.")}
   }
  }
