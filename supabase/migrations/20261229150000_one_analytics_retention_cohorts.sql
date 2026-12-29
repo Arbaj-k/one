@@ -21,6 +21,11 @@ create index if not exists one_analytics_events_created_idx
 alter table public.one_analytics_events enable row level security;
 revoke all on public.one_analytics_events from public;
 grant insert on public.one_analytics_events to anon, authenticated;
+grant select on public.one_analytics_events to authenticated;
+drop policy if exists one_analytics_events_admin_read on public.one_analytics_events;
+create policy one_analytics_events_admin_read
+  on public.one_analytics_events for select to authenticated
+  using ((select auth.jwt()->'app_metadata'->>'analytics_admin') = 'true');
 drop policy if exists one_analytics_events_insert_valid on public.one_analytics_events;
 create policy one_analytics_events_insert_valid
   on public.one_analytics_events for insert to anon, authenticated
@@ -36,7 +41,7 @@ create policy one_analytics_events_insert_valid
 create or replace function public.get_one_retention_cohorts(p_days integer default 30)
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
