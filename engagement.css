@@ -2,3 +2,37 @@
 /* Honest weekly progress: activity is visible without punitive streak mechanics. */
 .one-momentum-week{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--white)}.one-momentum-week-head{display:flex;justify-content:space-between;gap:10px;font-size:11px}.one-momentum-week-head span,.one-momentum-week>small{color:var(--muted)}.one-momentum-week-track{height:7px;border-radius:99px;overflow:hidden;background:var(--bg)}.one-momentum-week-track>span{display:block;height:100%;border-radius:inherit;background:var(--blue);transition:width .2s ease}.one-momentum-week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.one-momentum-week-days span{display:grid;place-items:center;min-height:28px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:10px}.one-momentum-week-days span.is-active{background:var(--blue-light);border-color:var(--blue);color:var(--ink);font-weight:750}.one-momentum-week-days span.is-today{outline:2px solid var(--blue);outline-offset:1px}.one-momentum-week>small{font-size:10px;line-height:1.4}
 .one-momentum-week-head label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}.one-momentum-week-target{max-width:82px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);padding:5px 7px;font:inherit;font-size:10px}.one-momentum-week-count{font-size:11px;color:var(--muted)}
+/* High-contrast focus cards: keep text and controls readable in dark themes. */
+.one-momentum-card .one-momentum-head{align-items:center;gap:14px}
+.one-momentum-card .one-momentum-head>div{min-width:0;flex:1}
+.one-momentum-card .one-momentum-head .eyebrow{color:#aebce0;font-weight:800;letter-spacing:.14em}
+.one-momentum-card .one-momentum-head h2{color:#fff;font-size:clamp(17px,2vw,21px);line-height:1.25}
+.one-momentum-card .one-momentum-head p{color:#d5def2;font-size:13px;line-height:1.5}
+.one-momentum-card .one-momentum-change{flex:0 0 auto;min-width:64px;min-height:40px;text-align:center;background:#fff;color:#101a36;border:1px solid #c8d3ee;font-size:12px}
+.one-momentum-card .one-momentum-next{background:#101b3a;border:1px solid #526aab;color:#fff;padding:16px;gap:10px}
+.one-momentum-card .one-momentum-next b{color:#fff;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.one-momentum-card .one-momentum-next span{color:#dce5fb;font-size:13px;line-height:1.5}
+.one-momentum-card .one-momentum-primary{background:#4169f5;color:#fff;border:1px solid #8ba5ff;min-height:42px;padding:10px 15px;font-size:13px}
+.one-momentum-card .one-momentum-primary:focus-visible,.one-momentum-card .one-momentum-change:focus-visible,.one-momentum-card .one-momentum-week-target:focus-visible{outline:3px solid #a9c0ff;outline-offset:3px}
+.one-momentum-card .one-momentum-week{background:#101b3a;border:1px solid #526aab;color:#fff;padding:15px;gap:11px}
+.one-momentum-card .one-momentum-week-head{align-items:center;color:#fff;font-size:13px}
+.one-momentum-card .one-momentum-week-head b{color:#fff;font-size:14px}
+.one-momentum-card .one-momentum-week-head label{color:#dce5fb;font-size:12px}
+.one-momentum-card .one-momentum-week-target{background:#fff;color:#101a36;border:1px solid #b9c8ed;min-height:36px;max-width:92px;font-size:12px}
+.one-momentum-card .one-momentum-week-count{color:#e1e8fb;font-size:13px;font-weight:650}
+.one-momentum-card .one-momentum-week-track{height:9px;background:#344365}
+.one-momentum-card .one-momentum-week-track>span{background:#5b83ff}
+.one-momentum-card .one-momentum-week-days span{min-height:38px;background:#1b294b;border:1px solid #45577f;color:#dce5fb;font-size:12px;font-weight:700}
+.one-momentum-card .one-momentum-week-days span.is-active{background:#315fdc;border-color:#8eacff;color:#fff}
+.one-momentum-card .one-momentum-week-days span.is-today{outline:2px solid #91adff;outline-offset:2px}
+.one-momentum-card .one-momentum-week>small{color:#d2dcf3;font-size:12px;line-height:1.5}
+.one-momentum-card .one-momentum-foot,.one-momentum-card .one-momentum-feedback{color:#d2dcf3;font-size:12px}
+.one-momentum-card .one-momentum-feedback button{background:#fff;color:#101a36;border-color:#c8d3ee;font-size:11px;min-height:34px}
+@media(max-width:600px){
+ .one-momentum-card .one-momentum-head{align-items:flex-start}
+ .one-momentum-card .one-momentum-head h2{font-size:18px}
+ .one-momentum-card .one-momentum-head p{font-size:13px}
+ .one-momentum-card .one-momentum-next,.one-momentum-card .one-momentum-week{padding:13px}
+ .one-momentum-card .one-momentum-week-days{gap:5px}
+ .one-momentum-card .one-momentum-week-days span{min-height:36px;font-size:11px}
+}
