@@ -204,3 +204,11 @@ html body #page-content .daily-planner-reference .daily-empty-add-task{display:i
 .today-recap-stats strong{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
 .today-recap-stats span{font-size:12px;color:var(--muted,#777);overflow-wrap:anywhere}
 @media(max-width:560px){.today-recap-stats{gap:7px}.today-recap-stats>div{padding:9px}.today-recap-stats span{font-size:11px}}
+
+/* Student planner dashboard card */
+.today-student-tools{margin-top:14px}
+.today-student-tools header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.today-student-tools header h2{margin:0}
+.today-student-tools header p{margin:5px 0 0;color:var(--muted,#777)}
+.today-student-actions{display:flex;flex-wrap:wrap;gap:14px}
+@media(max-width:560px){.today-student-actions{gap:8px;flex-direction:column;align-items:flex-start}}
