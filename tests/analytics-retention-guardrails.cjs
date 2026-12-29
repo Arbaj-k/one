@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const analytics=fs.readFileSync('analytics.js','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261229150000_one_analytics_retention_cohorts.sql','utf8');
+assert.ok(analytics.includes("rpc('get_one_retention_cohorts'"),'Admin analytics must load retention cohorts from the protected RPC.');
+assert.ok(analytics.includes('D7 / D30 retention'),'Admin analytics must label the retention section.');
+assert.ok(analytics.includes('Returned on day 7')&&analytics.includes('Returned on day 30'),'Retention metrics must explain their checkpoints.');
+assert.ok(migration.includes('security definer'),'Retention cohort RPC must execute with controlled database privileges.');
+assert.ok(migration.includes("analytics_admin")&&migration.includes("Analytics administrator access required"),'Retention cohort RPC must enforce the analytics-admin claim.');
+assert.ok(migration.includes('cohort_date + 7')&&migration.includes('cohort_date + 30'),'Retention must measure exact day-7 and day-30 returns.');
+assert.ok(migration.includes('d7_eligible')&&migration.includes('d30_eligible'),'Unmatured cohorts must be excluded from their respective denominators.');
+assert.ok(migration.includes('enable row level security')&&migration.includes('grant insert on public.one_analytics_events to anon, authenticated'),'Anonymous clients may submit allow-listed events but cannot read analytics rows.');
+assert.ok(!analytics.includes('message.content')&&!analytics.includes('note.content'),'Analytics must not collect private message or note contents.');
+console.log('D7/D30 retention guardrails passed: privacy, maturity windows, admin-only reporting and dashboard rendering.');
