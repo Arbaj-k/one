@@ -346,7 +346,6 @@ async function fileToBase64(blob){
  });
 }
 
-const WORKSPACE_STORE_KEY='latest';
 let workspaceWriteQueue=Promise.resolve();
 function saveWorkspaceSnapshot(snapshot){
  const safeCopy=JSON.parse(JSON.stringify(migrateData(snapshot)));
