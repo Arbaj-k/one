@@ -192,3 +192,15 @@ html body #page-content .daily-planner-reference .daily-empty-add-task{display:i
 .task-progress-copy>b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
 .task-progress-native{display:block;width:100%;height:8px;border:0;border-radius:999px;overflow:hidden;accent-color:var(--blue,#526fe8)}
 @media(max-width:560px){.task-progress-panel{padding:14px}}
+
+/* Monthly recap story card */
+.today-monthly-recap{margin-top:14px}
+.today-monthly-recap header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.today-monthly-recap header h2{margin:0}
+.today-monthly-recap header p{margin:5px 0 0;color:var(--muted,#777)}
+.today-recap-spark{font-size:24px;line-height:1}
+.today-recap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.today-recap-stats>div{min-width:0;padding:12px;border:1px solid var(--border,rgba(120,120,120,.18));border-radius:13px;display:flex;flex-direction:column;gap:5px}
+.today-recap-stats strong{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
+.today-recap-stats span{font-size:12px;color:var(--muted,#777);overflow-wrap:anywhere}
+@media(max-width:560px){.today-recap-stats{gap:7px}.today-recap-stats>div{padding:9px}.today-recap-stats span{font-size:11px}}
