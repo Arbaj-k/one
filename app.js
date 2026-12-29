@@ -1147,7 +1147,15 @@ function overview(){
  const open=(data.tasks||[]).filter(t=>!t.done);
  const due=open.filter(t=>t.due&&t.due>=todayDate).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
  const overdue=open.filter(t=>t.due&&t.due<todayDate).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,2);
-
+ const localDateKey=value=>{const d=new Date(Number(value));return Number.isFinite(d.getTime())?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):''};
+ const completedToday=(data.tasks||[]).filter(t=>localDateKey(t.completedAt||t.lastCompletedAt)===todayDate);
+ const todayTaskMap=new Map();
+ (data.tasks||[]).filter(t=>t.due===todayDate).forEach(t=>todayTaskMap.set(t.id,t));
+ completedToday.forEach(t=>todayTaskMap.set(t.id,t));
+ const todayTaskTotal=todayTaskMap.size,todayTaskDone=[...todayTaskMap.values()].filter(t=>localDateKey(t.completedAt||t.lastCompletedAt)===todayDate).length;
+ const todayProgressPct=todayTaskTotal?Math.round(todayTaskDone/todayTaskTotal*100):0;
+ const todayProgressMessage=todayTaskTotal===0?'Choose one useful task to get started.':todayTaskDone===todayTaskTotal?'You’re done for today. You can stop here.':(todayTaskTotal-todayTaskDone)+' task'+(todayTaskTotal-todayTaskDone===1?'':'s')+' left in today’s plan.';
+ 
  const spend=(data.expenses||[]).filter(e=>(e.kind||'expense')==='expense'&&e.date?.startsWith(month)).reduce((n,e)=>n+Number(e.amount||0),0);
  const budget=(data.moneyBudgets||[]).find(x=>x.month===month),limit=(Number(budget?.amount)||Number(data.moneySettings?.baseMonthlyBudget)||0)+(Array.isArray(budget?.adjustments)?budget.adjustments.reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0):0),budgetPct=limit?Math.min(100,Math.round(spend/limit*100)):0;
  const unpaid=(data.upcomingBills||[]).filter(b=>!b.paid),billTotal=unpaid.reduce((n,b)=>n+Math.max(0,Number(b.amount)||0),0);
@@ -1161,6 +1169,11 @@ function overview(){
  const dateLabel=new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
  return `<div class="home-dashboard today-mobile-dashboard">
   <section class="today-greeting"><div class="today-greeting-top"><div><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1></div><button type="button" class="today-search-launch" data-page="search" aria-label="Search everything in One"><span aria-hidden="true">⌕</span><span>Search anything</span><kbd>Ctrl K</kbd></button></div></section>
+  <section class="today-card today-progress-card" aria-label="Today’s progress">
+   <header><div><h2>Today’s progress</h2><p>${todayProgressMessage}</p></div><strong>${todayProgressPct}%</strong></header>
+   <div class="today-progress-track" role="progressbar" aria-label="Tasks completed today" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${todayProgressPct}"><span style="width:${todayProgressPct}%"></span></div>
+   <footer><span>${todayTaskDone} of ${todayTaskTotal} completed</span><button type="button" data-page="tasks">${todayTaskTotal&&todayTaskDone===todayTaskTotal?'Review completed tasks':'Open today’s plan'} →</button></footer>
+  </section>
   <div id="daily-briefing-panel" hidden>${dailyBriefingMarkup(todayDate)}</div>
   <section class="today-stat-grid today-hero-stats" aria-label="Your day at a glance">
    <button type="button" class="stat-card" data-page="tasks"><span class="stat-card-top"><span class="stat-label">Tasks remaining</span><span class="stat-icon" aria-hidden="true">✓</span></span><strong class="stat-number">${open.length}</strong><span class="stat-note">${overdue.length} overdue</span></button>
