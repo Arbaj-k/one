@@ -21,6 +21,11 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   });
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
+  // Optional onboarding must save a chosen focus and remain available after reload.
+  await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
+  await page.locator('.one-momentum-goal[data-goal="plan"]').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').engagementPrefs?.goal==='plan');
+  assert.ok((await page.locator('.one-momentum-card').innerText()).includes('Plan my day'),'Choosing a focus must render the matching dashboard card.');
   await page.waitForSelector('#up-cmd-btn',{state:'attached',timeout:10000});
   await page.keyboard.press('Control+k');
   await page.waitForSelector('#one-cmd-palette');
@@ -48,10 +53,21 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const overdueLoan={id:'browser-overdue-loan',person:'Meera',description:'Old loan',kind:'lent',amount:450,date:overdueDay,dueDate:overdueDay};
     const splitLedger={id:'browser-split-ledger',person:'Rahul',description:'Trip dinner share',kind:'lent',amount:300,date:date,splitBillId:splitId};
     const splitBill={id:splitId,title:'Browser trip dinner',payer:'You',date,createdAt:Date.now(),total:600,participants:[{name:'You',share:300},{name:'Rahul',share:300}],method:'equal'};
-    localStorage.setItem('student-brain-data-v1-guest',JSON.stringify({schemaVersion:4,notes:[],tasks:[reminder,overdueTask],projects:[],expenses:[overdueLoan,splitLedger],splitBills:[splitBill],messages:[],studySessions:[],documents:[],memories:[],notifications:[]}));
+    const existing=JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}');
+    const completedTask={id:'browser-completed-task',title:'Completed this week',done:true,completedAt:Date.now(),created:Date.now()-1000,updated:Date.now()};
+    localStorage.setItem('student-brain-data-v1-guest',JSON.stringify({schemaVersion:4,engagementPrefs:existing.engagementPrefs,notes:[],tasks:[reminder,overdueTask,completedTask],projects:[],expenses:[overdueLoan,splitLedger],splitBills:[splitBill],messages:[],studySessions:[],documents:[],memories:[],notifications:[]}));
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
+  await page.waitForSelector('.one-momentum-card');
+  const focusText=await page.locator('.one-momentum-card').innerText();
+  assert.ok(focusText.includes('Plan my day'),'Saved onboarding focus must survive a reload.');
+  assert.ok(focusText.includes('Completed this week')||focusText.includes('1 tasks completed this week'),'Progress must count completed work from the current week.');
+  assert.ok(focusText.includes('1 completed today'),'Dashboard must show completed-today progress.');
+  assert.ok(focusText.includes('Overdue attention task'),'The chosen focus should surface a relevant next task.');
+  await page.locator('.one-momentum-primary').click();
+  await page.waitForFunction(()=>location.pathname.includes('/tasks')||location.search.includes('page=tasks')||document.querySelector('[data-page="tasks"].active'));
+  await page.locator('.back-home-icon').click();
   assert.ok(await page.locator('#page-content').innerText().then(t=>t.includes('Good to see you again')));
   const attentionText=(await Promise.all([page.locator('.today-up-next[aria-label]').innerText(),page.locator('.today-up-next').innerText(),page.locator('.today-followups').innerText()])).join(' ');
   for (const label of ["Today's priorities",'Overdue attention task','Udhaar & repayments','Meera','450']) {
@@ -257,6 +273,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     shortcuts:[...document.querySelectorAll('#page-content [data-page]')].filter(x=>getComputedStyle(x).display!=='none').length
   }));
   assert.ok(mobileLayout.createVisible,'Mobile Home quick-create action must be visible');
+  assert.ok(await mobile.locator('.one-momentum-card').isVisible(),'Onboarding/progress card must remain visible on a mobile viewport.');
+  const focusMobile=await mobile.locator('.one-momentum-card').boundingBox();
+  assert.ok(focusMobile&&focusMobile.width<=390,'Focus card must fit the 390px mobile viewport.');
   assert.ok(mobileLayout.shortcuts>=4,'Home must expose reachable task, vault and money shortcuts.');
   assert.ok(mobileLayout.documentWidth<=mobileLayout.viewport+1,'Mobile layout must not overflow horizontally');
   const mobileRoutes=[
