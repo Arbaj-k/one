@@ -32,7 +32,7 @@
   const pendingToday=tasks.filter(t=>t.due&&t.due<=ctx.today());
   const completedToday=(ctx.data.tasks||[]).filter(t=>localDate(t.completedAt||t.lastCompletedAt)===ctx.today()).length;
   const weekCount=weeklyCompleted(ctx.data,ctx.today());
-  const habits=(ctx.data.habits||[]).length;
+  const habits=(ctx.data.habits||[]).length;\n  const weekStart=new Date(ctx.today()+'T12:00:00');weekStart.setDate(weekStart.getDate()-6);\n  const weekStartKey=weekStart.getFullYear()+'-'+String(weekStart.getMonth()+1).padStart(2,'0')+'-'+String(weekStart.getDate()).padStart(2,'0');\n  const weekDays=Array.from({length:7},(_,index)=>{const date=new Date(weekStart);date.setDate(date.getDate()+index);const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');const count=(ctx.data.tasks||[]).filter(t=>t.done&&localDate(t.completedAt||t.lastCompletedAt)===key).length;return {key,count,label:['M','T','W','T','F','S','S'][(date.getDay()+6)%7],today:key===ctx.today()}});\n  const activeDays=weekDays.filter(day=>day.count>0).length;\n  const weeklyGoal=Math.max(1,Math.min(7,Number(prefs.weeklyGoal)||5));\n  const weeklyProgress=Math.min(100,Math.round(activeDays/weeklyGoal*100));
   const panel=document.createElement('section');
   panel.className='today-card one-momentum-card';
   panel.setAttribute('aria-labelledby','one-momentum-title');
