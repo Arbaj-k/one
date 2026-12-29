@@ -103,3 +103,26 @@
     font-size:13px;
   }
 }
+
+
+/* Hard override for the Your Focus next-step CTA in all theme layers. */
+html body.kuro #page-content .one-momentum-card .one-momentum-next button.one-momentum-primary,
+html body.kuro #page-content .one-momentum-card .one-momentum-next .one-momentum-primary{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  background-color:#4169f5!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.25)!important;
+  border:1px solid #c4d2ff!important;
+  min-height:46px!important;
+  padding:11px 18px!important;
+  font-size:14px!important;
+  font-weight:800!important;
+}
+html body.kuro #page-content .one-momentum-card .one-momentum-next button.one-momentum-primary:hover{
+  background-color:#3158df!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+}
