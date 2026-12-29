@@ -181,3 +181,16 @@ html body #page-content .daily-planner-reference .daily-new-task-primary,.daily-
 html body #page-content .daily-planner-reference .daily-task-empty-state{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
 html body #page-content .daily-planner-reference .daily-empty-add-task{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:11px;font:600 14px/1.2 inherit;cursor:pointer}
 @media(max-width:700px){html body #page-content .daily-planner-reference .daily-planner-reference-heading{flex-wrap:wrap!important}html body #page-content .daily-planner-reference .daily-task-header-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}html body #page-content .daily-planner-reference .daily-task-header-actions button{flex:1 1 auto}}
+
+
+/* Task progress: show real completion without streak pressure. */
+.task-progress-panel{margin:0 0 18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
+.task-progress-copy{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.task-progress-copy>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px}
+.task-progress-copy strong{font-size:14px;font-weight:750;color:var(--text)}
+.task-progress-copy span,.task-progress-panel p{font-size:12px;color:var(--muted)}
+.task-progress-copy>b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
+.task-progress-track{height:8px;overflow:hidden;border-radius:999px;background:var(--line)}
+.task-progress-track>span{display:block;height:100%;border-radius:inherit;background:var(--blue,#526fe8);transition:width .25s ease}
+.task-progress-panel p{margin:9px 0 0;line-height:1.5}
+@media(max-width:560px){.task-progress-panel{padding:14px}.task-progress-copy>div{gap:5px;flex-direction:column}}
