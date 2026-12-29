@@ -461,7 +461,7 @@ assert.ok(habitCss.includes('@media(max-width:600px)'), 'Habit tracker should be
 assert.ok(source.includes('function habitScheduledOn('), 'Habit schedules should define active days');
 assert.ok(source.includes("schedule==='weekdays'"), 'Weekday schedule should be supported');
 assert.ok(source.includes("schedule==='weekends'"), 'Weekend schedule should be supported');
-assert.ok(source.includes('habit-reminder-toggle'), 'Habit reminders should be configurable');
+assert.ok(habitsSource.includes('habit-reminder-toggle'), 'Habit reminders should be configurable');
 assert.ok(source.includes("One · Habit reminder"), 'Habit reminders should enter the notification scheduler');
 assert.ok(habitsSource.includes('habitMissed'), 'Weekly review should count missed scheduled check-ins');
 assert.ok(source.includes('function habitCalendarMarkup('), 'Habits should include a monthly calendar');
