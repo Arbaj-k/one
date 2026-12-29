@@ -78,7 +78,7 @@ const oneRouteModuleAssets={
  loans:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
  habits:[['habits.js?v=20261229-lazy-habits1','__oneHabitsLoaded']],
  weekly:[['habits.js?v=20261229-lazy-habits1','__oneHabitsLoaded']],
- engagement:[['engagement.js?v=20261229-pdf-psychology3','__oneEngagementLoaded']]
+ engagement:[['engagement.js?v=20261229-accessible-progress1','__oneEngagementLoaded']]
 };
 function ensureOneStylesheet(href,marker){
  let link=document.querySelector('link[data-one-style="'+marker+'"]');
