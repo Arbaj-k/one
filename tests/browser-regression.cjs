@@ -288,7 +288,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // not the production IntersectionObserver's viewport-prefetch behaviour.
   await page.addInitScript(()=>{window.IntersectionObserver=class{observe(){}unobserve(){}disconnect(){}}});
   const perfSamples=[];
-  for(const [route,selector,expected] of [['tasks','.task-entry',200],['notes','.note-card',200],['expenses','.money-transaction-row',200]]){
+  for(const [route,selector,expected] of [['tasks','.daily-task-card',200],['notes','.note-card',200],['expenses','.money-transaction-row',200]]){
     const started=Date.now();
     await page.goto('http://127.0.0.1:4173/'+route+'/',{waitUntil:'domcontentloaded'});
     await page.waitForSelector(selector,{timeout:10000});
