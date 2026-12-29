@@ -33,6 +33,7 @@ const dynamicScripts = new Set([
   'loan-sharing.js',
   'profile.js',
   'analytics.js',
+  'habits.js',
   'engagement.js'
 ]);
 assert.ok(app.includes("script.src='group-trip.js'"), 'Group Trip must remain lazy-loaded by the app');
