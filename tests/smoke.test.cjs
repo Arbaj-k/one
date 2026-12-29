@@ -480,6 +480,7 @@ assert.ok(habitCss.includes('.habit-schedule-fields'), 'Habit schedule fields sh
 // PDF-inspired engagement: user-chosen onboarding and a useful next action, without forced loops.
 const engagementSource=fs.readFileSync('engagement.js','utf8');
 const engagementCss=fs.readFileSync('engagement.css','utf8');
+const engagementWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(source.includes("engagement:[['engagement.js?v=20261229-pdf-psychology1'"), 'Engagement module should load on demand');
 assert.ok(source.includes("if(page==='overview')ensureOneRouteModules('engagement')"), 'Engagement layer should mount on the dashboard');
 assert.ok(engagementSource.includes('What would you like One to help with first?'), 'Onboarding should ask one actionable goal question');
@@ -488,5 +489,5 @@ assert.ok(engagementSource.includes('Your planned work is complete for today.'),
 assert.ok(engagementSource.includes('Is this focus useful?'), 'Personalization should include relevance feedback');
 assert.ok(engagementSource.includes('tasks completed this week'), 'Progress should reflect completed work, not app opens');
 assert.ok(engagementSource.includes('window.OneEngagement={mount}'), 'Engagement module should expose its dashboard mount');
-assert.ok(service.includes('"./engagement.js"')&&service.includes('"./engagement.css"'), 'Engagement assets should be precached for PWA use');
+assert.ok(engagementWorker.includes('"./engagement.js"')&&engagementWorker.includes('"./engagement.css"'), 'Engagement assets should be precached for PWA use');
 assert.ok(engagementCss.includes('.one-momentum-goals'), 'Personalized goal choices should be styled');
