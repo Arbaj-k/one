@@ -4058,6 +4058,7 @@ async function checkTaskReminders(){
   else new Notification(title,{body,tag});
  };
  const currentDate=today(),tomorrowDate=addDaysToDate(currentDate,1);
+ const taskAlertCap=Math.max(1,Math.min(50,Number(prefs.maxTaskAlertsPerDay)||10));let taskAlertsSent=Object.keys(shown).filter(key=>key.startsWith('task-')&&key.includes('-'+currentDate+'-')).length;
  for(const task of (data.tasks||[])){
   if(task.done||task.paused||!task.due)continue;
   const snoozed=task.snoozedUntil?Date.parse(task.snoozedUntil):NaN,lead=Math.max(0,Number(task.notifyBeforeMinutes)||0)*60000;
@@ -4072,12 +4073,12 @@ async function checkTaskReminders(){
    if(new Intl.DateTimeFormat('en-CA',{timeZone:workspaceTimezone(),year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(when))!==currentDate)continue;
   }
   const key='task-'+task.id+'-'+occurrence+'-'+String(task.reminderTime||'09:00')+'-'+lead+(Number.isFinite(snoozed)?'-snooze-'+snoozed:'');
-  if(!shown[key]&&when!==null&&now>=when&&now<when+24*60*60*1000){
+  if(!shown[key]&&taskAlertsSent<taskAlertCap&&when!==null&&now>=when&&now<when+24*60*60*1000){
    const linkedNote=(data.notes||[]).find(n=>n.id===task.relatedNoteId),linkedDoc=(data.documents||[]).find(d=>d.id===task.relatedDocumentId);
    const linkText=linkedNote?' · Note: '+(linkedNote.title||'Saved note'):linkedDoc?' · Document: '+(linkedDoc.name||'Saved document'):'';
    try{addAppNotification({title:'One · Task reminder',body:task.title+' · Due '+dateFmt(occurrence)+' at '+(task.reminderTime||'09:00')+linkText,type:'task',taskId:task.id,tag:key,relatedType:linkedNote?'note':linkedDoc?'document':null,relatedId:linkedNote?.id||linkedDoc?.id||null});
     if('Notification' in window&&Notification.permission==='granted'){const reg=await navigator.serviceWorker?.ready,url='./?open=task&id='+encodeURIComponent(task.id);if(reg?.showNotification)await reg.showNotification('One · Task reminder',{body:task.title+' is due '+(lead?'soon':'today')+'.'+linkText,icon:'./icons/student-brain.svg',tag:key,data:{url}});else new Notification('One · Task reminder',{body:task.title+' is due today.'})}
-    shown[key]=true;
+    shown[key]=true;taskAlertsSent++;
    }catch(err){console.warn("Operation failed; diagnostic details redacted.")}
   }
  }
