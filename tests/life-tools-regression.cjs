@@ -75,7 +75,7 @@ assert.ok(!appSourceForLoans.includes('loan-share-whatsapp'),'Removed friend-sha
 for(const label of ['You lent','Returned to you','You borrowed','You repaid'])assert.ok(loanSource.includes(label),'Udhaar ledger should clearly label: '+label);
 assert.ok(loanSource.includes('[...p.records].sort'),'Each friend card should show the full transaction ledger, not only the latest four entries');
 
-assert.ok(source.includes("if(ctx.page==='overview'){home(root)}"), 'Overview may add Monthly Recap and Career tools without rendering Quick Capture');
+assert.ok(source.includes('window.OneLifeTools={enhance,open,recap:stats'), 'Monthly Recap data and open action must remain available without injecting Quick Capture into the overview');
 assert.ok(!source.includes('refreshHomeScratchpad'), 'Quick Capture scratchpad must not be injected into the homepage');
 assert.ok(source.includes('async function saveCaptureRecord('), 'Quick Capture must have an independent IndexedDB save path');
 assert.ok(source.includes("function invalidateCaptureLoad(){captureLoadGeneration++;captureLoadPromise=null;captureLoadWorkspace=''}"), 'Quick Capture must invalidate cached records after writes');
