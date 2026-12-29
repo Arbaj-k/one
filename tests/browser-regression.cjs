@@ -284,6 +284,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const snapshot={schemaVersion:4,notes:Array.from({length:200},(_,i)=>({id:'perf-note-'+i,title:'Performance note '+i,content:'Synthetic note content for scrolling benchmark. '.repeat(3),subject:'Benchmark',created:now-i,updated:now-i})),tasks:Array.from({length:200},(_,i)=>({id:'perf-task-'+i,title:'Performance task '+i,category:'Benchmark',due,done:false,created:now-i,updated:now-i})),expenses:Array.from({length:200},(_,i)=>({id:'perf-money-'+i,kind:'expense',description:'Performance transaction '+i,category:'Benchmark',amount:100+i,date:transactionDate})),projects:[],routines:[],people:[],splitBills:[],moneyBudgets:[],moneySettings:{currentBalance:10000},upcomingBills:[],messages:[],studySessions:[],documents:[],memories:[],notifications:[],deletedRecords:[],deletedCloudDocuments:[],habits:[],focusSessions:[],categoryBudgets:[]};
     localStorage.setItem('student-brain-data-v1-guest',JSON.stringify(snapshot));
   });
+  // Keep this benchmark deterministic: exercise the explicit load-more control,
+  // not the production IntersectionObserver's viewport-prefetch behaviour.
+  await page.addInitScript(()=>{window.IntersectionObserver=class{observe(){}unobserve(){}disconnect(){}}});
   const perfSamples=[];
   for(const [route,selector,expected] of [['tasks','.daily-task-card',200],['notes','.note-card',200],['expenses','.money-transaction-row',200]]){
     const started=Date.now();
