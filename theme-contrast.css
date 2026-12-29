@@ -186,3 +186,15 @@ body.kuro #page-content .task-share-menu-pop>button:focus-visible{
     max-width:min(80vw,220px)!important;
   }
 }
+
+
+/* Tasks page: expose the native Share disclosure trigger to keyboard users. */
+body.kuro #page-content .task-share-menu>summary:focus-visible{
+  outline:3px solid var(--k-focus)!important;
+  outline-offset:3px!important;
+  border-radius:8px!important;
+  background:var(--k-sunk)!important;
+}
+body.kuro #page-content .task-share-menu>summary:active{
+  background:var(--k-sunk)!important;
+}
