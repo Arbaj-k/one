@@ -84,3 +84,22 @@
   .one-momentum-card .one-momentum-foot,
   .one-momentum-card .one-momentum-feedback{font-size:13px}
 }
+
+
+/* Your Focus: make the weekly target selector comfortable to read and tap. */
+.one-momentum-card .one-momentum-week-target{
+  min-width:104px;
+  max-width:120px;
+  min-height:44px;
+  padding:8px 12px;
+  font-size:14px;
+  line-height:1.25;
+}
+@media(max-width:600px){
+  .one-momentum-card .one-momentum-week-target{
+    min-width:96px;
+    min-height:44px;
+    padding:8px 10px;
+    font-size:13px;
+  }
+}
