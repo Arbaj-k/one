@@ -117,3 +117,37 @@ body.kuro #page-content .task-entry .planner-check-circle{
     min-height:40px!important;
   }
 }
+
+/* Tasks page: make Open/Completed section headers easier to tap and scan. */
+body.kuro #page-content .task-accordion .task-section-toggle{
+  min-height:48px!important;
+  gap:12px!important;
+  padding:2px 0!important;
+}
+body.kuro #page-content .task-accordion .task-section-toggle h2{
+  font-size:15px!important;
+  line-height:1.4!important;
+}
+body.kuro #page-content .task-accordion .task-section-toggle>span:nth-of-type(1){
+  min-width:34px!important;
+  min-height:28px!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  font-size:13px!important;
+}
+body.kuro #page-content .task-accordion .task-section-toggle>span[aria-hidden="true"]{
+  min-width:28px!important;
+  min-height:36px!important;
+  display:grid!important;
+  place-items:center!important;
+  font-size:18px!important;
+}
+@media(max-width:520px){
+  body.kuro #page-content .task-accordion .task-section-toggle{
+    min-height:48px!important;
+    gap:8px!important;
+  }
+  body.kuro #page-content .task-accordion .task-section-toggle h2{
+    font-size:15px!important;
+  }
+}
