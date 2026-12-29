@@ -562,7 +562,7 @@ assert.ok(app.includes("filter(e=>e.date===selectedDate||e.dueDate===selectedDat
 assert.ok(app.includes('No tasks scheduled.') && app.includes('No money activity.'), 'Ask One date lookup must clearly report empty task and money results.');
 
 // Planner summary navigation and completion timestamp regressions.
-assert.ok(app.includes('data-action="planner-view" data-id="All" aria-label="Show all open tasks"'), 'Open task summary must open all open tasks.');
+assert.ok(app.includes('class="daily-show-open-tasks" type="button" data-action="planner-view" data-id="All">Show all open tasks') && app.includes("'planner-view':()=>{window.plannerView=id"), 'Show all open tasks control must navigate to the all-open-tasks planner view.');
 assert.ok(app.includes("if(completedView)items=filtered(completedTasks)"), 'Completed view must list completed tasks.');
 assert.ok(app.includes('task.completedAt=now'), 'Completing a task must record its completion timestamp.');
 assert.ok(app.includes('task-completed-at'), 'Completed tasks must display their completion time.');
