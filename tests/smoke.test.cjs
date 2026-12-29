@@ -449,7 +449,7 @@ assert.ok(source.includes('function habitPage()'), 'Daily Habits page should exi
 assert.ok(source.includes('function habitStreak('), 'Habit streak calculation should exist');
 assert.ok(source.includes('completedDates'), 'Habit check-ins should be stored by date');
 assert.ok(source.includes('toggle-habit-today'), 'Habit check-ins should be toggleable');
-assert.ok(source.includes('habitConsistency'), 'Weekly review should include habit consistency');
+assert.ok(habitsSource.includes('habitConsistency'), 'Weekly review should include habit consistency');
 assert.ok(source.includes('habits:habitPage'), 'Daily Habits page should be routable');
 assert.ok(source.includes("e.target.id==='habit-add-form'"), 'Habit creation form should submit');
 assert.ok(/weekly-review\.css(?:\?[^'\"]*)?/.test(html), 'Habit styles should load');
@@ -463,12 +463,12 @@ assert.ok(source.includes("schedule==='weekdays'"), 'Weekday schedule should be 
 assert.ok(source.includes("schedule==='weekends'"), 'Weekend schedule should be supported');
 assert.ok(source.includes('habit-reminder-toggle'), 'Habit reminders should be configurable');
 assert.ok(source.includes("One · Habit reminder"), 'Habit reminders should enter the notification scheduler');
-assert.ok(source.includes('habitMissed'), 'Weekly review should count missed scheduled check-ins');
+assert.ok(habitsSource.includes('habitMissed'), 'Weekly review should count missed scheduled check-ins');
 assert.ok(source.includes('function habitCalendarMarkup('), 'Habits should include a monthly calendar');
 assert.ok(source.includes('function habitFreezeDates('), 'Habit streak freezes should have validated date records');
 assert.ok(source.includes('use-habit-freeze'), 'Streak freeze use should require an explicit action');
 assert.ok(source.includes('Use this month’s streak freeze for'), 'Streak freeze should require confirmation');
-assert.ok(source.includes('habitRecovered'), 'Weekly review should report recovered days separately from completed check-ins');
+assert.ok(habitsSource.includes('habitRecovered'), 'Weekly review should report recovered days separately from completed check-ins');
 assert.ok(source.includes('function habitAnalyticsMarkup('), 'Habits should show monthly analytics');
 assert.ok(source.includes('function habitBestStreak('), 'Habit analytics should calculate historical best streaks');
 assert.ok(source.includes('Most consistent habit'), 'Habit analytics should identify the most consistent habit');
