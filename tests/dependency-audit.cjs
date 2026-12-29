@@ -62,14 +62,16 @@ for (const file of jsFiles) {
   if (excludedRuntimeFiles.has(file)) continue;
   assert.ok(directScripts.has(file) || dynamicScripts.has(file), 'Root JavaScript file is not reachable from the homepage: ' + file);
 }
-const lazyStylesheets = new Set(['one-life-tools.css', 'integrations.css', 'profile.css']);
+const lazyStylesheets = new Set(['one-life-tools.css', 'integrations.css', 'profile.css', 'engagement.css']);
 for (const file of cssFiles) {
   const directlyLoaded = html.includes(file);
   const loadedWithFeature = file === 'one-life-tools.css'
     ? app.includes("link.href='one-life-tools.css?v=")
     : file === 'integrations.css'
       ? /ensureOneStylesheet\(['"]integrations\.css(?:\?v=[^'"]+)?['"],['"]integrations['"]\)/.test(app)
-      : file === 'profile.css' && /route==='profile'\?ensureOneStylesheet\(['"]profile\.css['"],['"]profile['"]\)/.test(app);
+      : file === 'profile.css'
+        ? /route==='profile'\?ensureOneStylesheet\(['"]profile\.css['"],['"]profile['"]\)/.test(app)
+        : file === 'engagement.css' && /route==='engagement'\?ensureOneStylesheet\(['"]engagement\.css(?:\?v=[^'"]+)?['"],['"]engagement['"]\)/.test(app);
   assert.ok(directlyLoaded || loadedWithFeature, 'Root stylesheet is not reachable from the homepage: ' + file);
   if (lazyStylesheets.has(file)) {
     assert.ok(read('service-worker.js').includes('./' + file), 'Lazy-loaded stylesheet must remain available in the PWA cache: ' + file);
