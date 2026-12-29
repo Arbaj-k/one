@@ -22,6 +22,7 @@ alter table public.one_analytics_events enable row level security;
 revoke all on public.one_analytics_events from public;
 grant insert on public.one_analytics_events to anon, authenticated;
 grant select on public.one_analytics_events to authenticated;
+drop policy if exists "Only analytics admins can read events" on public.one_analytics_events;
 drop policy if exists one_analytics_events_admin_read on public.one_analytics_events;
 create policy one_analytics_events_admin_read
   on public.one_analytics_events for select to authenticated
