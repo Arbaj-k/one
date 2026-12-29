@@ -41,6 +41,28 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   for (const label of ['Add task','Save note','Log expense','Upload']) {
     assert.equal(await page.locator('.today-quick-grid button').filter({hasText:label}).count(),1,'Today quick action must be visible: '+label);
   }
+  // Click the dashboard quick actions and save through their real forms.
+  await page.locator('.today-quick-grid button[data-action="new-task"]').click();
+  let quickForm=page.locator('#edit-form');
+  await quickForm.locator('[name="title"]').fill('Dashboard quick action task');
+  await quickForm.locator('button[type="submit"]').click();
+  await quickForm.waitFor({state:'detached',timeout:10000});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').tasks?.some(t=>t.title==='Dashboard quick action task'));
+  await page.locator('.today-quick-grid button[data-action="new-expense"]').click();
+  quickForm=page.locator('#edit-form');
+  await quickForm.locator('[name="description"]').fill('Dashboard quick action expense');
+  await quickForm.locator('[name="amount"]').fill('35');
+  await quickForm.locator('[name="date"]').fill(new Date().toISOString().slice(0,10));
+  await quickForm.locator('button[type="submit"]').click();
+  await quickForm.waitFor({state:'detached',timeout:10000});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').expenses?.some(e=>e.description==='Dashboard quick action expense'));
+  await page.locator('.today-quick-grid button[data-action="new-note"]').click();
+  quickForm=page.locator('#edit-form');
+  await quickForm.locator('[name="title"]').fill('Dashboard quick action note');
+  await quickForm.locator('[name="content"]').fill('Saved directly from the dashboard.');
+  await quickForm.locator('button[type="submit"]').click();
+  await quickForm.waitFor({state:'detached',timeout:10000});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').notes?.some(n=>n.title==='Dashboard quick action note'));
   await page.evaluate(()=>{
     const shifted=new Date(Date.now()-2*60*1000);
     const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(shifted);
@@ -66,7 +88,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   assert.ok(focusText.includes('1 completed today'),'Dashboard must show completed-today progress.');
   assert.ok(focusText.includes('Overdue attention task'),'The chosen focus should surface a relevant next task.');
   await page.locator('.one-momentum-primary').click();
-  await page.waitForFunction(()=>location.pathname.includes('/tasks')||location.search.includes('page=tasks')||document.querySelector('[data-page="tasks"].active'));
+  await page.waitForSelector('.up-habits-card',{timeout:10000});
   await page.locator('.back-home-icon').click();
   assert.ok(await page.locator('#page-content').innerText().then(t=>t.includes('Good to see you again')));
   const attentionText=(await Promise.all([page.locator('.today-up-next[aria-label]').innerText(),page.locator('.today-up-next').innerText(),page.locator('.today-followups').innerText()])).join(' ');
