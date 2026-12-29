@@ -425,14 +425,17 @@ assert.ok(source.includes('visible.totalMatches=results.length'), 'Universal Sea
 assert.ok(source.includes('Showing \'+results.length+\' of \'+results.totalMatches+\' relevant matches'), 'Universal Search must distinguish displayed results from the actual match count');
 assert.ok(source.includes('function universalSearchSnippet(text,query)'), 'Universal Search should show matching context instead of arbitrary text prefixes');
 
-// Weekly Review should summarize saved records and be reachable from Today.
-assert.ok(source.includes('function weeklyReviewPage()'), 'Weekly Review page should exist');
-assert.ok(source.includes('const week=smartWeekSummary()'), 'Weekly Review should reuse the seven-day summary');
-assert.ok(source.includes('Completed tasks'), 'Weekly Review should show completed tasks');
-assert.ok(source.includes('Next 7 days'), 'Weekly Review should show upcoming priorities');
-assert.ok(source.includes('Spending breakdown'), 'Weekly Review should show spending by category');
-assert.ok(source.includes('Project progress'), 'Weekly Review should show project progress');
-assert.ok(source.includes('weekly:weeklyReviewPage'), 'Weekly Review should be a navigable page');
+// Weekly Review is extracted to the lazy-loaded habits module and remains reachable from Today.
+const habitsSource=fs.readFileSync('habits.js','utf8');
+assert.ok(source.includes('function weeklyReviewPage()'), 'Weekly Review route wrapper should exist');
+assert.ok(habitsSource.includes('function weeklyReviewPage(ctx)'), 'Weekly Review implementation should exist in its lazy module');
+assert.ok(habitsSource.includes('const week=smartWeekSummary()'), 'Weekly Review should reuse the seven-day summary');
+assert.ok(habitsSource.includes('Completed tasks'), 'Weekly Review should show completed tasks');
+assert.ok(habitsSource.includes('Next 7 days'), 'Weekly Review should show upcoming priorities');
+assert.ok(habitsSource.includes('Spending breakdown'), 'Weekly Review should show spending by category');
+assert.ok(habitsSource.includes('Project progress'), 'Weekly Review should show project progress');
+assert.ok(habitsSource.includes('weekly:weeklyReviewPage'), 'Weekly Review should be exposed by the lazy module');
+assert.ok(source.includes("habits:[['habits.js?v=20261229-lazy-habits1'"), 'Habits module should lazy-load');
 assert.ok(source.includes('data-page="weekly"'), 'Today dashboard should link to Weekly Review');
 const weeklyCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(weeklyCss.includes('.weekly-review-metrics'), 'Weekly Review should have summary metrics');
