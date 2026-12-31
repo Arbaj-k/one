@@ -10,7 +10,12 @@
     if (!/^(utm_|fbclid$|gclid$)/i.test(key)) hasAppParam = true;
   });
   if (hasAppParam) return;
-  try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
+  function wasWelcomed() {
+    try { if (localStorage.getItem(KEY) === '1') return true; } catch (e) {}
+    try { if (sessionStorage.getItem(KEY) === '1') return true; } catch (e) {}
+    return false;
+  }
+  if (wasWelcomed()) return;
 
   var host = document.createElement('div');
   host.id = 'onebuddy-welcome';
@@ -47,6 +52,7 @@
     '</ul><button type="button">Get started</button><p class="foot">Your workspace is ready when you are.</p></main></div>';
 
   var previousInert = false;
+  var previousFocus = document.activeElement;
   function activate() {
     if (!host.isConnected) return;
     if (document.body) {
@@ -57,9 +63,12 @@
     if (button) button.focus();
   }
   root.querySelector('button').addEventListener('click', function () {
-    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(KEY, '1'); } catch (e) {
+      try { sessionStorage.setItem(KEY, '1'); } catch (ignored) {}
+    }
     host.remove();
     if (document.body) document.body.inert = previousInert;
+    if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
   });
   host.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {
