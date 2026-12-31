@@ -16,7 +16,7 @@ const checks=[
  ['balance save action validates and persists',/save-money-balance':\(\)=>\{[\s\S]*data\.moneySettings\.currentBalance=Number\(raw\)/],
  ['balance save records a field timestamp without replacing the base budget',/currentBalanceUpdatedAt=Date\.now\(\)/],
  ['base budget save reads latest cloud workspace before applying edits',/save-money-budget':async\(\)=>\{[\s\S]*select\('workspace_data'\)[\s\S]*mergeWorkspaceSnapshots\(data,remoteRow\.workspace_data\)/],
- ['base budget save uses a timestamp newer than the latest cloud value',/remoteStamp=Number\(data\.moneySettings\.baseMonthlyBudgetUpdatedAt\)\|\|0,savedAt=Math\.max\(Date\.now\(\),remoteStamp\+1,Number\(existing\?\.updated\|\|0\)\+1\)/,
+ ['base budget save uses a timestamp newer than the latest cloud value',/remoteStamp=Number\(data\.moneySettings\.baseMonthlyBudgetUpdatedAt\)\|\|0,savedAt=Math\.max\(Date\.now\(\),remoteStamp\+1,Number\(existing\?\.updated\|\|0\)\+1\)/],
  ['base budget save records its own timestamp and stable monthly record id',/baseMonthlyBudgetUpdatedAt=savedAt[\s\S]*id:'budget-'\+month/],
  ['cloud merge preserves finance settings field by field',/key==='moneySettings'[\s\S]*currentBalanceUpdatedAt[\s\S]*baseMonthlyBudgetUpdatedAt/],
  ['monthly budget records merge by month instead of changing JSON identity',/key==='moneyBudgets'&&item\?\.month\?'month:'\+item\.month/],
