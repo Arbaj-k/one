@@ -1,11 +1,23 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One</title></head><body><script>
-(function(){
- const path=location.pathname;
- const base='/one/';
- const route=path.startsWith(base)?path.slice(base.length):path.slice(1);
- const params=new URLSearchParams(location.search);
- params.set('route',route.split('/').filter(Boolean).join('/')||'overview');
- location.replace(base+'?'+params.toString()+location.hash);
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  var path = window.location.pathname || '/';
+  // GitHub Pages historically served the app from /one/. The custom
+  // domain serves it from the origin root, so never redirect back to /one/.
+  var route = path.replace(/^\/one(?:\/|$)/i, '/').replace(/^\/+|\/+$/g, '');
+  var params = new URLSearchParams(window.location.search);
+  params.set('route', route || 'overview');
+  window.location.replace('/?' + params.toString() + window.location.hash);
 })();
-</script><p>Opening One…</p></body></html>
+</script>
+<p>Opening One…</p>
+</body>
+</html>
