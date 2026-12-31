@@ -487,7 +487,7 @@ assert.ok(engagementSource.includes('What would you like One to help with first?
 assert.ok(engagementSource.includes('data-skip'), 'Onboarding should be skippable');
 assert.ok(engagementSource.includes('Your planned work is complete for today.'), 'The dashboard should provide a clear stopping point');
 assert.ok(engagementSource.includes('Is this focus useful?'), 'Personalization should include relevance feedback');
-assert.ok(engagementSource.includes('tasks completed this week'), 'Progress should reflect completed work, not app opens');
+assert.ok(engagementSource.includes(' tasks completed · '), 'Progress should reflect completed work, not app opens');
 assert.ok(engagementSource.includes('window.OneEngagement={mount}'), 'Engagement module should expose its dashboard mount');
 assert.ok(engagementWorker.includes('"./engagement.js"')&&engagementWorker.includes('"./engagement.css"'), 'Engagement assets should be precached for PWA use');
 assert.ok(engagementCss.includes('.one-momentum-goals'), 'Personalized goal choices should be styled');
