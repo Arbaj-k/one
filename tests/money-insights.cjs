@@ -2,6 +2,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const app=fs.readFileSync('app.js','utf8');
+const styles=fs.readFileSync('styles.css','utf8');
 const loanSharing=fs.readFileSync('loan-sharing.js','utf8');
 const combined=app+'\\n'+loanSharing;
 const checks=[
@@ -29,8 +30,8 @@ const checks=[
  ['adding extra money preserves the current legacy base budget',/if\(!budget\)\{const inheritedBase=month===today\(\)\.slice\(0,7\)\?Math\.max\(0,Number\(data\.moneySettings\?\.baseMonthlyBudget\)\|\|0\):0;budget=\{id:'budget-'\+month,month,amount:inheritedBase,adjustments:\[\],updated:Date\.now\(\)\}/],
  ['budget spending is filtered to the selected month',/const monthRecords=all\.filter\(e=>e\.date\?\.startsWith\(month\)\)/],
  ['budget month filter is grouped beside the Budget & Savings heading',/titleBlock\('PLAN YOUR MONEY','Budget & Savings'[\s\S]*money-budget-month-filter[\s\S]*safeToSpendPanel\(\)/],
- ['base and extra numeric budget inputs have a compact max width',/money-budget-form input\[type="number"\][\s\S]*max-width:350px/],
- ['extra money form is visually separated from the base budget form',/money-budget-extra\{border-top:1px solid/],
+ ['base and extra numeric budget inputs have a compact max width',/money-budget-form input\[type="number"\][\s\S]*max-width:350px/,styles],
+ ['extra money form is visually separated from the base budget form',/money-budget-extra\{border-top:1px solid/,styles],
  ['unspent budget renders a formatted zero when no budget is set',/Unspent budget[\s\S]*money\(limit\?Math\.max\(0,remaining\):0\)/],
  ['Money navigation is the active parent for every financial route',/const moneyParentActive=\['expenses','spending','income','udhaar','splitBills','loans','budget','reports'\][\s\S]*activePage=moneyParentActive\?'expenses'/],
  ['expense form rejects zero and negative transaction amounts',/formType==='expense'&&\(!Number\.isFinite\(Number\(v\.amount\)\)\|\|Number\(v\.amount\)<=0\)/],
