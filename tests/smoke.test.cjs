@@ -481,7 +481,7 @@ assert.ok(habitCss.includes('.habit-schedule-fields'), 'Habit schedule fields sh
 const engagementSource=fs.readFileSync('engagement.js','utf8');
 const engagementCss=fs.readFileSync('engagement.css','utf8');
 const engagementWorker=fs.readFileSync('service-worker.js','utf8');
-assert.ok(source.includes("engagement:[['engagement.js?v=20261229-pdf-psychology1'"), 'Engagement module should load on demand');
+assert.ok(source.includes("engagement:[['engagement.js?v=20261229-focus-overdue1'"), 'Engagement module should load on demand');
 assert.ok(source.includes("if(page==='overview')ensureOneRouteModules('engagement')"), 'Engagement layer should mount on the dashboard');
 assert.ok(engagementSource.includes('What would you like One to help with first?'), 'Onboarding should ask one actionable goal question');
 assert.ok(engagementSource.includes('data-skip'), 'Onboarding should be skippable');
