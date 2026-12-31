@@ -18,6 +18,7 @@ const checks=[
  ['base budget save records its own timestamp and stable monthly record id',/baseMonthlyBudgetUpdatedAt=savedAt[\s\S]*id:'budget-'\+month/],
  ['cloud merge preserves finance settings field by field',/key==='moneySettings'[\s\S]*currentBalanceUpdatedAt[\s\S]*baseMonthlyBudgetUpdatedAt/],
  ['monthly budget records merge by month instead of changing JSON identity',/key==='moneyBudgets'&&item\?\.month\?'month:'\+item\.month/],
+ ['legacy base budget is scoped to current month only',/legacyBase=month===today\(\)\.slice\(0,7\)[\s\S]*baseLimit=budget\?Math\.max\(0,Number\(budget\.amount\)\|\|0\):legacyBase/],
  ['upcoming bill add action validates and persists',/add-upcoming-bill':\(\)=>\{[\s\S]*data\.upcomingBills\.push/],
  ['existing debt dashboard remains available',/function loanTracker\(\)/,loanSharing],
  ['split-bill ledger matches people independent of casing and whitespace',/ledger\.filter\(e=>normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(targetPerson\)\)/],
