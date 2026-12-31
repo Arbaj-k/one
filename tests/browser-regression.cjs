@@ -20,6 +20,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:'University library notice. Opening hours Monday to Friday, 9 AM to 5 PM.',transform:[1,0,0,1,10,100]}]}),cleanup(){}})})})};
   });
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  // The first-visit welcome dialog intentionally makes the app inert until
+  // the user opens the workspace. Dismiss it before exercising dashboard UI.
+  await page.locator('#onebuddy-welcome').evaluate(host=>host.shadowRoot.querySelector('button').click());
   await page.waitForSelector('#page-content');
   // Optional onboarding must save a chosen focus and remain available after reload.
   await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
