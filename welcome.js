@@ -42,14 +42,14 @@
     '</style>' +
     '<div class="page" role="dialog" aria-modal="true" aria-labelledby="onebuddy-welcome-title">' +
     '<main><img class="logo" src="/icons/student-brain.svg" alt=""><div class="name">OneBuddy</div>' +
-    '<div class="eyebrow">YOUR PERSONAL PRODUCTIVITY WORKSPACE</div>' +
-    '<h1 id="onebuddy-welcome-title">Your day, organised in one place.</h1>' +
-    '<p class="intro">Bring your tasks, notes, projects and everyday money records together. Spend less time keeping track and more time moving forward.</p>' +
+    '<div class="eyebrow">WELCOME TO ONEBUDDY</div>' +
+    '<h1 id="onebuddy-welcome-title">Good to have you here.</h1>' +
+    '<p class="intro">Keep today’s tasks, notes and spending in one place. Start with what you need to get done.</p>' +
     '<ul class="features">' +
-    '<li><span class="symbol" aria-hidden="true">✓</span><strong>Plan your day</strong><span class="detail">Manage tasks, priorities and what needs your attention.</span></li>' +
-    '<li><span class="symbol" aria-hidden="true">▤</span><strong>Keep it together</strong><span class="detail">Save notes and organise projects and documents.</span></li>' +
-    '<li><span class="symbol" aria-hidden="true">✦</span><strong>Track and ask</strong><span class="detail">Follow expenses and get help from Ask One.</span></li>' +
-    '</ul><button type="button">Get started</button><p class="foot">Your workspace is ready when you are.</p></main></div>';
+    '<li><span class="symbol" aria-hidden="true">✓</span><strong>Your tasks</strong><span class="detail">Add what you need to do and keep the important things in view.</span></li>' +
+    '<li><span class="symbol" aria-hidden="true">▤</span><strong>Your notes</strong><span class="detail">Keep useful thoughts, project details and documents close by.</span></li>' +
+    '<li><span class="symbol" aria-hidden="true">✦</span><strong>Your money</strong><span class="detail">Record spending and check in with Ask One when you need a hand.</span></li>' +
+    '</ul><button type="button">Open my workspace</button><p class="foot">You can change things as you go.</p></main></div>';
 
   var previousInert = false;
   var previousFocus = document.activeElement;
