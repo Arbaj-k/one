@@ -20,6 +20,7 @@ const checks=[
  ['monthly budget records merge by month instead of changing JSON identity',/key==='moneyBudgets'&&item\?\.month\?'month:'\+item\.month/],
  ['legacy base budget is scoped to current month only',/legacyBase=month===today\(\)\.slice\(0,7\)[\s\S]*baseLimit=budget\?Math\.max\(0,Number\(budget\.amount\)\|\|0\):legacyBase/],
  ['saving a historical budget does not overwrite the current-month base setting',/if\(month===today\(\)\.slice\(0,7\)\)\{data\.moneySettings\.baseMonthlyBudget=amount;data\.moneySettings\.baseMonthlyBudgetUpdatedAt=savedAt\}/],
+ ['adding extra money preserves the current legacy base budget',/if\(!budget\)\{const inheritedBase=month===today\(\)\.slice\(0,7\)\?Math\.max\(0,Number\(data\.moneySettings\?\.baseMonthlyBudget\)\|\|0\):0;budget=\{id:'budget-'\+month,month,amount:inheritedBase,adjustments:\[\],updated:Date\.now\(\)\}/],
  ['upcoming bill add action validates and persists',/add-upcoming-bill':\(\)=>\{[\s\S]*data\.upcomingBills\.push/],
  ['existing debt dashboard remains available',/function loanTracker\(\)/,loanSharing],
  ['split-bill ledger matches people independent of casing and whitespace',/ledger\.filter\(e=>normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(targetPerson\)\)/],
