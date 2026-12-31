@@ -465,12 +465,10 @@ function mergeWorkspaceSnapshots(localSnapshot,remoteSnapshot){
    if(Array.isArray(local[key])&&Array.isArray(remote[key])){
     const records=new Map();
     const stamp=item=>Math.max(Number(item?.updated)||0,Number(item?.created)||0,...['updated_at','updatedAt','modified_at','modifiedAt','created_at','createdAt'].map(k=>Date.parse(item?.[k]||'')||0));
-    const identity=item=>item?.id??(key==='moneyBudgets'&&item?.month?'month:'+item.month:JSON.stringify(item));
-    for(const item of remote[key])records.set(identity(item),item);
-    for(const item of local[key]){
-     const id=identity(item),existing=records.get(id);
-     if(!existing||stamp(item)>stamp(existing))records.set(id,item);
-    }
+    const identity=item=>key==='moneyBudgets'&&item?.month?'month:'+item.month:(item?.id??JSON.stringify(item));
+    const addRecord=item=>{const id=identity(item),existing=records.get(id);if(!existing||stamp(item)>=stamp(existing))records.set(id,item)};
+    for(const item of remote[key])addRecord(item);
+    for(const item of local[key])addRecord(item);
     merged[key]=Array.from(records.values());
    }else if(key==='moneySettings'){
     const localSettings=local.moneySettings&&typeof local.moneySettings==='object'?local.moneySettings:{};
