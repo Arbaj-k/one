@@ -22,6 +22,7 @@ const checks=[
  ['legacy base budget is scoped to current month only',/legacyBase=month===today\(\)\.slice\(0,7\)[\s\S]*baseLimit=budget&&Number\(budget\.amount\)>0\?Math\.max\(0,Number\(budget\.amount\)\|\|0\):legacyBase/],
  ['saving a historical budget does not overwrite the current-month base setting',/if\(month===today\(\)\.slice\(0,7\)\)\{data\.moneySettings\.baseMonthlyBudget=amount;data\.moneySettings\.baseMonthlyBudgetUpdatedAt=savedAt\}/],
  ['adding extra money preserves the current legacy base budget',/if\(!budget\)\{const inheritedBase=month===today\(\)\.slice\(0,7\)\?Math\.max\(0,Number\(data\.moneySettings\?\.baseMonthlyBudget\)\|\|0\):0;budget=\{id:'budget-'\+month,month,amount:inheritedBase,adjustments:\[\],updated:Date\.now\(\)\}/],
+ ['extra budget entries can be removed with confirmation and persistence',/delete-money-budget-extra':\(\)=>\{[\s\S]*adjustments\.splice\(index,1\);budget\.updated=Date\.now\(\);persist\(\);render\(\)/],
  ['upcoming bill add action validates and persists',/add-upcoming-bill':\(\)=>\{[\s\S]*data\.upcomingBills\.push/],
  ['existing debt dashboard remains available',/function loanTracker\(\)/,loanSharing],
  ['split-bill ledger matches people independent of casing and whitespace',/ledger\.filter\(e=>normalizeLoanPerson\(e\.person\)===normalizeLoanPerson\(targetPerson\)\)/],
