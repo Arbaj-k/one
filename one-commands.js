@@ -121,6 +121,7 @@
     function canHandle(text) {
       const query = String(text || '').trim();
       if (!query) return false;
+      if (navigationTarget(query)) return true;
 
       // Continue only an action that the user already explicitly started.
       // This includes YES/NO replies and the follow-up details for a reminder.
@@ -162,6 +163,12 @@
         return false;
       }
       try {
+        const targetPage = navigationTarget(text);
+        if (targetPage) {
+          openWorkspacePage(targetPage);
+          reply('Opening ' + targetPage.replace(/([A-Z])/g, ' $1').toLowerCase() + '.', true);
+          return true;
+        }
         // Convert an unambiguous natural-language commitment into the existing
         // local task command shape. Questions are filtered in canHandle first.
         const taskIntent = /^(?=.*(?:\b(?:kal|tomorrow|today|aaj|parso|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)?|subah|shaam|sham|raat)\b))(?=.*\b(?:jaana hai|jana hai|karna hai|karni hai|karne hain|submit karna|call karna|need to|have to|got to|should|must)\b).+/i.test(text)
