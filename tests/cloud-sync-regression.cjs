@@ -43,6 +43,24 @@ const remoteBudgetNewer={
 const budgetRemoteWins=context.mergeWorkspaceSnapshots(localBudgetOlder,remoteBudgetNewer);
 assert.equal(budgetRemoteWins.moneySettings.baseMonthlyBudget,12000,'Newer cloud base budget must win over stale local data');
 assert.equal(budgetRemoteWins.moneyBudgets.find(x=>x.month==='2027-01').amount,12000,'Newer cloud monthly budget record must win over stale local data');
+
+// For the current month, the canonical Base Budget setting must remain visible
+// even if adding extra money later updates the month record's timestamp.
+assert.equal(
+ context.baseMonthlyBudgetForMonth('2027-01',{amount:5000,updated:900},{baseMonthlyBudget:9000},'2027-01'),
+ 9000,
+ 'Current-month Base Budget must come from moneySettings, not a stale month amount whose timestamp was bumped by extra-budget edits'
+);
+assert.equal(
+ context.baseMonthlyBudgetForMonth('2026-12',{amount:5000,updated:900},{baseMonthlyBudget:9000},'2027-01'),
+ 5000,
+ 'Historical months must continue using their own month-keyed budget amount'
+);
+assert.equal(
+ context.baseMonthlyBudgetForMonth('2027-01',{amount:5000,updated:900},{baseMonthlyBudget:null},'2027-01'),
+ 5000,
+ 'Legacy current-month data must fall back to its month-keyed budget amount'
+);
 assert.ok(merged.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='deleted-task'));
 const lifeToolsLocal={
  lifeTools:{
