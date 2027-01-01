@@ -522,7 +522,14 @@ function mergeWorkspaceSnapshots(localSnapshot,remoteSnapshot){
   merged.schemaVersion=Math.max(Number(local.schemaVersion)||1,Number(remote.schemaVersion)||1);
   return migrateData(merged);
  }
- function trackWorkspaceDeletionTombstones(previousRaw,nextSnapshot){
+ function baseMonthlyBudgetForMonth(month,budget,settings,currentMonth){
+ if(month===currentMonth){
+  const raw=settings?.baseMonthlyBudget,amount=Number(raw);
+  if(raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(amount)&&amount>0)return amount;
+ }
+ return budget&&Number(budget.amount)>0?Math.max(0,Number(budget.amount)||0):0;
+}
+function trackWorkspaceDeletionTombstones(previousRaw,nextSnapshot){
   const next=migrateData(nextSnapshot);
   if(!previousRaw)return next;
   let previous;
@@ -1642,7 +1649,7 @@ function expenses(){
  const spent=sum(monthRecords,'expense'),income=sum(monthRecords,'income'),lent=sum(monthRecords,'lent')-sum(monthRecords,'lent_repayment'),borrowed=sum(monthRecords,'borrowed')-sum(monthRecords,'borrowed_repayment');
  if(tab==='budget'){
   data.moneyBudgets=Array.isArray(data.moneyBudgets)?data.moneyBudgets:[];
-  const budget=data.moneyBudgets.find(x=>x.month===month),legacyBase=month===today().slice(0,7)?Math.max(0,Number(data.moneySettings?.baseMonthlyBudget)||0):0,baseLimit=budget&&Number(budget.amount)>0?Math.max(0,Number(budget.amount)||0):legacyBase,adjustments=Array.isArray(budget?.adjustments)?budget.adjustments:[],extraLimit=adjustments.reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0),limit=baseLimit+extraLimit,remaining=limit-spent,pct=limit?Math.min(100,Math.round(spent/limit*100)):0;
+  const budget=data.moneyBudgets.find(x=>x.month===month),baseLimit=baseMonthlyBudgetForMonth(month,budget,data.moneySettings,today().slice(0,7)),adjustments=Array.isArray(budget?.adjustments)?budget.adjustments:[],extraLimit=adjustments.reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0),limit=baseLimit+extraLimit,remaining=limit-spent,pct=limit?Math.min(100,Math.round(spent/limit*100)):0;
   return moneyTabs(tab)+titleBlock('PLAN YOUR MONEY','Budget & Savings','Set a monthly spending limit and see how much you have left.','<div class="money-budget-month-filter"><label for="expense-month">Month</label><input id="expense-month" type="month" class="search" value="'+esc(month)+'"></div>')+safeToSpendPanel()+'<section class="card money-budget-card"><div class="eyebrow">MONTHLY SPENDING BUDGET</div><div class="money-budget-number">'+money(spent)+' <small>spent</small></div><div class="money-budget-track"><span style="width:'+pct+'%"></span></div><div class="row"><span>'+money(baseLimit)+' base + '+money(extraLimit)+' extra = '+money(limit)+' total</span><b class="'+(remaining<0?'is-over-budget':'')+'">'+(limit?money(remaining)+' left':'Set a budget')+'</b></div><div class="money-budget-form money-budget-base"><label for="money-budget-amount">Base monthly budget (₹)</label><input id="money-budget-amount" class="search" type="number" min="1" step="1" placeholder="e.g. 5000" value="'+(baseLimit||'')+'"><button class="btn primary" type="button" data-action="save-money-budget">Save base budget</button></div><div class="money-budget-form money-budget-extra"><label for="money-budget-extra-amount">Add extra money (₹)</label><input id="money-budget-extra-amount" class="search" type="number" min="1" step="1" placeholder="e.g. 2000"><label for="money-budget-extra-purpose">Purpose</label><input id="money-budget-extra-purpose" class="search" type="text" maxlength="80" placeholder="Personal, college, travel…"><button class="btn" type="button" data-action="add-money-budget-extra">Add extra money</button></div>'+(adjustments.length?'<div class="budget-extra-list"><strong>Extra money this month</strong>'+adjustments.map(x=>'<div class="row"><span>'+esc(x.purpose||'Extra money')+'</span><b>+'+money(x.amount)+'</b><button class="btn small danger" type="button" data-action="delete-money-budget-extra" data-id="'+esc(x.id||'')+'" aria-label="Remove '+esc(x.purpose||'extra money')+'">Remove</button></div>').join('')+'</div>':'')+'<p class="muted">Your base budget resets by month. Extra money is tracked only in the month you add it.</p></section><div class="grid stats"><div class="card"><span class="stat-label">Income this month</span><div class="stat-number">'+money(income)+'</div></div><div class="card"><span class="stat-label">Unspent budget</span><div class="stat-number">'+money(limit?Math.max(0,remaining):0)+'</div></div></div>';
  }
  if(tab==='reports'){
