@@ -35,6 +35,42 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       return data;
     }
     const today = new Date().toISOString().slice(0, 10);
+    async function assertSingleLineVisible(locator, label) {
+      await locator.waitFor({ state: 'visible' });
+      const result = await locator.evaluate(el => {
+        const range = document.createRange(); range.selectNodeContents(el);
+        const rect = el.getBoundingClientRect();
+        return { lines: range.getClientRects().length, width: rect.width, height: rect.height, text: (el.innerText || el.getAttribute('aria-label') || '').trim() };
+      });
+      assert.ok(result.width >= 40 && result.height >= 32, label + ' is too small: ' + JSON.stringify(result));
+      assert.ok(result.lines <= 1, label + ' wraps onto multiple lines: ' + JSON.stringify(result));
+    }
+
+    // Vault: visible top-row controls must remain single-line, and duplicate actions stay out of More.
+    {
+      const { context, page, errors } = await isolatedPage('vault');
+      await page.evaluate(() => {
+        const key = 'student-brain-data-v1-guest';
+        const data = JSON.parse(localStorage.getItem(key) || '{}');
+        data.documents = Array.isArray(data.documents) ? data.documents : [];
+        data.documents.push({ id: 'isolated-vault-control', name: 'Isolation notice image', originalName: 'notice.jpg', type: 'image', size: 1024, created: Date.now(), extractedText: 'Synthetic notice text' });
+        localStorage.setItem(key, JSON.stringify(data));
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#vault-document-isolated-vault-control');
+      const card = page.locator('#vault-document-isolated-vault-control');
+      const top = card.locator('.document-card-top');
+      assert.equal(await top.evaluate(el => getComputedStyle(el).flexDirection), 'row', 'Vault primary actions must stay in a row.');
+      for (const label of ['Pin', 'Ask AI', 'Delete']) await assertSingleLineVisible(top.getByRole('button', { name: label, exact: true }), 'Vault ' + label);
+      await assertSingleLineVisible(card.locator('[data-action="open-uploaded-file"]'), 'Vault View');
+      assert.equal(await card.locator('.document-more-options [data-action="delete-document"]').count(), 0, 'Vault Delete should appear only once, not duplicated in More.');
+      assert.equal(await card.locator('.document-more-options [data-action="toggle-document-pin"]').count(), 0, 'Vault Pin should appear only once, not duplicated in More.');
+      page.once('dialog', dialog => dialog.accept());
+      await top.getByRole('button', { name: 'Delete', exact: true }).click();
+      await page.waitForFunction(() => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').documents || []).some(d => d.id === 'isolated-vault-control'));
+      assert.deepEqual(errors, [], 'Vault journey emitted a browser runtime error.');
+      await context.close(); checks.push('Vault visible actions + delete');
+    }
 
     // Tasks: create -> edit -> reload -> delete, all inside a clean browser profile.
     {
@@ -84,6 +120,9 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.waitFor({ state: 'detached' });
       let data = await persisted(page, 'notes', n => n.title === 'Isolation note original', 'Note create did not persist.');
       const note = data.notes.find(n => n.title === 'Isolation note original');
+      const noteCard = page.locator('.note-card').filter({ hasText: 'Isolation note original' });
+      await assertSingleLineVisible(noteCard.locator('[data-action="edit-note"]'), 'Notes Edit');
+      await assertSingleLineVisible(noteCard.locator('[data-action="delete-note"]'), 'Notes Delete');
       await page.locator('[data-action="edit-note"][data-id="' + note.id + '"]').click();
       form = page.locator('#edit-form');
       await form.locator('[name="title"]').fill('Isolation note edited');
@@ -125,6 +164,10 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.waitFor({ state: 'detached' });
       let data = await persisted(page, 'expenses', e => e.description === 'Isolation money original', 'Money create did not persist.');
       const expense = data.expenses.find(e => e.description === 'Isolation money original');
+      const moneyRow = page.locator('.money-transaction-row').filter({ hasText: 'Isolation money original' });
+      assert.equal(await moneyRow.evaluate(el => getComputedStyle(el).display), 'grid', 'Money transaction controls should use the aligned grid layout.');
+      await assertSingleLineVisible(moneyRow.locator('[data-action="edit-expense"]'), 'Money Edit');
+      await assertSingleLineVisible(moneyRow.locator('[data-action="delete-expense"]'), 'Money Delete');
       await page.locator('[data-action="edit-expense"][data-id="' + expense.id + '"]').click();
       form = page.locator('#edit-form');
       await form.locator('[name="description"]').fill('Isolation money edited');
