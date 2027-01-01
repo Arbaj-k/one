@@ -47,7 +47,7 @@ class RetrievalPreparationTests(unittest.TestCase):
             "source": "Document JSON: timetable.pdf",
             "document_id": "doc-1",
             "page": 2,
-            "content": "Subject | Date\\nDBMS | 12 January 2027",
+            "content": "Subject | Date\nDBMS | 12 January 2027",
         }])
         self.assertEqual(len(nodes), 1)
         self.assertEqual(nodes[0].metadata["source"], "Document JSON: timetable.pdf")
@@ -58,7 +58,7 @@ class RetrievalPreparationTests(unittest.TestCase):
         nodes = prepare_nodes([{
             "source": "File: semester-exam.pdf",
             "document_id": "doc-pages",
-            "content": "[Page 1]\\nOverview and instructions\\n[Page 2]\\nDBMS exam: 12 January 2027 at 09:00 AM\\n[Page 3]\\nAEC exam: 13 January 2027",
+            "content": "[Page 1]\nOverview and instructions\n[Page 2]\nDBMS exam: 12 January 2027 at 09:00 AM\n[Page 3]\nAEC exam: 13 January 2027",
         }])
         self.assertEqual([node.metadata.get("page") for node in nodes], [1, 2, 3])
         self.assertEqual({node.metadata["document_id"] for node in nodes}, {"doc-pages"})
@@ -68,7 +68,7 @@ class RetrievalPreparationTests(unittest.TestCase):
     def test_splits_long_pages_without_losing_page_number(self):
         nodes = prepare_nodes([{
             "source": "File: long.pdf",
-            "content": "[Page 7]\\n" + ("important detail " * 600),
+            "content": "[Page 7]\n" + ("important detail " * 600),
         }])
         self.assertGreater(len(nodes), 1)
         self.assertTrue(all(node.metadata.get("page") == 7 for node in nodes))
