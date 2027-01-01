@@ -81,3 +81,86 @@ html[data-kuro="dark"] body.kuro :is(.modal,.dialog,[role="dialog"],.popover,.dr
 html[data-kuro="dark"] body.kuro :is(.modal-backdrop,.dialog-backdrop,.drawer-backdrop){
  background:rgba(0,0,0,.78)!important;
 }
+
+
+/* My Tasks: reclaim unused canvas space and keep both themes readable. */
+#page-content .daily-planner-redesign.daily-planner-reference{
+  width:100%!important;max-width:none!important;margin:0!important;padding:0 0 68px!important;
+  color:#17243a;
+}
+#page-content .daily-planner-reference-heading{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+  gap:16px!important;margin:0 0 14px!important;padding:0 0 14px;
+  border-bottom:1px solid #e2e7ee;
+}
+#page-content .daily-planner-reference-heading .daily-task-title{min-width:0}
+#page-content .daily-planner-reference-heading .daily-task-title h1{font-size:clamp(25px,3vw,34px)!important;line-height:1.12}
+#page-content .daily-planner-reference-heading .subtitle{margin:4px 0 0!important;font-size:12px}
+#page-content .daily-reference-progress{min-width:54px!important;min-height:54px!important;font-size:15px!important}
+#page-content .daily-task-header-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#page-content .daily-show-open-tasks,#page-content .daily-new-task-primary{
+  min-height:40px;padding:0 14px;border-radius:10px;font-size:12px;font-weight:700;
+}
+#page-content .daily-category-chips{margin:0 0 12px!important;padding:3px 0 8px!important;gap:7px!important}
+#page-content .daily-category-chips .planner-tab{min-height:34px;padding:6px 12px;font-size:12px}
+#page-content .daily-planner-content{display:block!important;width:100%;max-width:none!important}
+#page-content .daily-task-stack{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+  gap:10px!important;width:100%;
+}
+#page-content .daily-task-card{
+  min-width:0;min-height:104px;padding:12px 14px!important;border-radius:13px!important;
+  align-items:stretch!important;flex-direction:column!important;gap:8px!important;
+}
+#page-content .daily-task-main{width:100%;min-height:38px}
+#page-content .daily-task-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid #e8edf3}
+#page-content .daily-task-title,#page-content .daily-task-open{min-width:0}
+#page-content .daily-task-title{overflow-wrap:anywhere}
+#page-content .daily-task-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+#page-content .daily-task-empty-state{max-width:100%;min-height:190px;padding:22px;border:1px dashed #cbd5e1;border-radius:15px;background:#f8fafc;text-align:center}
+#page-content .daily-reference-fab{display:none!important}
+html[data-kuro="dark"] body.kuro #page-content .daily-planner-redesign.daily-planner-reference{
+  color:#f1f3f6;
+}
+html[data-kuro="dark"] body.kuro #page-content .daily-planner-reference-heading{border-color:#343a45}
+html[data-kuro="dark"] body.kuro #page-content .daily-planner-reference-heading h1,
+html[data-kuro="dark"] body.kuro #page-content .daily-planner-reference-heading .subtitle,
+html[data-kuro="dark"] body.kuro #page-content .daily-reference-progress,
+html[data-kuro="dark"] body.kuro #page-content .daily-category-chips .planner-tab,
+html[data-kuro="dark"] body.kuro #page-content .daily-task-card,
+html[data-kuro="dark"] body.kuro #page-content .daily-task-card :is(button,span,strong,b,small){
+  color:#f1f3f6!important;
+}
+html[data-kuro="dark"] body.kuro #page-content .daily-reference-progress,
+html[data-kuro="dark"] body.kuro #page-content .daily-category-chips .planner-tab,
+html[data-kuro="dark"] body.kuro #page-content .daily-task-card{
+  background:#1b1f27!important;border-color:#3a414e!important;
+}
+html[data-kuro="dark"] body.kuro #page-content .daily-category-chips .planner-tab.active{
+  background:#d8e4ff!important;border-color:#d8e4ff!important;color:#17243a!important;
+}
+html[data-kuro="dark"] body.kuro #page-content .daily-task-footer{border-color:#343b47}
+html[data-kuro="dark"] body.kuro #page-content .daily-task-card:hover{
+  background:#222833!important;border-color:#64748b!important;
+}
+html[data-kuro="dark"] body.kuro #page-content .daily-task-empty-state{
+  background:#1b1f27!important;border-color:#485365!important;color:#e7ebf2!important;
+}
+html[data-kuro="dark"] body.kuro #page-content .daily-show-open-tasks{
+  background:#252b35!important;border-color:#46505f!important;color:#f1f3f6!important;
+}
+@media(max-width:900px){
+  #page-content .daily-task-stack{grid-template-columns:1fr!important}
+  #page-content .daily-planner-reference-heading{grid-template-columns:minmax(0,1fr) auto!important}
+  #page-content .daily-task-header-actions{grid-column:1/-1;justify-content:flex-start}
+}
+@media(max-width:600px){
+  #page-content .daily-planner-redesign.daily-planner-reference{padding-bottom:82px!important}
+  #page-content .daily-planner-reference-heading{gap:10px!important;margin-bottom:10px!important;padding-bottom:11px}
+  #page-content .daily-planner-reference-heading .daily-task-title h1{font-size:25px!important}
+  #page-content .daily-task-header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #page-content .daily-task-header-actions>*{width:100%;min-width:0}
+  #page-content .daily-category-chips{margin-bottom:8px!important}
+  #page-content .daily-task-card{padding:12px!important}
+  #page-content .daily-task-footer{flex-wrap:wrap}
+}
