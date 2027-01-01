@@ -95,3 +95,68 @@ body.kuro .kuro-nav button,body.kuro .kuro-side-foot button{min-height:40px}
 @media(prefers-reduced-motion:reduce){
  body.kuro *,body.kuro *::before,body.kuro *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Visible Kuro refresh: consistent rounded surfaces, clearer hierarchy and touch targets. */
+body.kuro{--k-radius:14px;--k-surface-shadow:0 1px 2px rgba(16,24,40,.035),0 8px 24px rgba(16,24,40,.035)}
+html[data-kuro=dark] body.kuro{--k-surface-shadow:0 1px 2px rgba(0,0,0,.2)}
+body.kuro .kuro-sidebar{padding:22px 12px 14px!important}
+body.kuro .kuro-brand{padding:2px 10px 18px!important;margin-bottom:16px!important}
+body.kuro .kuro-wordmark{font-size:34px!important;letter-spacing:-.07em!important}
+body.kuro .kuro-chip{border-radius:999px!important;padding:5px 9px!important}
+body.kuro .kuro-nav,body.kuro .kuro-side-foot{gap:5px!important}
+body.kuro .kuro-nav button,body.kuro .kuro-side-foot button{
+  min-height:42px!important;padding:10px 13px!important;border-radius:10px!important;
+  font-size:13px!important;gap:12px!important
+}
+body.kuro .kuro-nav button:hover,body.kuro .kuro-side-foot button:hover{
+  background:color-mix(in srgb,var(--k-ink) 6%,transparent)!important
+}
+body.kuro .kuro-nav button.active,body.kuro .kuro-side-foot button.active{
+  border-radius:10px!important;background:var(--k-solid)!important;color:var(--k-on-solid)!important
+}
+body.kuro .topbar{
+  height:62px!important;padding-inline:clamp(18px,3.2vw,46px)!important;
+  border-bottom:1px solid var(--k-line)!important;background:color-mix(in srgb,var(--k-bg) 92%,transparent)!important;
+  backdrop-filter:blur(14px)!important
+}
+body.kuro .topbar-right{gap:10px!important}
+body.kuro .notification-bell,body.kuro .install-app,body.kuro .one-signin-button,
+body.kuro #kuro-theme-toggle,body.kuro #kuro-signin-proxy{
+  min-height:38px!important;height:38px!important;border-radius:10px!important;
+  padding-inline:11px!important;border:1px solid var(--k-line)!important;background:var(--k-panel)!important
+}
+body.kuro .demo-pill{border-radius:999px!important;padding:7px 11px!important}
+body.kuro .content{padding-top:26px!important}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-panel,.note-panel,.budget-panel,.money-panel,.project-panel){
+  border-radius:14px!important;box-shadow:var(--k-surface-shadow)!important
+}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card):hover{
+  border-color:var(--k-line-2)!important;transform:translateY(-1px)
+}
+body.kuro #page-content :is(input,textarea,select,[contenteditable=true]){
+  min-height:44px!important;border-radius:10px!important;background:var(--k-sunk)!important;padding:11px 13px!important
+}
+body.kuro #page-content textarea{min-height:110px!important}
+body.kuro #page-content :is(button,.btn,[role=button]){
+  min-height:40px;border-radius:10px!important;padding-inline:13px
+}
+body.kuro #page-content :is(button.primary,.btn-primary,.chat-send,.today-ask-submit){
+  border-radius:10px!important;font-weight:650!important
+}
+body.kuro #page-content :is(.tag,.badge,.pill,.status-pill){border-radius:999px!important;padding-inline:9px}
+body.kuro #page-content :is(.notice,.callout,.info-banner,.sync-banner,.offline-status-banner,.alert){
+  border-radius:12px!important;padding:12px 14px!important
+}
+body.kuro #page-content :is(.empty-state,.empty,.no-results){border-radius:12px!important}
+body.kuro #page-content :is(.modal,.dialog,.popover,.dropdown-menu){border-radius:16px!important}
+body.kuro #page-content :is(th,td){padding:13px 14px}
+body.kuro #page-content h1{font-weight:650!important;letter-spacing:-.05em!important}
+body.kuro #page-content h2{font-weight:650!important;letter-spacing:-.035em!important}
+body.kuro .one-apk-download{border-radius:10px!important}
+@media(max-width:700px){
+ body.kuro .topbar{height:58px!important;padding-inline:14px!important}
+ body.kuro .content{padding:18px 14px 96px!important}
+ body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card){padding:15px!important}
+ body.kuro #page-content :is(button,.btn,[role=button]){min-height:42px}
+}
+@media(hover:none){body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card):hover{transform:none}}
