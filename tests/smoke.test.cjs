@@ -503,7 +503,7 @@ assert.ok(source.includes("['uiLanguage','uiLanguageUpdatedAt']"), 'Interface la
 
 assert.ok(i18nSource.includes('Loans & Repayments') && i18nSource.includes('Available integrations'), 'Money, loans and integrations labels should be in the feature translation catalog');
 assert.ok(i18nSource.includes('lastText=new WeakMap()'), 'Dynamic text updates should be re-translated without stale source text');
-assert.ok(i18nSource.includes("attributeFilter:['placeholder','aria-label','title']"), 'Dynamic form placeholders and accessible labels should be translated');
+assert.ok(i18nSource.includes("attributeFilter:['placeholder','aria-label','title','alt','value']"), 'Dynamic form placeholders and accessible labels should be translated');
 assert.ok(i18nSource.includes('Save today’s check-in') && i18nSource.includes('Could not copy answer'), 'Habit and Ask One controls and feedback should be translated');
 
 assert.ok(i18nSource.includes('File uploaded. Extracting readable text and document data') && i18nSource.includes('Budget saved on this device; cloud sync is pending'), 'Upload and budget feedback should have localized messages');
@@ -512,3 +512,8 @@ assert.ok(i18nSource.includes('Browser storage is full or unavailable') && i18nS
 assert.ok(i18nSource.includes('Today’s priorities') && i18nSource.includes('Create a split bill'), 'Dashboard and split-bill controls should be translated');
 assert.ok(i18nSource.includes('Shared workspace') && i18nSource.includes('Bank statement CSV import'), 'Shared workspace and integrations controls should be translated');
 assert.ok(i18nSource.includes('Personal information') && i18nSource.includes('Close trip and lock expenses'), 'Profile and trip controls should be translated');
+
+assert.ok(i18nSource.includes("isActionValue=(el.tagName==='BUTTON')"), 'Only action-control values should be translated; user-entered text must remain unchanged');
+assert.ok(i18nSource.includes('Create a split bill') && i18nSource.includes('Skill-learning roadmap'), 'Money, projects and student/career feature controls should be covered');
+assert.ok(i18nSource.includes('No open tasks yet. Add a task to get started.') && i18nSource.includes('Check your connection and try again.'), 'Empty states and error messages should be covered');
+assert.ok(i18nSource.includes('No document expiries for this date.') && i18nSource.includes('Save project'), 'Calendar, document and project workflows should be covered');
