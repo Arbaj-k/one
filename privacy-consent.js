@@ -24,6 +24,17 @@
     catch (_) { return null; }
   };
   let current = read();
+  const regionalNotes = {
+    EEA: 'EU/EEA information: optional analytics stays disabled unless you actively opt in. EU guidance distinguishes strictly necessary storage from analytics and other non-essential tracking. See the EU online privacy guidance.',
+    UK: 'UK information: optional analytics stays disabled unless you actively opt in. The ICO explains that non-essential storage technologies generally need prior consent, subject to exceptions. See the ICO guidance.',
+    US: 'United States information: privacy requirements can vary by state. You can keep optional analytics disabled here; this region selector does not determine your legal rights or replace a state-specific notice.',
+    CA: 'Canada information: privacy requirements can depend on the province and activity. Optional analytics is disabled unless you actively opt in. This selector is not a legal assessment.',
+    BR: 'Brazil information: One applies a privacy-first default and leaves optional analytics off until you opt in. Review the Privacy Policy for processing details and contact information.',
+    IN: 'India information: One applies a privacy-first default and leaves optional analytics off until you opt in. Review the Privacy Policy for processing details and contact information.',
+    JP: 'Japan information: One applies a privacy-first default and leaves optional analytics off until you opt in. Review the Privacy Policy for processing details and contact information.',
+    AU: 'Australia information: One applies a privacy-first default and leaves optional analytics off until you opt in. Review the Privacy Policy for processing details and contact information.',
+    OTHER: 'General information: privacy requirements vary by location. One keeps optional analytics off unless you actively enable it. Review the Privacy Policy for processing details.'
+  };
   function hasAnalytics() { return !!current?.analytics; }
   function emit() { window.dispatchEvent(new CustomEvent('one:privacy-consent', { detail: { ...current } })); }
   function save(region, analytics) {
@@ -60,7 +71,7 @@
       <p>One uses essential browser storage to remember your workspace and privacy choice. Optional analytics is off unless you choose to enable it. Your choice is stored on this device.</p>
       <label for="privacy-region">Your region</label>
       <select id="privacy-region">${regions.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')}</select>
-      <div class="choice"><input id="privacy-essential" type="checkbox" checked disabled><div><strong>Essential storage</strong><small>Needed for app preferences, security and core workspace behavior. It cannot be switched off here.</small></div></div>
+      <p id="privacy-region-note" aria-live="polite"></p><div class="choice"><input id="privacy-essential" type="checkbox" checked disabled><div><strong>Essential storage</strong><small>Needed for app preferences, security and core workspace behavior. It cannot be switched off here.</small></div></div>
       <div class="choice"><input id="privacy-analytics" type="checkbox"><div><strong>Optional analytics</strong><small>Allows Google Analytics to measure public website visits. It is not required to use One.</small></div></div>
       <p>Read the <a href="/privacy.html">Privacy Policy</a> and <a href="/terms.html">Terms</a>. You can reopen these choices at any time.</p>
       <div class="actions"><button type="button" data-choice="essential">Essential only</button><button type="button" data-choice="save">Save choices</button><button type="button" class="primary" data-choice="all">Accept optional</button></div>
@@ -72,9 +83,15 @@
     const select = shadow.querySelector('#privacy-region'), analytics = shadow.querySelector('#privacy-analytics');
     if (select && !select.dataset.ready) { select.value = current?.region || inferredRegion; select.dataset.ready = '1'; }
     if (analytics) analytics.checked = !!current?.analytics;
+    const note = shadow.querySelector('#privacy-region-note');
+    if (note) note.textContent = regionalNotes[select?.value || inferredRegion] || regionalNotes.OTHER;
     const show = open === true || (!current && open !== false);
     panel.hidden = !show; manage.hidden = show;
   }
+  shadow.querySelector('#privacy-region').addEventListener('change', event => {
+    const note = shadow.querySelector('#privacy-region-note');
+    if (note) note.textContent = regionalNotes[event.target.value] || regionalNotes.OTHER;
+  });
   shadow.addEventListener('click', event => {
     const choice = event.target.closest('[data-choice]');
     if (choice) {
