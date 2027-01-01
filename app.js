@@ -3894,7 +3894,7 @@ function applyAskOnePreviewEdits(button){
  persist();render();toast('Preview updated. Confirm only when it looks right.');
 }
 const oneActionLocks=new Map();
-const oneMutationActions=new Set(['delete-split-bill','confirm-pending-action','delete-memory','delete-note','delete-document','delete-task','delete-project','mark-all-notifications-read','delete-notification','save-money-budget','loan-repayment','split-settle','convert-document-json','retry-document-ocr','restore-backup']);
+const oneMutationActions=new Set(['delete-split-bill','confirm-pending-action','delete-memory','delete-note','delete-document','delete-task','delete-project','mark-all-notifications-read','delete-notification','loan-repayment','split-settle','convert-document-json','retry-document-ocr','restore-backup']);
 function action(name,id,extra){
  const lockKey=name+':'+String(id||'');
  if(oneMutationActions.has(name)){const until=oneActionLocks.get(lockKey)||0;if(until>Date.now())return;oneActionLocks.set(lockKey,Date.now()+900)}
