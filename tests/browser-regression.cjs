@@ -29,12 +29,12 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // read the record back through the production storage API (no storage mocks).
   await page.waitForFunction(()=>!!window.OneLifeTools?.enhance&&!!window.OneLifeTools?.saveCapture&&!!window.OneLifeTools?.loadCaptures);
   const quickCaptureFixture={id:'browser-quick-capture-reload',content:'Quick Capture survives a real browser reload.',created:Date.now()};
-  await page.evaluate(async capture=>{window.__initQuickCaptureContext=()=>window.OneLifeTools.enhance({root:document.body,page:'quick-capture-regression',workspaceKey:'student-brain-data-v1-guest',data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:true}),render(){},today:()=>new Date().toLocaleDateString('en-CA')});window.__initQuickCaptureContext();await window.OneLifeTools.saveCapture(capture)},quickCaptureFixture);
+  await page.evaluate(async capture=>{window.__initQuickCaptureContext=()=>window.OneLifeTools.enhance({root:document.body,page:'quick-capture-regression',workspaceKey:'student-brain-data-v1-guest',data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:true}),toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')});window.__initQuickCaptureContext();await window.OneLifeTools.saveCapture(capture)},quickCaptureFixture);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   await page.waitForFunction(()=>!!window.OneLifeTools?.enhance&&!!window.OneLifeTools?.loadCaptures);
   const recoveredQuickCapture=await page.evaluate(async id=>{
-    window.OneLifeTools.enhance({root:document.body,page:'quick-capture-regression',workspaceKey:'student-brain-data-v1-guest',data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:true}),render(){},today:()=>new Date().toLocaleDateString('en-CA')});
+    window.OneLifeTools.enhance({root:document.body,page:'quick-capture-regression',workspaceKey:'student-brain-data-v1-guest',data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:true}),toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')});
     const captures=await window.OneLifeTools.loadCaptures();
     return captures.find(item=>item.id===id)||null;
   },quickCaptureFixture.id);
@@ -49,7 +49,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const data={lifeTools:{scratchpad:[],items:[],daily:{}}};
     window.__quickCaptureFallbackContext={root:document.body,page:'quick-capture-regression',workspaceKey:key,data,
       persist:async()=>{localStorage.setItem(key,JSON.stringify(data));return {localSaved:true,indexedDbSaved:false}},
-      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+      toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(window.__quickCaptureFallbackContext);
     window.OneLifeTools.openCapture();
   });
@@ -70,7 +70,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined});
     const key='student-brain-data-v1-guest',saved=JSON.parse(localStorage.getItem(key)||'{}');
     const context={root:document.body,page:'quick-capture-regression',workspaceKey:key,data:saved,
-      persist:async()=>({localSaved:true,indexedDbSaved:false}),render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+      persist:async()=>({localSaved:true,indexedDbSaved:false}),toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(context);
     window.OneLifeTools.openCapture();
     return context;
