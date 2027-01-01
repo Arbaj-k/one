@@ -93,8 +93,14 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await page.locator('.kuro-nav button[data-page="tasks"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok(data.tasks.some(t => t.id === task.id && t.title === 'Isolation task edited'), 'Edited task did not survive reload.')
+      // The Open tasks accordion can be collapsed independently of the current route.
+      // Re-open it before selecting the actual user-visible Delete action.
+      const openTasksToggle = page.locator('[data-action="toggle-task-section"][data-id="open"]').first();
+      if (await openTasksToggle.getAttribute('aria-expanded') !== 'true') await openTasksToggle.click();
+      const deleteTask = page.locator('[data-action="delete-task"][data-id="' + task.id + '"]').first();
+      await deleteTask.waitFor({ state: 'visible' });
       page.once('dialog', dialog => dialog.accept());
-      await page.locator('[data-action="delete-task"][data-id="' + task.id + '"]:visible').first().click();
+      await deleteTask.click();
       await page.waitForFunction(id => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').tasks || []).some(t => t.id === id), task.id);
       await context.setOffline(true);
       await page.locator('[data-action="new-task"]').first().click();
