@@ -105,9 +105,9 @@
       'ask one': 'ask', ask: 'ask', search: 'search'
     };
     function navigationTarget(value) {
-      const match = String(value || '').trim().match(/^(?:please\\s+)?(?:open|go\\s+to|navigate\\s+to|switch\\s+to|take\\s+me\\s+to|kholo|khol\\s+do|dikhao)\\s+(?:the\\s+)?(.+?)\\s*$/i);
+      const match = String(value || '').trim().match(/^(?:please\s+)?(?:open|go\s+to|navigate\s+to|switch\s+to|take\s+me\s+to|kholo|khol\s+do|dikhao)\s+(?:the\s+)?(.+?)\s*$/i);
       if (!match) return '';
-      const name = match[1].toLowerCase().replace(/[.!?]+$/,'').replace(/\\s+/g,' ').trim();
+      const name = match[1].toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
       return pageAliases[name] || '';
     }
     function openWorkspacePage(target) {
