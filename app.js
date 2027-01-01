@@ -2427,7 +2427,7 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  const cacheable=mode!=='action_plan'&&!body.inlineFile&&isAskOneReadOnlyQuestion(question);
  const cacheKey='one-ask-answer-cache-v1:'+activeWorkspaceKey;
  const hashText=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}return (hash>>>0).toString(36)};
- const cacheFingerprint=cacheable?hashText(JSON.stringify({question:String(question).trim().toLowerCase().replace(/\\s+/g,' '),targetDocId,mode,workspace:body.workspace,allowedSources:body.allowedSources})):null;
+ const cacheFingerprint=cacheable?hashText(JSON.stringify({question:String(question).trim().toLowerCase().replace(/\\s+/g,' '),targetDocId,mode,workspace:{...body.workspace,recentChatContext:[]},allowedSources:body.allowedSources})):null;
  const cacheNow=Date.now();
  let answerCache=[];
  if(cacheable){
