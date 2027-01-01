@@ -1,0 +1,98 @@
+/* OneBuddy unified Kuro-inspired workspace system.
+   Shared visual language across every in-app page; no feature or data behavior changes. */
+body.kuro{
+  --k-control:40px;
+  --k-page-width:1120px;
+  --k-focus:#6b4fbb;
+  --k-soft-purple:#f8f5fc;
+  --k-purple-line:#d8c9e8;
+  --k-divider:var(--k-line);
+}
+html[data-kuro=dark] body.kuro{--k-soft-purple:#211c2b;--k-purple-line:#51405f}
+body.kuro .main{min-width:0}
+body.kuro .content,body.kuro #page-content{
+  width:100%;max-width:var(--k-page-width)!important;
+  margin-inline:auto!important;
+}
+body.kuro .content{padding:22px clamp(18px,3.2vw,46px) 84px!important}
+body.kuro #page-content{padding-inline:0!important}
+body.kuro #page-content :is(.page-header,.section-header,.toolbar,.page-title-row){
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap
+}
+body.kuro #page-content :is(h1,h2,h3,h4){overflow-wrap:anywhere}
+body.kuro #page-content h1{font-size:clamp(30px,3vw,40px)!important;letter-spacing:-.045em!important}
+body.kuro #page-content h2{font-size:clamp(18px,1.7vw,22px)!important}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-panel,.note-panel,.budget-panel,.money-panel,.project-panel){
+  background:var(--k-panel)!important;border:1px solid var(--k-line)!important;
+  border-radius:2px!important;box-shadow:none!important;min-width:0
+}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card){padding:clamp(14px,1.7vw,20px)}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card){transition:border-color .16s ease,background-color .16s ease}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card):hover{border-color:var(--k-line-2)!important}
+body.kuro #page-content :is(.grid,.stats,.dashboard-grid,.settings-grid,.overview-grid){gap:14px}
+body.kuro #page-content :is(input,textarea,select,[contenteditable=true]){
+  min-height:var(--k-control);max-width:100%;border:1px solid var(--k-line-2)!important;
+  border-radius:2px!important;background:var(--k-panel)!important;color:var(--k-ink)!important;
+  box-shadow:none!important;font:inherit;line-height:1.45;padding:9px 11px
+}
+body.kuro #page-content textarea{min-height:92px}
+body.kuro #page-content :is(input,textarea,select):focus-visible,
+body.kuro #page-content [contenteditable=true]:focus-visible{
+  outline:2px solid var(--k-purple)!important;outline-offset:2px!important;border-color:var(--k-purple)!important
+}
+body.kuro #page-content :is(button,.btn,[role=button]){
+  min-height:36px;border-radius:2px!important;box-shadow:none!important;
+  transition:background-color .14s ease,border-color .14s ease,color .14s ease
+}
+body.kuro #page-content :is(button,.btn):not(.primary):not(.btn-primary):not(.chat-send):not(.today-ask-submit){
+  background:var(--k-panel);border:1px solid var(--k-line-2);color:var(--k-ink)
+}
+body.kuro #page-content :is(button,.btn):not(:disabled):hover{border-color:var(--k-ink-2)}
+body.kuro #page-content :is(button,.btn):focus-visible,
+body.kuro .topbar :is(button,a):focus-visible,
+body.kuro .kuro-sidebar :is(button,a):focus-visible{
+  outline:2px solid var(--k-purple)!important;outline-offset:3px!important
+}
+body.kuro #page-content :is(button.primary,.btn-primary,.chat-send,.today-ask-submit){
+  background:var(--k-solid)!important;color:var(--k-on-solid)!important;border:1px solid var(--k-solid)!important
+}
+body.kuro #page-content :is(button:disabled,.btn:disabled){opacity:.48;cursor:not-allowed}
+body.kuro #page-content :is(table,.table-wrap,.data-table){width:100%;max-width:100%;border-collapse:collapse}
+body.kuro #page-content table{border:1px solid var(--k-line)}
+body.kuro #page-content :is(th,td){padding:11px 12px;border-bottom:1px solid var(--k-line);text-align:left;vertical-align:middle}
+body.kuro #page-content th{background:var(--k-sunk);font:10px var(--k-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--k-mute)}
+body.kuro #page-content tr:last-child td{border-bottom:0}
+body.kuro #page-content :is(.notice,.callout,.info-banner,.sync-banner,.offline-status-banner,.alert){
+  border:1px solid var(--k-purple-line);border-radius:2px;background:var(--k-soft-purple);
+  color:var(--k-ink);box-shadow:none
+}
+body.kuro #page-content :is(.tag,.badge,.pill,.status-pill){border-radius:2px!important}
+body.kuro #page-content :is(.divider,hr){border:0;border-top:1px solid var(--k-line)}
+body.kuro #page-content :is(.empty-state,.empty,.no-results){border:1px dashed var(--k-line-2);background:var(--k-sunk);padding:24px;text-align:center}
+body.kuro #page-content :is(.modal,.dialog,.popover,.dropdown-menu){
+  border:1px solid var(--k-line-2)!important;border-radius:2px!important;
+  box-shadow:0 16px 44px rgba(0,0,0,.14)!important;background:var(--k-panel)!important;color:var(--k-ink)!important
+}
+body.kuro #page-content :is(.modal-backdrop,.dialog-backdrop){backdrop-filter:blur(2px)}
+body.kuro .kuro-sidebar{width:232px}
+body.kuro .kuro-nav button.active{font-weight:600}
+body.kuro .kuro-nav button,body.kuro .kuro-side-foot button{min-height:40px}
+body.kuro .topbar{border-bottom:1px solid var(--k-line)!important}
+@media(max-width:900px){
+ body.kuro .content{padding:18px 20px 90px!important}
+ body.kuro #page-content .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+ body.kuro .kuro-sidebar{display:none!important}
+ body.kuro .main{margin-left:0!important;width:100%!important}
+ body.kuro .content{padding:16px 14px 88px!important}
+ body.kuro .topbar{height:54px!important;padding:0 14px!important}
+ body.kuro #page-content h1{font-size:30px!important}
+ body.kuro #page-content :is(.stats,.dashboard-grid,.settings-grid,.overview-grid){grid-template-columns:minmax(0,1fr)!important}
+ body.kuro #page-content :is(table,.table-wrap,.data-table){display:block;overflow-x:auto;white-space:nowrap}
+ body.kuro #page-content :is(.toolbar,.page-header,.section-header){align-items:stretch}
+ body.kuro #page-content :is(.toolbar,.page-header,.section-header)>:is(button,.btn){flex:0 0 auto}
+}
+@media(prefers-reduced-motion:reduce){
+ body.kuro *,body.kuro *::before,body.kuro *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
