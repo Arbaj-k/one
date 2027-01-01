@@ -27,7 +27,7 @@ def prepare_nodes(documents: list[dict[str, Any]], max_documents: int = 24, max_
 
         # Split page-labelled OCR into page-scoped nodes so hybrid retrieval
         # can return an exact page citation instead of losing provenance.
-        page_markers = list(re.finditer(r"(?m)^\\s*\\[Page\\s+(\\d+)\\]\\s*$", content))
+        page_markers = list(re.finditer(r"(?m)^\s*\[Page\s+(\d+)\]\s*$", content))
         if page_markers:
             segments = []
             for index, marker in enumerate(page_markers):
