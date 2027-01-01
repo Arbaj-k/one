@@ -1483,8 +1483,8 @@ function oneSearchScopeMarkup(groups){
  const prefs=oneSearchIconPreferences();
  return groups.map(([name,defaultIcon,description])=>{
   const icon=name==='Money'?oneCurrencySymbol():(prefs[name]||defaultIcon);
-  const options=ONE_SEARCH_ICON_OPTIONS.map(([symbol,label])=>'<option value="'+esc(symbol)+'" '+(icon===symbol?'selected':'')+'>'+label+'</option>').join('');
-  return '<div class="universal-search-scope-item"><span class="universal-search-scope-icon" aria-hidden="true">'+esc(icon)+'</span><span><b>'+name+'</b><small>'+description+'</small></span><label class="universal-search-icon-control"><span class="sr-only">Choose '+name+' icon</span><select data-one-search-icon="'+name+'" aria-label="Choose '+name+' icon">'+options+'</select></label></div>';
+  const options=name==='Money'?'<option selected>Auto</option>':ONE_SEARCH_ICON_OPTIONS.map(([symbol,label])=>'<option value="'+esc(symbol)+'" '+(icon===symbol?'selected':'')+'>'+label+'</option>').join('');
+  return '<div class="universal-search-scope-item"><span class="universal-search-scope-icon" aria-hidden="true">'+esc(icon)+'</span><span><b>'+name+'</b><small>'+description+'</small></span><label class="universal-search-icon-control"><span class="sr-only">'+(name==='Money'?'Money icon follows currency':'Choose '+name+' icon')+'</span><select '+(name==='Money'?'disabled ':'')+'data-one-search-icon="'+name+'" aria-label="'+(name==='Money'?'Money icon follows currency':'Choose '+name+' icon')+'">'+options+'</select></label></div>';
  }).join('');
 }
 document.addEventListener('change',event=>{
