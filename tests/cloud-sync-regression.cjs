@@ -163,6 +163,14 @@ assert.ok(app.includes('documentFileForOcr(file)'), 'HEIC/HEIF OCR must use a br
 
 // Phase 4: local pending snapshot is retained for offline recovery.
 assert.ok(app.includes("'-pending-cloud'"), 'Offline workspace changes must retain a local pending-cloud snapshot');
+const activationStart=app.indexOf('async function activateCloudWorkspace(');
+const activationEnd=app.indexOf('function initCloud()',activationStart);
+assert.ok(activationStart>=0&&activationEnd>activationStart,'Cloud activation function must exist');
+const activationSource=app.slice(activationStart,activationEnd);
+const pendingRecovery=activationSource.indexOf("localStorage.getItem(workspaceStorageKey()+'-pending-cloud')");
+const cloudRefresh=activationSource.indexOf('await refreshCloudWorkspace(userId)');
+assert.ok(pendingRecovery>=0&&cloudRefresh>pendingRecovery,'Sign-in must restore matching pending local snapshot before refreshing from cloud');
+assert.ok(activationSource.includes('pending?.ownerId===userId'),'Pending snapshot recovery must be scoped to the signed-in account');
 assert.ok(app.includes('async function restoreWorkspaceFromIndexedDB()'), 'Missing/corrupt localStorage must recover from the IndexedDB workspace safety copy');
 assert.ok(app.includes('data=await restoreWorkspaceFromIndexedDB()||starter()'), 'Corrupt local workspace data must attempt IndexedDB recovery before starting empty');
 

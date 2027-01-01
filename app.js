@@ -724,6 +724,16 @@ async function activateCloudWorkspace(userId){
  if(sessionError)throw sessionError;
  if(sessionData.session?.user?.id!==userId)throw new Error('Your sign-in session is not ready for cloud sync. Please sign in again.');
  cloudUser=sessionData.session.user;cloudReady=true;setCloudMode('loading');
+ // Re-apply a previously queued snapshot before reading cloud state. This
+ // protects local edits that were pending when the browser closed or went offline.
+ try{
+  const pendingRaw=localStorage.getItem(workspaceStorageKey()+'-pending-cloud');
+  const pending=pendingRaw?JSON.parse(pendingRaw):null;
+  if(pending?.ownerId===userId&&pending.snapshot&&typeof pending.snapshot==='object'){
+   data=mergeWorkspaceSnapshots(data,pending.snapshot);
+   await writeLocalWorkspace(data);
+  }
+ }catch(error){console.warn("Operation failed; diagnostic details redacted.");}
  await refreshCloudWorkspace(userId);
  await syncPendingDocumentDeletes();
  await syncPendingDocumentFiles();
