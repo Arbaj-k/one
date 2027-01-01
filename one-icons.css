@@ -3,3 +3,6 @@ body.kuro .one-icon-svg{display:inline-block!important;width:1.15em!important;he
 body.kuro :is(.universal-search-scope-icon,.universal-search-soft-icon,.universal-search-symbol,.universal-search-scope-arrow,.planner-date-record-icon,.today-task-alert,.today-follow-avatar,.today-brand-mark) .one-icon-svg{width:20px!important;height:20px!important}
 body.kuro .today-brand-mark .one-icon-svg{width:18px!important;height:18px!important}
 body.kuro .kuro-nav svg,body.kuro .today-bottom-dock svg,body.kuro .one-more-nav svg{fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+
+/* Money navigation icon follows the selected display currency. */
+.kuro-nav .one-money-nav-symbol{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:18px;font-weight:600;line-height:1;letter-spacing:-.04em;font-family:inherit;color:currentColor}
