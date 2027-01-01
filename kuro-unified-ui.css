@@ -160,3 +160,72 @@ body.kuro .one-apk-download{border-radius:10px!important}
  body.kuro #page-content :is(button,.btn,[role=button]){min-height:42px}
 }
 @media(hover:none){body.kuro #page-content :is(.card,.panel,.settings-panel,.document-upload-card,.integration-card,.collab-card,.one-widget-card):hover{transform:none}}
+
+
+/* Today dashboard — focused visual redesign, preserving existing data/actions. */
+body.kuro .home-dashboard.today-mobile-dashboard{
+  display:grid!important;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:18px!important;
+  align-items:stretch;
+}
+body.kuro .today-greeting{grid-column:1/-1;margin:0 0 2px!important}
+body.kuro .today-greeting-top{align-items:end!important;gap:24px!important}
+body.kuro .today-date{font-size:11px!important;font-weight:750!important;letter-spacing:.13em!important;text-transform:uppercase;color:var(--k-mute)!important}
+body.kuro .today-greeting h1{max-width:760px;font-size:clamp(32px,3.5vw,46px)!important;line-height:1.08!important;letter-spacing:-.055em!important;font-weight:720!important}
+body.kuro .today-search-launch{min-height:46px!important;border-radius:13px!important;background:var(--k-panel)!important;border:1px solid var(--k-line-2)!important;box-shadow:0 5px 18px rgba(25,35,28,.04)!important}
+body.kuro .today-stat-grid.today-hero-stats{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+body.kuro .today-hero-stats .stat-card{
+  min-height:132px!important;padding:19px 20px!important;text-align:left!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;
+  border:1px solid var(--k-line)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,var(--k-panel),color-mix(in srgb,var(--k-panel) 88%,var(--k-soft-purple)))!important;
+  box-shadow:0 5px 18px rgba(25,35,28,.035)!important;
+}
+body.kuro .today-hero-stats .stat-card:hover{transform:translateY(-2px);border-color:var(--k-line-2)!important;box-shadow:0 10px 24px rgba(25,35,28,.07)!important}
+body.kuro .today-hero-stats .stat-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.kuro .today-hero-stats .stat-label{font-size:12px!important;font-weight:650!important;color:var(--k-mute)!important}
+body.kuro .today-hero-stats .stat-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--k-soft-purple);color:var(--k-purple);font-size:15px}
+body.kuro .today-hero-stats .stat-number{font-size:29px!important;line-height:1!important;font-weight:750!important;letter-spacing:-.045em!important;color:var(--k-ink)!important}
+body.kuro .today-hero-stats .stat-note{font-size:11px!important;color:var(--k-mute)!important}
+body.kuro .today-ask{grid-column:1/-1;margin:0!important}
+body.kuro .today-ask-form{
+  min-height:70px!important;padding:9px 10px 9px 18px!important;gap:12px!important;
+  border:1px solid var(--k-line-2)!important;border-radius:17px!important;
+  background:var(--k-panel)!important;box-shadow:0 7px 24px rgba(25,35,28,.045)!important;
+}
+body.kuro .today-ask-spark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--k-soft-purple);color:var(--k-purple)}
+body.kuro .today-ask-form input{min-height:48px!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:14px!important}
+body.kuro .today-ask-submit{min-width:66px;min-height:46px!important;border-radius:12px!important}
+body.kuro .today-quick-grid{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;margin:0!important}
+body.kuro .today-quick-grid>button{
+  min-height:62px!important;justify-content:flex-start!important;gap:12px!important;padding:12px 16px!important;
+  border:1px solid var(--k-line)!important;border-radius:15px!important;background:var(--k-panel)!important;
+  box-shadow:0 3px 12px rgba(25,35,28,.025)!important;font-size:13px!important;font-weight:650!important;
+}
+body.kuro .today-quick-grid>button:hover{transform:translateY(-1px);border-color:var(--k-line-2)!important;background:var(--k-soft-purple)!important}
+body.kuro .today-quick-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:var(--k-soft-purple);color:var(--k-purple);font-size:17px!important}
+body.kuro .today-up-next{grid-column:span 7;min-width:0;padding:22px!important;border:1px solid var(--k-purple-line)!important;border-radius:18px!important;background:linear-gradient(145deg,var(--k-panel),var(--k-soft-purple))!important;box-shadow:0 7px 24px rgba(25,35,28,.04)!important}
+body.kuro .today-progress-card{grid-column:span 5;min-width:0;align-self:stretch;padding:22px!important;border:1px solid var(--k-line)!important;border-radius:18px!important;background:var(--k-panel)!important;box-shadow:0 7px 24px rgba(25,35,28,.04)!important}
+body.kuro .today-up-next>header,body.kuro .today-progress-card>header{margin-bottom:10px}
+body.kuro .today-up-next>header h2,body.kuro .today-progress-card>header h2{font-size:16px!important;font-weight:720!important}
+body.kuro .today-task-row{padding:12px 0!important;border-bottom:1px solid var(--k-line)!important}
+body.kuro .today-view-all{min-height:42px!important;border-radius:11px!important;padding:0 14px!important;font-weight:650!important}
+body.kuro .today-money-card,body.kuro .today-reminders,body.kuro .today-followups,body.kuro .today-student-tools,body.kuro .today-monthly-recap{grid-column:span 6}
+@media(max-width:900px){
+ body.kuro .today-stat-grid.today-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.kuro .today-up-next{grid-column:span 7}
+ body.kuro .today-progress-card{grid-column:span 5}
+}
+@media(max-width:700px){
+ body.kuro .home-dashboard.today-mobile-dashboard{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
+ body.kuro .today-greeting,.today-stat-grid.today-hero-stats,.today-ask,.today-quick-grid,.today-up-next,.today-progress-card,
+ body.kuro .today-money-card,body.kuro .today-reminders,body.kuro .today-followups,body.kuro .today-student-tools,body.kuro .today-monthly-recap{grid-column:1!important}
+ body.kuro .today-greeting-top{align-items:stretch!important}
+ body.kuro .today-greeting h1{font-size:32px!important}
+ body.kuro .today-hero-stats .stat-card{min-height:112px!important;padding:15px!important}
+ body.kuro .today-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.kuro .today-quick-grid>button{min-height:58px!important;padding:10px!important}
+ body.kuro .today-ask-form{min-height:60px!important;padding:7px!important}
+ body.kuro .today-up-next,body.kuro .today-progress-card{padding:17px!important}
+}
