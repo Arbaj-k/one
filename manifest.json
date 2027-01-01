@@ -1,7 +1,9 @@
 {
   "name": "One",
+  "lang": "en",
+  "dir": "ltr",
   "short_name": "One",
-  "description": "A lightweight installable workspace for tasks, notes, money and Ask One.",
+  "description": "A personal workspace for organizing everyday tasks, notes, projects, documents and personal money records.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
