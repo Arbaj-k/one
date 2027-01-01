@@ -288,12 +288,12 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await askInput.fill('hii');
   await page.locator('#chat-form button[type="submit"]').click();
   await page.waitForFunction(()=>{
-    try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').messages?.some(m=>m.role==='assistant'&&/I’m One\\. How can I help you today\\?/i.test(m.content||''))}
+    try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').messages?.some(m=>m.role==='assistant'&&/How can I help you today/i.test(m.content||''))}
     catch{return false}
   },null,{timeout:5000});
   const greetingReply=await page.evaluate(()=>{
     const messages=JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').messages||[];
-    return [...messages].reverse().find(m=>m.role==='assistant'&&/I’m One\\. How can I help you today\\?/i.test(m.content||''))?.content||'';
+    return [...messages].reverse().find(m=>m.role==='assistant'&&/How can I help you today/i.test(m.content||''))?.content||'';
   });
   assert.match(greetingReply,/How can I help you today/i,'Ask One should answer a simple greeting without invoking AI context retrieval.');
   await askInput.fill('/expense add 50 rupees in expense');

@@ -3552,7 +3552,7 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
   }
   // Greetings are conversational and must not load the user's document/workspace context.
   // Keep this fast path ahead of retrieval and Gemini so a simple "hi" cannot hit payload limits.
-  if(/^\\s*(?:hi+|hii+|hello+|hey+|heyy+|hlo+|namaste|namaskar|good\\s+(?:morning|afternoon|evening)|salaam|salam)\\s*[!.?]*\\s*$/i.test(query)){
+  if(/^\s*(?:hi+|hii+|hello+|hey+|heyy+|hlo+|namaste|namaskar|good\s+(?:morning|afternoon|evening)|salaam|salam)\s*[!.?]*\s*$/i.test(query)){
    const hour=new Date().getHours();
    const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
    reply({answer:greeting+'! 👋 I’m One. How can I help you today?',sources:['Ask One']});
