@@ -435,7 +435,7 @@ assert.ok(habitsSource.includes('Next 7 days'), 'Weekly Review should show upcom
 assert.ok(habitsSource.includes('Spending breakdown'), 'Weekly Review should show spending by category');
 assert.ok(habitsSource.includes('Project progress'), 'Weekly Review should show project progress');
 assert.ok(habitsSource.includes('weekly:weeklyReviewPage'), 'Weekly Review should be exposed by the lazy module');
-assert.ok(source.includes("habits:[['habits.js?v=20261229-lazy-habits1'"), 'Habits module should lazy-load');
+assert.ok(source.includes("habits:[['habits.js?v=20270102-habit-copy1'"), 'Habits module should lazy-load');
 assert.ok(source.includes('data-page="weekly"'), 'Today dashboard should link to Weekly Review');
 const weeklyCss=fs.readFileSync('weekly-review.css','utf8');
 assert.ok(weeklyCss.includes('.weekly-review-metrics'), 'Weekly Review should have summary metrics');
