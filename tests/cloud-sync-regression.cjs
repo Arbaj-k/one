@@ -97,6 +97,19 @@ const balanceThenBudget=context.mergeWorkspaceSnapshots(
 assert.equal(balanceThenBudget.moneySettings.currentBalance,21000,'Saving budget after balance must not revert balance');
 assert.equal(balanceThenBudget.moneySettings.baseMonthlyBudget,10000,'Saving balance before budget must not revert budget');
 
+const localCurrencyNewer={moneySettings:{displayCurrency:'USD',currencyPreferenceUpdatedAt:900}};
+const remoteCurrencyOlder={moneySettings:{displayCurrency:'INR',currencyPreferenceUpdatedAt:500}};
+const currencyLocalWins=context.mergeWorkspaceSnapshots(localCurrencyNewer,remoteCurrencyOlder);
+assert.equal(currencyLocalWins.moneySettings.displayCurrency,'USD','Newer local currency preference must survive a stale cloud snapshot');
+const localCurrencyOlder={moneySettings:{displayCurrency:'EUR',currencyPreferenceUpdatedAt:300}};
+const remoteCurrencyNewer={moneySettings:{displayCurrency:'GBP',currencyPreferenceUpdatedAt:800}};
+const currencyRemoteWins=context.mergeWorkspaceSnapshots(localCurrencyOlder,remoteCurrencyNewer);
+assert.equal(currencyRemoteWins.moneySettings.displayCurrency,'GBP','Newer account currency preference must restore on another device');
+assert.equal(currencyRemoteWins.moneySettings.currencyPreferenceUpdatedAt,800,'Currency preference revision timestamp must survive cloud merge');
+assert.match(app,/displayCurrency:currency,currencyPreferenceUpdatedAt:Date\.now\(\)/,'Changing display currency must write the preference into the synced workspace snapshot');
+assert.match(app,/\['displayCurrency','currencyPreferenceUpdatedAt'\]/,'Currency preferences must use timestamp-aware conflict resolution');
+assert.match(app,/await activateCloudWorkspace\(nextUserId\);[\s\S]*if\(!data\.moneySettings\?\.displayCurrency\)/,'Legacy browser currency must migrate only when the signed-in account has no preference');
+
 const previous=JSON.stringify({tasks:[{id:'removed',title:'Old task'}],notes:[{id:'kept',title:'Keep'}]});
 const next=context.trackWorkspaceDeletionTombstones(previous,{tasks:[],notes:[{id:'kept',title:'Keep'}]});
 assert.ok(next.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),'Local deletion must create a cloud tombstone');
