@@ -495,6 +495,13 @@ function mergeWorkspaceSnapshots(localSnapshot,remoteSnapshot){
     }
     mergedTools.daily={...(remoteTools.daily&&typeof remoteTools.daily==='object'?remoteTools.daily:{}),...(localTools.daily&&typeof localTools.daily==='object'?localTools.daily:{})};
     merged.lifeTools=mergedTools;
+   }else if(key==='aiPrivacy'){
+    // Privacy toggles are user-controlled settings. Preserve the newest local
+    // choice during cloud merges instead of letting an older remote opt-out
+    // silently switch a checkbox back off.
+    const localPrivacy=local.aiPrivacy&&typeof local.aiPrivacy==='object'?local.aiPrivacy:{};
+    const remotePrivacy=remote.aiPrivacy&&typeof remote.aiPrivacy==='object'?remote.aiPrivacy:{};
+    merged.aiPrivacy={...remotePrivacy,...localPrivacy};
    }else if(key==='moneySettings'){
     const localSettings=local.moneySettings&&typeof local.moneySettings==='object'?local.moneySettings:{};
     const remoteSettings=remote.moneySettings&&typeof remote.moneySettings==='object'?remote.moneySettings:{};
