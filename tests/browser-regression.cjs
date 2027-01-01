@@ -171,6 +171,13 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await quickForm.locator('button[type="submit"]').click();
   await quickForm.waitFor({state:'detached',timeout:10000});
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').notes?.some(n=>n.title==='Dashboard quick action note'));
+  // Verify the three dashboard quick-create records survive an actual Chromium reload.
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
+  const quickActionsAfterReload=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
+  assert.ok(quickActionsAfterReload.tasks?.some(t=>t.title==='Dashboard quick action task'),'Dashboard-created task must persist after a real browser reload.');
+  assert.ok(quickActionsAfterReload.expenses?.some(e=>e.description==='Dashboard quick action expense'&&Number(e.amount)===35),'Dashboard-created Money record must persist after a real browser reload.');
+  assert.ok(quickActionsAfterReload.notes?.some(n=>n.title==='Dashboard quick action note'&&n.content==='Saved directly from the dashboard.'),'Dashboard-created note must persist after a real browser reload.');
   await page.evaluate(()=>{
     const shifted=new Date(Date.now()-2*60*1000);
     const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(shifted);
