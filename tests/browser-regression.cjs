@@ -115,13 +115,17 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const key='quick-capture-quota-regression';
     const context={root:document.body,page:'quick-capture-regression',workspaceKey:key,
       data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:false,indexedDbSaved:false}),
-      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+      toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(context);
     window.OneLifeTools.openCapture();
     const captures=await window.OneLifeTools.loadCaptures();
     return captures.some(item=>item.content==='IndexedDB backup survives localStorage quota failure.');
   });
   assert.equal(quotaRecovered,true,'Quick Capture must recover from dedicated IndexedDB after localStorage quota failure and a real reload.');
+  // The recovery assertion opens the capture modal; reload to return to the
+  // normal dashboard before exercising onboarding and other dashboard actions.
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
 
   // Optional onboarding must save a chosen focus and remain available after reload.
   await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
