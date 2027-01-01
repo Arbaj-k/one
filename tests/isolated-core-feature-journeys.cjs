@@ -90,8 +90,9 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await persisted(page, 'tasks', t => t.id === task.id && t.title === 'Isolation task edited', 'Task edit did not persist.');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#page-content');
+      await page.locator('.kuro-nav button[data-page="tasks"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
-      assert.ok(data.tasks.some(t => t.id === task.id && t.title === 'Isolation task edited'), 'Edited task did not survive reload.');
+      assert.ok(data.tasks.some(t => t.id === task.id && t.title === 'Isolation task edited'), 'Edited task did not survive reload.')
       page.once('dialog', dialog => dialog.accept());
       await page.locator('[data-action="delete-task"][data-id="' + task.id + '"]:visible').first().click();
       await page.waitForFunction(id => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').tasks || []).some(t => t.id === id), task.id);
@@ -132,8 +133,9 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await persisted(page, 'notes', n => n.id === note.id && n.content === 'Private note body updated.', 'Note edit did not persist.');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#page-content');
+      await page.locator('.kuro-nav button[data-page="notes"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
-      assert.ok(data.notes.some(n => n.id === note.id && n.title === 'Isolation note edited'), 'Edited note did not survive reload.');
+      assert.ok(data.notes.some(n => n.id === note.id && n.title === 'Isolation note edited'), 'Edited note did not survive reload.')
       page.once('dialog', dialog => dialog.accept());
       await page.locator('[data-action="delete-note"][data-id="' + note.id + '"]').click();
       await page.waitForFunction(id => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').notes || []).some(n => n.id === id), note.id);
@@ -177,8 +179,9 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await persisted(page, 'expenses', e => e.id === expense.id && e.description === 'Isolation money edited' && Number(e.amount) === 84, 'Money edit did not persist.');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#page-content');
+      await page.locator('.kuro-nav button[data-page="expenses"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
-      assert.ok(data.expenses.some(e => e.id === expense.id && Number(e.amount) === 84), 'Edited Money record did not survive reload.');
+      assert.ok(data.expenses.some(e => e.id === expense.id && Number(e.amount) === 84), 'Edited Money record did not survive reload.')
       page.once('dialog', dialog => dialog.accept());
       await page.locator('[data-action="delete-expense"][data-id="' + expense.id + '"]').click();
       await page.waitForFunction(id => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').expenses || []).some(e => e.id === id), expense.id);
