@@ -41,6 +41,8 @@ jobs:
         run: npm install --no-save playwright @axe-core/playwright && npx playwright install --with-deps chromium
       - name: Run browser regression tests
         run: node tests/browser-regression.cjs
+      - name: Run isolated core feature journeys
+        run: node tests/isolated-core-feature-journeys.cjs
       - name: Run automated accessibility audit
         run: node tests/accessibility-a11y.cjs
       - name: Run Phase 7 performance budgets and critical asset checks
