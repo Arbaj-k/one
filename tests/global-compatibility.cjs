@@ -39,7 +39,7 @@ assert.ok(app.includes('timezone:workspaceTimezone()'),'AI requests carry the de
 assert.ok(auth.includes("signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}})"),'Google OAuth entry is present');
 assert.ok(!auth.includes('signInWithPassword')&&!auth.includes('signUp('),'One does not expose a separate password signup/recovery flow');
 assert.ok(auth.includes("params.get('auth')==='login'"),'OAuth return can reopen login UI when requested');
-assert.ok(i18n.includes('"en"')&&i18n.includes('"hi"')&&i18n.includes('"es"')&&i18n.includes('"fr"')&&i18n.includes('"de"')&&i18n.includes('"pt"')&&i18n.includes('"ar"')&&i18n.includes('"ja"'),'eight interface languages remain available');
+assert.ok(i18n.includes("const languages=[['en','English']")&&i18n.includes("['hi','हिन्दी']")&&i18n.includes("['es','Español']")&&i18n.includes("['fr','Français']")&&i18n.includes("['de','Deutsch']")&&i18n.includes("['pt','Português']")&&i18n.includes("['ar','العربية']")&&i18n.includes("['ja','日本語']"),'eight interface languages remain available');
 assert.ok(html.includes('one-i18n.js')&&html.includes('app.js?v=20270102-global-region-aware4'),'global assets are loaded');
 for(const locale of ['en-US','en-GB','en-IN','es-ES','fr-FR','de-DE','pt-BR','ar-SA','ja-JP']){
  const d=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'}).format(new Date('2026-05-17T12:00:00Z'));
