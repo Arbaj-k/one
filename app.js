@@ -98,7 +98,7 @@ function ensureOneRouteModules(route){
 let oneCommandEngineLoad=null;
 function ensureOneCommandEngine(){
  if(window.OneCommands&&window.OneCommands.create)return Promise.resolve(true);
- if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js?v=20261228-flexible-budget3','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js?v=20261228-voice-start-fix2','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
+ if(!oneCommandEngineLoad)oneCommandEngineLoad=loadAskScript('commands.js?v=20261228-flexible-budget3','__oneCommandsEngineLoaded').then(ok=>ok?loadAskScript('one-commands.js?v=20270101-workspace-navigation1','__oneCommandsAdapterLoaded'):false).then(ok=>{if(!ok)oneCommandEngineLoad=null;return ok});
  return oneCommandEngineLoad;
 }
 function ensureAskCommandUi(){
