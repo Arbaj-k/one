@@ -212,7 +212,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
     // Budget: base limit create/edit, extra allocation delete, reload and offline update.
     {
       const { context, page, errors } = await isolatedPage('expenses');
-      const budgetTab = page.locator('[data-money-tab="budget"]');
+      const budgetTab = page.locator('[data-money-page="budget"]');
       await budgetTab.click();
       await page.locator('#money-budget-amount').fill('5000');
       await page.locator('[data-action="save-money-budget"]').click();
@@ -233,7 +233,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#page-content');
       await page.locator('.kuro-nav button[data-page="expenses"]').first().click();
-      await page.locator('[data-money-tab="budget"]').click();
+      await page.locator('[data-money-page="budget"]').click();
       await page.waitForSelector('.money-budget-card');
       await page.locator('[data-action="delete-money-budget-extra"]').click();
       await page.waitForFunction(() => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').moneyBudgets || []).some(b => (b.adjustments || []).some(x => x.purpose === 'Isolation extra')));
