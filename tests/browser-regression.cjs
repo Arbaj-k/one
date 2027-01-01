@@ -96,7 +96,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     window.__quickCaptureQuotaContext={root:document.body,page:'quick-capture-regression',workspaceKey:key,data,
       persist:async()=>{try{localStorage.setItem(key,JSON.stringify(data));return {localSaved:true,indexedDbSaved:false}}
         catch(error){return {localSaved:false,indexedDbSaved:false,error}}},
-      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+      toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(window.__quickCaptureQuotaContext);
     window.OneLifeTools.openCapture();
   });
