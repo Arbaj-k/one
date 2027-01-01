@@ -48,3 +48,11 @@
 .universal-search-filter:hover{transform:translateY(-1px);border-color:var(--accent,#6478d8)}
 .universal-search-filter.is-active{background:var(--accent-soft,rgba(99,102,241,.12));border-color:var(--accent,#6478d8);color:var(--accent-strong,var(--text,#20242c));font-weight:700}
 .universal-search-filter b{margin-left:4px;opacity:.72}
+
+/* Personalizable command-centre scope icons */
+.universal-search-scope-item{position:relative}
+.universal-search-icon-control{margin-left:auto;flex:0 0 auto}
+.universal-search-icon-control select{max-width:92px;min-height:30px;padding:4px 22px 4px 7px;border:1px solid var(--k-line,#deded8);border-radius:8px;background:var(--k-bg,#f3f4ef);color:var(--k-text,inherit);font:inherit;font-size:10px;cursor:pointer}
+.universal-search-icon-control select:focus-visible{outline:2px solid var(--k-accent,#789989);outline-offset:2px}
+.universal-search-icon-control select:disabled{opacity:.7;cursor:default}
+@media(max-width:420px){.universal-search-icon-control select{max-width:76px;font-size:9px;padding-inline:5px}}
