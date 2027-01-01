@@ -319,7 +319,7 @@ assert.ok(source.includes('return queueCloudSave()'), 'Reconnect recovery must f
 const dateHelperStart=source.indexOf('function workspaceTimezone()');
 const dateHelperEnd=source.indexOf('function showOneCommandUndo()',dateHelperStart);
 assert.ok(dateHelperStart>=0&&dateHelperEnd>dateHelperStart,'Workspace date helpers must be present');
-const dateContext={Intl,Date};
+const dateContext={Intl,Date,oneMoneyPreferences:()=>({locale:'en'})};
 vm.runInNewContext(source.slice(dateHelperStart,dateHelperEnd),dateContext);
 assert.match(dateContext.workspaceTimezone(),/^[A-Za-z_+-]+(?:\/[A-Za-z0-9_+.-]+)*$/,'Device timezone must be a valid IANA timezone');
 assert.equal(dateContext.dateFmt('2026-03-08'),'8 Mar 2026','Date-only display must not shift across timezones');
