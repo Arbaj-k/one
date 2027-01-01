@@ -23,12 +23,14 @@ for(const lang of ['en','hi','es','fr','de','pt','ar','ja']) {
 }
 for(const region of ['EEA','UK','US','US_CA','CA','BR','IN','JP','AU','OTHER']) assert.match(consent,new RegExp(region+':'));
 for(const url of ['europa.eu/youreurope','ico.org.uk','cppa.ca.gov','priv.gc.ca','gov.br/anpd','meity.gov.in','ppc.go.jp','oaic.gov.au']) assert.ok(consent.includes(url),'official regional source '+url);
-assert.match(consent,/function hasAnalytics\\(\\) \\{ return !!current\\?\\.analytics; \\}/);
-assert.match(consent,/function save\\(region, analytics\\)/);
-assert.match(consent,/open: \\(\\) => render\\(true\\)/);
-assert.match(ga,/window\\.OnePrivacy\\.hasAnalytics\\(\\)/);
+assert.ok(consent.includes('function hasAnalytics() { return !!current?.analytics; }'));
+assert.ok(consent.includes('function save(region, analytics)'));
+assert.ok(consent.includes('open: () => render(true)'));
+assert.equal((consent.match(/notes:\[/g)||[]).length,8,'all eight languages include translated regional notices');
+new vm.Script(consent); new vm.Script(i18n);
+assert.ok(ga.includes('window.OnePrivacy.hasAnalytics()'));
 assert.match(ga,/one:privacy-consent/);
-assert.match(ga,/analytics_storage: allowed \\? 'granted' : 'denied'/);
+assert.ok(ga.includes("analytics_storage: allowed ? 'granted' : 'denied'"));
 for(const page of [html,privacy,terms]) assert.match(page,/privacy-consent\\.js/);
 assert.match(auth,/Privacy Policy/);
 assert.match(auth,/Terms/);
