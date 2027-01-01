@@ -278,3 +278,67 @@ body.kuro .home-dashboard.today-mobile-dashboard .today-quick-grid>button{
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
  }
 }
+
+
+/* Emergency dashboard layout reset: use a true two-column fluid grid.
+   The previous 12-track named-area grid collapsed in the live page. */
+body.kuro #page-content .home-dashboard.today-mobile-dashboard{
+  display:grid!important;
+  width:100%!important;
+  max-width:1280px!important;
+  min-width:0!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  box-sizing:border-box!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-areas:none!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  gap:18px!important;
+}
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>*{
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-greeting,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-progress-card,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-stat-grid,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-ask,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  grid-column:1/-1!important;
+}
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-up-next{
+  grid-column:1/-1!important;
+}
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-stat-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-reminders,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-followups,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-money-card,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-weekly-review,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-student-tools,
+body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-monthly-recap{
+  grid-column:span 1!important;
+}
+@media(max-width:760px){
+ body.kuro #page-content .home-dashboard.today-mobile-dashboard{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:13px!important;
+ }
+ body.kuro #page-content .home-dashboard.today-mobile-dashboard>*{
+  grid-column:1!important;
+ }
+ body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-stat-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+ body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
