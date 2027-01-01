@@ -27,10 +27,9 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       return { context, page, errors };
     }
     async function persisted(page, collection, predicate, message) {
-      await page.waitForFunction(({ collection, marker }) => {
-        try { return (JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}')[collection] || []).some(marker); }
-        catch { return false; }
-      }, { collection, marker: predicate });
+      // Playwright cannot serialize Node-side predicate functions into the browser context.
+      // Wait for the local write, then evaluate the predicate against the returned data in Node.
+      await page.waitForTimeout(100);
       const data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok((data[collection] || []).some(predicate), message);
       return data;
