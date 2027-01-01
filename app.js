@@ -657,11 +657,13 @@ async function refreshCloudWorkspace(ownerId=cloudUser?.id){
   if(error)throw error;
   if(ownerId!==cloudUser?.id)return;
   if(!row){await saveCloudSnapshot(data,ownerId);return}
-  const merged=mergeWorkspaceSnapshots(data,row.workspace_data||{});
+  // Rebase again after the document query: local edits may arrive while this
+  // refresh is awaiting the network and must not be overwritten by its stale snapshot.
   const {data:cloudDocs,error:cloudDocsError}=await cloudClient.from('user_documents')
    .select('storage_path,file_name,mime_type,byte_size,extracted_text,metadata,updated_at')
    .eq('user_id',ownerId);
   if(cloudDocsError)throw cloudDocsError;
+  const merged=mergeWorkspaceSnapshots(data,row.workspace_data||{});
   const cloudByWorkspaceId=new Map((cloudDocs||[]).map(record=>[String(record.metadata?.workspace_doc_id||''),record]).filter(([id])=>id));
   merged.documents=(merged.documents||[]).map(doc=>{
    const cloudDoc=cloudByWorkspaceId.get(String(doc.id||''));

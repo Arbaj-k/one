@@ -126,6 +126,14 @@ const switchEnd=app.indexOf('\nwindow.OneWorkspace=',switchStart);
 assert.ok(switchStart>=0&&switchEnd>switchStart,'Account workspace switching function must exist');
 const switchSource=app.slice(switchStart,switchEnd);
 assert.match(switchSource,/stopWorkspaceRealtime\(\);[\s\S]*Promise\.allSettled\(\[\.\.\.cloudRefreshInFlight\.values\(\)\]\)/,'Account switching must stop realtime and drain in-flight cloud refreshes before changing storage scope');
+const refreshStart=app.indexOf('async function refreshCloudWorkspace(');
+const refreshEnd=app.indexOf('function subscribeWorkspaceRealtime(',refreshStart);
+assert.ok(refreshStart>=0&&refreshEnd>refreshStart,'Cloud refresh function must exist');
+const refreshSource=app.slice(refreshStart,refreshEnd);
+const docsFetch=refreshSource.indexOf("from('user_documents')");
+const rebaseAfterFetch=refreshSource.indexOf('const merged=mergeWorkspaceSnapshots(data,row.workspace_data||{});',docsFetch);
+const replaceLocal=refreshSource.indexOf('data=merged;',rebaseAfterFetch);
+assert.ok(docsFetch>=0&&rebaseAfterFetch>docsFetch&&replaceLocal>rebaseAfterFetch,'Cloud refresh must re-read latest local state after awaited document fetch before replacing workspace data');
 
 // Ask One chat retention: keep the latest 48 hours and expire older turns.
 const retentionStart=app.indexOf('const ASK_CHAT_RETENTION_MS=48*60*60*1000;');
