@@ -7,3 +7,15 @@
 .topbar-icon-button:hover,.topbar-preference:hover{background:var(--blue-light,#eef2ff)}
 .topbar-preference:focus-within,.topbar-icon-button:focus-visible{outline:2px solid var(--blue,#4263eb);outline-offset:2px}
 @media(max-width:700px){.topbar-preference{height:34px;padding:0 7px}.topbar-preference select{max-width:72px;font-size:11px}.topbar-icon-button{width:34px;height:34px}.topbar-right{gap:5px}}
+
+/* Dashboard header cleanup: one source of truth for language, currency and theme. */
+.home-regional-controls{display:none!important}
+.topbar-right{gap:9px!important;min-width:0}
+.topbar-preference{height:36px;padding:0 9px;border-radius:9px;gap:5px}
+.topbar-icon-button{height:36px;width:36px;flex:0 0 36px}
+.mobile-theme-toggle{display:none!important}
+.today-greeting-top{display:grid;grid-template-columns:minmax(220px,1fr) minmax(230px,auto);align-items:end;gap:16px}
+.today-greeting-top>div:first-child{min-width:0}
+.today-greeting-top .today-search-launch{grid-column:2;min-width:230px}
+.today-greeting h1{max-width:640px;line-height:1.16;letter-spacing:-.7px}
+@media(max-width:760px){.topbar{padding-inline:14px}.topbar-right{gap:5px!important}.topbar-preference{height:33px;padding-inline:6px}.topbar-preference select{max-width:64px}.today-greeting-top{grid-template-columns:1fr;align-items:start}.today-greeting-top .today-search-launch{grid-column:1;min-width:0;width:100%}}
