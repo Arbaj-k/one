@@ -56,4 +56,18 @@ has(/Gemini request completed\./, 'Successful request completion log missing');
 assert.ok(!/console\.(log|warn|error)\([^\n]*(?:geminiKey|requestBody|prompt|dataBase64)/i.test(source),
   'Never log API keys, prompts, request bodies or uploaded file data');
 
+// Ask One read-only answers are cached locally per active workspace, with context
+// fingerprinting and expiry. Mutating commands/action plans must never be cached.
+assert.match(appSource,/const cacheable=mode!==\'action_plan\'&&!body\.inlineFile&&isAskOneReadOnlyQuestion\(question\)/,
+  'Only read-only Ask One answers without inline uploads may be cached.');
+assert.match(appSource,/one-ask-answer-cache-v1:\'+activeWorkspaceKey/,
+  'Ask One answer cache must be partitioned by the active workspace/account key.');
+assert.match(appSource,/expiresAt:Date\.now\(\)\+7\*24\*60\*60\*1000/,
+  'Cached answers must expire after seven days.');
+assert.match(appSource,/recentChatContext:\[\]/,
+  'Repeated identical questions must remain cache hits after the chat history grows.');
+assert.match(appSource,/const hit=answerCache\.find\(item=>item\.fingerprint===cacheFingerprint\)/,
+  'Cache lookup must require an exact query and workspace-context fingerprint.');
+assert.match(appSource,/const token=await getStudentBrainAIToken\(\)/,
+  'AI token acquisition must happen after the local cache lookup so cache hits work offline.');
 console.log('Gemini fallback guardrails passed: live model discovery, bounded attempts, timeout continuation, provider retries and safe diagnostics.');
