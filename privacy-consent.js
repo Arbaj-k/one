@@ -199,38 +199,43 @@
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
     <style>
-      :host{all:initial;position:fixed;z-index:2147483647;inset:auto 16px 16px auto;color:#20221f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none}
+      :host{all:initial;position:fixed;z-index:2147483647;inset:auto 18px 18px auto;color:#17243a;font-family:inherit;pointer-events:none}
       *{box-sizing:border-box}
-      .panel{pointer-events:auto;width:min(460px,calc(100vw - 32px));max-height:min(82vh,720px);overflow:auto;background:#fff;border:1px solid #d9ddd8;border-radius:18px;box-shadow:0 14px 48px #0002;padding:20px;text-align:start}
-      h2{font-size:18px;line-height:1.25;margin:0 0 8px;color:#171916}
-      p{font-size:13px;line-height:1.55;color:#555b55;margin:0 0 13px}
-      a{color:#2859a8;text-decoration:underline;text-underline-offset:2px}
-      label{display:block;font-size:12px;font-weight:650;color:#343a34;margin:10px 0 5px}
-      select{width:100%;min-height:40px;border:1px solid #cbd1cb;border-radius:9px;padding:7px 10px;background:#fff;color:#20221f;font:inherit}
-      .choice{display:flex;gap:9px;align-items:flex-start;margin:12px 0;padding:10px;border:1px solid #e0e4df;border-radius:10px}
-      .choice input{margin:3px 0 0;accent-color:#243f72}
-      .choice strong{display:block;font-size:13px}.choice small{display:block;font-size:11px;line-height:1.45;color:#61675f;margin-top:3px}
-      .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-      button{font:inherit;font-size:12px;font-weight:650;border-radius:999px;border:1px solid #cbd1cb;padding:10px 13px;background:#fff;color:#242923;cursor:pointer;min-height:38px}
-      button.primary{background:#202d43;color:#fff;border-color:#202d43}
-      button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7198d3;outline-offset:2px}
-      .manage{pointer-events:auto;position:fixed;right:16px;bottom:16px;border:1px solid #cbd1cb;background:#fff;color:#20221f;border-radius:999px;padding:9px 13px;box-shadow:0 4px 18px #0002}
+      .panel{pointer-events:auto;width:min(410px,calc(100vw - 28px));max-height:min(78vh,650px);overflow:auto;background:#fff;border:1px solid #e3e8ef;border-radius:16px;box-shadow:0 18px 55px #17243a24;padding:18px;text-align:start}
+      h2{font-size:17px;line-height:1.25;letter-spacing:-.25px;margin:0 0 7px;color:#17243a}
+      p{font-size:12px;line-height:1.5;color:#667085;margin:0 0 11px}
+      a{color:#3157bd;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+      .prefs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      label{display:block;font-size:11px;font-weight:700;color:#475467;margin:9px 0 5px}
+      select{width:100%;min-height:39px;border:1px solid #d8dee8;border-radius:9px;padding:7px 10px;background:#f9fafb;color:#17243a;font:inherit;font-size:12px}
+      .choice{display:flex;gap:10px;align-items:flex-start;margin:9px 0;padding:10px 11px;border:1px solid #e5e9f0;border-radius:11px;background:#fbfcfe}
+      .choice input{margin:3px 0 0;accent-color:#315bd6;flex:0 0 auto}
+      .choice strong{display:block;font-size:12px;color:#27364b}.choice small{display:block;font-size:11px;line-height:1.45;color:#667085;margin-top:3px}
+      .regional-guidance{margin:8px 0 10px;padding:9px 10px;border:1px solid #e8edf4;border-radius:10px;background:#f8fafc}
+      .regional-guidance summary{cursor:pointer;font-size:11px;font-weight:700;color:#344054}
+      .regional-guidance p{margin:8px 0 5px}
+      .legal-links{font-size:11px;margin:10px 0 4px}
+      .disclaimer{font-size:10px;color:#7b8493;margin:8px 0 0}
+      .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+      button{font:inherit;font-size:11px;font-weight:700;border-radius:9px;border:1px solid #d8dee8;padding:10px 12px;background:#fff;color:#27364b;cursor:pointer;min-height:39px}
+      button.primary{grid-column:1/-1;background:#315bd6;color:#fff;border-color:#315bd6}
+      button:hover{filter:brightness(.98)}
+      button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #9bb5ff;outline-offset:2px}
+      .manage{pointer-events:auto;position:fixed;right:18px;bottom:18px;border:1px solid #d8dee8;background:#fff;color:#27364b;border-radius:10px;padding:9px 13px;font-size:11px;box-shadow:0 5px 20px #17243a18}
       .panel[hidden],.manage[hidden]{display:none}
-      @media(max-width:520px){:host{inset:auto 8px 8px}.panel{width:calc(100vw - 16px);padding:16px}.actions button{flex:1}}
+      @media(max-width:520px){:host{inset:auto 8px 8px}.panel{width:calc(100vw - 16px);padding:15px}.prefs-grid{grid-template-columns:1fr 1fr}.actions{grid-template-columns:1fr 1fr}}
     </style>
     <section class="panel" role="dialog" aria-modal="false" aria-labelledby="privacy-title" hidden>
       <h2 id="privacy-title"></h2>
       <p data-k="intro"></p>
-      <label for="privacy-region" data-k="region"></label>
-      <select id="privacy-region">${regions.map(([value])=>'<option value="'+value+'"></option>').join('')}</select>
-      <label for="privacy-language" data-k="language"></label>
-      <select id="privacy-language">${languages.map(([value])=>'<option value="'+value+'">'+value+'</option>').join('')}</select>
-      <p id="privacy-region-note" aria-live="polite"></p>
+      <div class="prefs-grid"><div><label for="privacy-region" data-k="region"></label>
+      <select id="privacy-region">${regions.map(([value])=>'<option value="'+value+'"></option>').join('')}</select></div><div><label for="privacy-language" data-k="language"></label>
+      <select id="privacy-language">${languages.map(([value])=>'<option value="'+value+'">'+value+'</option>').join('')}</select></div></div>
+      <details class="regional-guidance"><summary data-k="source"></summary><p id="privacy-region-note" aria-live="polite"></p><a id="privacy-region-source" href="/privacy.html" target="_blank" rel="noopener noreferrer"></a></details>
       <div class="choice"><input id="privacy-essential" type="checkbox" checked disabled><div><strong data-k="essential"></strong><small data-k="essentialDesc"></small></div></div>
       <div class="choice"><input id="privacy-analytics" type="checkbox"><div><strong data-k="analytics"></strong><small data-k="analyticsDesc"></small></div></div>
-      <p><span data-k="read"></span> <a href="/privacy.html" data-k="privacy"></a> <span data-k="and"></span> <a href="/terms.html" data-k="terms"></a>. <span data-k="change"></span></p>
+      <p class="legal-links"><span data-k="read"></span> <a href="/privacy.html" data-k="privacy"></a> <span data-k="and"></span> <a href="/terms.html" data-k="terms"></a>. <span data-k="change"></span></p>
       <p class="disclaimer" data-k="disclaimer"></p>
-      <p><a id="privacy-region-source" href="/privacy.html" target="_blank" rel="noopener noreferrer" data-k="source"></a></p>
       <div class="actions"><button type="button" data-choice="essential" data-k="essentialOnly"></button><button type="button" data-choice="save" data-k="save"></button><button type="button" class="primary" data-choice="all" data-k="accept"></button></div>
     </section>
     <button type="button" class="manage" hidden data-k="manage"></button>`;
