@@ -56,3 +56,24 @@
 .universal-search-icon-control select:focus-visible{outline:2px solid var(--k-accent,#789989);outline-offset:2px}
 .universal-search-icon-control select:disabled{opacity:.7;cursor:default}
 @media(max-width:420px){.universal-search-icon-control select{max-width:76px;font-size:9px;padding-inline:5px}}
+
+
+/* Mobile command-centre scope cards: prevent flex text from collapsing vertically. */
+.universal-search-scope-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px}
+.universal-search-scope-copy{display:grid;gap:4px;min-width:0}
+.universal-search-scope-copy b,.universal-search-scope-copy small{min-width:0;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.universal-search-scope-copy small{font-size:10px;line-height:1.45}
+.universal-search-icon-control{display:flex;align-items:center;justify-content:flex-end;min-width:0}
+.universal-search-icon-control select{width:88px;max-width:88px;min-width:0}
+@media(max-width:600px){
+ .universal-search-scope-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .universal-search-scope-item{grid-template-columns:36px minmax(0,1fr) 88px;gap:11px;padding:12px;min-height:68px}
+ .universal-search-scope-icon{width:36px;height:36px;flex-basis:36px}
+ .universal-search-scope-copy b{font-size:13px}
+ .universal-search-scope-copy small{font-size:11px;line-height:1.45}
+ .universal-search-icon-control select{width:88px;max-width:88px;min-height:36px;font-size:11px;padding:6px 20px 6px 8px}
+}
+@media(max-width:360px){
+ .universal-search-scope-item{grid-template-columns:32px minmax(0,1fr) 78px;gap:8px;padding:10px}
+ .universal-search-icon-control select{width:78px;max-width:78px;font-size:10px}
+}
