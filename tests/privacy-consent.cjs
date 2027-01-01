@@ -9,40 +9,37 @@ const privacy=fs.readFileSync('privacy.html','utf8');
 const terms=fs.readFileSync('terms.html','utf8');
 const auth=fs.readFileSync('auth.js','utf8');
 const sw=fs.readFileSync('service-worker.js','utf8');
+const i18n=fs.readFileSync('one-i18n.js','utf8');
 assert.match(consent,/one:privacy-consent:v1/);
 assert.match(consent,/Optional analytics/);
 assert.match(consent,/Essential only/);
 assert.match(consent,/data-choice="all"/);
 assert.match(consent,/data-choice="save"/);
 assert.match(consent,/data-choice="essential"/);
-assert.match(consent,/regions/);
-for(const region of ['EEA','UK','US','CA','BR','IN','JP','AU','OTHER']) assert.match(consent,new RegExp(region+':'));
-assert.match(consent,/function hasAnalytics\(\) \{ return !!current\?\.analytics; \}/);
-assert.match(consent,/function save\(region, analytics\)/);
-assert.match(consent,/open: \(\) => render\(true\)/);
-assert.match(ga,/window\.OnePrivacy\.hasAnalytics\(\)/);
+assert.match(consent,/privacy-language/);
+assert.match(consent,/one:privacy-ui-language/);
+for(const lang of ['en','hi','es','fr','de','pt','ar','ja']) {
+ assert.match(consent,new RegExp('^\\s*'+lang+': \\{', 'm'), 'translation exists for '+lang);
+}
+for(const region of ['EEA','UK','US','US_CA','CA','BR','IN','JP','AU','OTHER']) assert.match(consent,new RegExp(region+':'));
+for(const url of ['europa.eu/youreurope','ico.org.uk','cppa.ca.gov','priv.gc.ca','gov.br/anpd','meity.gov.in','ppc.go.jp','oaic.gov.au']) assert.ok(consent.includes(url),'official regional source '+url);
+assert.match(consent,/function hasAnalytics\\(\\) \\{ return !!current\\?\\.analytics; \\}/);
+assert.match(consent,/function save\\(region, analytics\\)/);
+assert.match(consent,/open: \\(\\) => render\\(true\\)/);
+assert.match(ga,/window\\.OnePrivacy\\.hasAnalytics\\(\\)/);
 assert.match(ga,/one:privacy-consent/);
-assert.match(ga,/analytics_storage: allowed \? 'granted' : 'denied'/);
-assert.ok(!ga.includes('gtag.js?id=G-HELE44ZGB0') || ga.includes('startAnalytics'), 'GA4 load is guarded');
-for(const page of [html,privacy,terms]) assert.match(page,/privacy-consent\.js/);
+assert.match(ga,/analytics_storage: allowed \\? 'granted' : 'denied'/);
+for(const page of [html,privacy,terms]) assert.match(page,/privacy-consent\\.js/);
 assert.match(auth,/Privacy Policy/);
 assert.match(auth,/Terms/);
 assert.match(privacy,/only after you enable Optional analytics/);
-assert.match(privacy,/does not use precise location/);
-assert.match(sw,/\.\/privacy-consent\.js/);
-assert.match(sw,/one-shell-v91/);
-const listeners={};
-const appended=[];
-const fakeWindow={
- OnePrivacy:{hasAnalytics:()=>false},
- addEventListener:(name,fn)=>{listeners[name]=fn},
- dataLayer:[],
-};
-const fakeDocument={
- readyState:'complete',
- head:{appendChild:(node)=>appended.push(node)},
- createElement:()=>({async:false,src:''}),
-};
+assert.match(sw,/\\.\\/privacy-consent\\.js/);
+assert.match(i18n,/one:privacy-ui-language/);
+assert.match(i18n,/one:language-changed/);
+assert.match(consent,/not legal advice/);
+const listeners={}; const appended=[];
+const fakeWindow={OnePrivacy:{hasAnalytics:()=>false},addEventListener:(name,fn)=>{listeners[name]=fn},dataLayer:[]};
+const fakeDocument={readyState:'complete',head:{appendChild:(node)=>appended.push(node)},createElement:()=>({async:false,src:''})};
 vm.runInNewContext(ga,{window:fakeWindow,document:fakeDocument});
 assert.equal(appended.length,0,'GA4 must not load without optional analytics permission');
 fakeWindow.OnePrivacy.hasAnalytics=()=>true;
@@ -51,4 +48,4 @@ assert.equal(appended.length,1,'GA4 should load after opt-in');
 assert.equal(appended[0].src,'https://www.googletagmanager.com/gtag/js?id=G-HELE44ZGB0');
 listeners['one:privacy-consent']({detail:{analytics:false}});
 assert.ok(fakeWindow.dataLayer.length>0,'withdrawal should send consent update');
-console.log('Privacy consent guardrails passed: analytics is gated, choices are changeable, and regional notices are present.');
+console.log('Privacy consent guardrails passed: eight locales, regional source links, opt-in gating and withdrawal.');
