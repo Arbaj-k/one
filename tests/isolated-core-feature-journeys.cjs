@@ -57,7 +57,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok(data.tasks.some(t => t.id === task.id && t.title === 'Isolation task edited'), 'Edited task did not survive reload.');
       page.once('dialog', dialog => dialog.accept());
-      await page.locator('[data-action="delete-task"][data-id="' + task.id + '"]').first().click();
+      await page.locator('[data-action="delete-task"][data-id="' + task.id + '"]:visible').first().click();
       await page.waitForFunction(id => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').tasks || []).some(t => t.id === id), task.id);
       await context.setOffline(true);
       await page.locator('[data-action="new-task"]').first().click();
