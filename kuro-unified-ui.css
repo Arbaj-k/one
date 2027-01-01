@@ -250,3 +250,31 @@ body.kuro .today-progress-card{grid-area:progress}
   grid-template-areas:"greeting" "stats" "ask" "quick" "priorities" "progress";
  }
 }
+
+
+/* Prevent Today quick-action hit targets from overlapping at narrow grid widths. */
+body.kuro .home-dashboard.today-mobile-dashboard .today-quick-grid{
+  position:relative!important;
+  isolation:isolate;
+  width:100%;
+  min-width:0;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row;
+  align-items:stretch;
+}
+body.kuro .home-dashboard.today-mobile-dashboard .today-quick-grid>button{
+  position:relative!important;
+  inset:auto!important;
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  transform:none!important;
+  z-index:0;
+}
+@media(max-width:700px){
+ body.kuro .home-dashboard.today-mobile-dashboard .today-quick-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
