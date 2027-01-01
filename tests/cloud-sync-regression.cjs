@@ -19,6 +19,25 @@ const merged=context.mergeWorkspaceSnapshots(local,remote);
 assert.deepEqual(Array.from(merged.tasks.map(x=>x.id)).sort(),['local-new','remote-new']);
 assert.equal(merged.notes[0].title,'Local version');
 assert.ok(merged.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='deleted-task'));
+const lifeToolsLocal={
+ lifeTools:{
+  scratchpad:[{id:'capture-local',content:'Saved on this device',created:500},{id:'capture-conflict',content:'Local newer capture',created:600}],
+  items:[{id:'item-local',title:'Local life item',created:500}],
+  daily:{'2027-01-01':{mood:'focused',updated:500}}
+ }
+};
+const lifeToolsRemote={
+ lifeTools:{
+  scratchpad:[{id:'capture-remote',content:'Saved on another device',created:450},{id:'capture-conflict',content:'Remote older capture',created:400}],
+  items:[{id:'item-remote',title:'Remote life item',created:450}],
+  daily:{'2026-12-31':{mood:'calm',updated:450}}
+ }
+};
+const lifeToolsMerged=context.mergeWorkspaceSnapshots(lifeToolsLocal,lifeToolsRemote);
+assert.deepEqual(Array.from(lifeToolsMerged.lifeTools.scratchpad.map(x=>x.id)).sort(),['capture-conflict','capture-local','capture-remote'],'Quick Captures from both devices must survive cloud merge');
+assert.equal(lifeToolsMerged.lifeTools.scratchpad.find(x=>x.id==='capture-conflict').content,'Local newer capture','Newest Quick Capture version must win');
+assert.deepEqual(Array.from(lifeToolsMerged.lifeTools.items.map(x=>x.id)).sort(),['item-local','item-remote'],'Life Tools items must survive cloud merge');
+assert.deepEqual(Object.keys(lifeToolsMerged.lifeTools.daily).sort(),['2026-12-31','2027-01-01'],'Daily Life Tools entries must merge without dropping other days');
 const previous=JSON.stringify({tasks:[{id:'removed',title:'Old task'}],notes:[{id:'kept',title:'Keep'}]});
 const next=context.trackWorkspaceDeletionTombstones(previous,{tasks:[],notes:[{id:'kept',title:'Keep'}]});
 assert.ok(next.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),'Local deletion must create a cloud tombstone');
