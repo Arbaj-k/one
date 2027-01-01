@@ -1,6 +1,6 @@
 # One launch and backlink kit
 
-Canonical product URL: https://arbaj-k.github.io/one/
+Canonical product URL: https://onebuddy.cv/
 
 ## Approved product positioning
 
@@ -48,7 +48,7 @@ Hi,
 
 I am building One, an evolving personal workspace that brings tasks, notes, projects, document workflows and everyday money records together. I built it to reduce the fragmentation of keeping personal information across separate tools.
 
-You can explore it here: https://arbaj-k.github.io/one/
+You can explore it here: https://onebuddy.cv/
 
 I would value an honest look and feedback on whether this is useful for your audience. One is an early-stage MVP, so I am transparent about current limitations around cloud sync, document workflows and connected AI features.
 
