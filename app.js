@@ -440,6 +440,8 @@ function syncMetaKey(ownerId=cloudUser?.id){return workspaceStorageKey()+'-sync-
 function saveSyncMeta(){try{localStorage.setItem(syncMetaKey(),JSON.stringify({lastSyncedAt,pending:!!(cloudReady&&cloudUser&&cloudMode!=='synced'),updatedAt:Date.now()}))}catch(error){console.warn("Operation failed; diagnostic details redacted.")}}
 function restoreSyncMeta(ownerId=cloudUser?.id){try{const meta=JSON.parse(localStorage.getItem(syncMetaKey(ownerId))||'{}');lastSyncedAt=meta.lastSyncedAt||null}catch{lastSyncedAt=null}}
 function cloudStatus(message){
+ const offlineBanner=document.querySelector('#offline-status-banner');
+ if(offlineBanner)offlineBanner.hidden=navigator.onLine;
  const el=document.querySelector('#cloud-status');
  if(el){
   const label=cloudMode==='synced'?'Synced':cloudMode==='offline'?(cloudReady&&cloudUser?'Pending sync':'Saved locally'):cloudMode==='error'?'Sync issue':cloudMode==='syncing'?'Syncing…':cloudMode==='loading'?'Restoring…':'Saved locally';
@@ -755,8 +757,8 @@ function initCloud(){
   setCloudMode('offline','Guest workspaces are device-only. Sign in to enable secure cloud sync.');
  }catch(error){console.warn("Operation failed; diagnostic details redacted.");setCloudMode('error',error.message)}
 }
-window.addEventListener('offline',()=>{if(cloudReady&&cloudUser)setCloudMode('offline','You are offline. Changes are saved on this device and will sync after reconnecting.')});
-window.addEventListener('online',()=>{if(cloudReady&&cloudUser){
+window.addEventListener('offline',()=>{if(cloudReady&&cloudUser)setCloudMode('offline','You are offline. Changes are saved on this device and will sync after reconnecting.');else cloudStatus('You are offline. Guest changes remain saved on this device.')});
+window.addEventListener('online',()=>{cloudStatus('Connection restored.');if(cloudReady&&cloudUser){
  const ownerId=cloudUser.id;
  setCloudMode('syncing','Connection restored. Recovering queued workspace changes.');
  refreshCloudWorkspace(ownerId).then(()=>{if(ownerId!==cloudUser?.id)return;return queueCloudSave()}).then(()=>syncPendingDocumentDeletes()).then(()=>syncPendingDocumentFiles()).catch(error=>{if(ownerId===cloudUser?.id)setCloudMode('error',error.message||'Cloud recovery sync failed');console.warn('Cloud recovery sync failed; details redacted.')});
