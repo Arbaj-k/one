@@ -31,7 +31,7 @@ new vm.Script(consent); new vm.Script(i18n);
 assert.ok(ga.includes('window.OnePrivacy.hasAnalytics()'));
 assert.match(ga,/one:privacy-consent/);
 assert.ok(ga.includes("analytics_storage: allowed ? 'granted' : 'denied'"));
-for(const page of [html,privacy,terms]) assert.ok(page.includes('privacy-consent.js?v=20270102-i18n-regional1'));
+for(const page of [html,privacy,terms]) assert.ok(page.includes('privacy-consent.js?v=20270102-pointer-fix1'));
 assert.match(auth,/Privacy Policy/);
 assert.match(auth,/Terms/);
 assert.match(privacy,/only after you enable Optional analytics/);
