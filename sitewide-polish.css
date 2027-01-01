@@ -1,0 +1,26 @@
+/* OneBuddy site-wide layout polish — 2027-01-01 */
+body.kuro #page-content :is(.document-card,.note-card,.task-entry,.project-card,.card){min-width:0}
+body.kuro #page-content :is(.document-card h3,.note-card .note-title,.list-copy b,.task-entry b){overflow-wrap:anywhere;word-break:normal;line-height:1.45}
+body.kuro #page-content :is(p,li,label,small,.muted,.subtitle){line-height:1.55}
+body.kuro #page-content :is(.document-card-top,.note-card-head,.note-card-foot,.document-vault-expiry .row){display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:8px!important;min-width:0}
+body.kuro #page-content .document-card-top>.spacer{flex:1 1 12px!important;min-width:12px!important}
+body.kuro #page-content .document-card-top>.btn{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:76px!important;max-width:100%!important;min-height:40px!important;padding:9px 13px!important;white-space:nowrap!important;word-break:keep-all!important;line-height:1.2!important}
+body.kuro #page-content .document-card-top>.btn.danger{min-width:84px!important}
+body.kuro #page-content .document-card .actions{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important}
+body.kuro #page-content .document-card .actions>.btn{flex:1 1 120px!important;width:auto!important;min-width:0!important;min-height:42px!important}
+body.kuro #page-content .document-more-menu{position:relative;flex:0 0 auto;margin:0}
+body.kuro #page-content .document-more-menu>summary{display:grid;place-items:center;min-width:42px;min-height:42px;padding:0 12px;border:1px solid var(--ui-border);border-radius:9px;cursor:pointer;list-style:none;font-size:20px;line-height:1}
+body.kuro #page-content .document-more-menu>summary::-webkit-details-marker{display:none}
+body.kuro #page-content .document-more-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;gap:5px;min-width:160px;padding:7px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+body.kuro #page-content .document-more-options>.btn{width:100%!important;justify-content:flex-start!important;min-height:40px!important;white-space:nowrap!important}
+body.kuro #page-content :is(.actions,.quick-actions,.task-row-actions)>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+body.kuro #page-content :is(input,select,textarea){max-width:100%;min-width:0}
+body.kuro #page-content :is(.row,.toolbar,.form-grid)>*{min-width:0}
+@media(max-width:700px){
+ body.kuro #page-content .document-card-top{display:flex!important;gap:7px!important}
+ body.kuro #page-content .document-card-top>.spacer{display:none!important}
+ body.kuro #page-content .document-card-top>.btn{min-width:0!important;flex:1 1 auto!important;padding-inline:10px!important}
+ body.kuro #page-content .document-card-top>.btn.danger{flex:0 0 auto!important;min-width:84px!important}
+ body.kuro #page-content .document-card .actions>.btn{flex:1 1 130px!important}
+ body.kuro #page-content .document-vault-expiry .row>*{flex:1 1 100%!important;width:100%!important}
+}
