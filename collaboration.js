@@ -140,6 +140,31 @@
         if(!confirm('Permanently delete "'+spaceName+'"? This removes the shared tasks, check-ins, files and member access for everyone. This cannot be undone.'))return;
         deleteSpace.disabled=true;const oldLabel=deleteSpace.textContent;deleteSpace.textContent='Deleting…';
         try{
+          // Storage objects must be removed through the Storage API, never by
+          // deleting directly from storage.objects in a database function.
+          const storage=client.storage.from('one-shared-files');
+          const paths=[];
+          async function collectSpaceFiles(folder,depth=0){
+            if(depth>8)throw new Error('Shared file folder nesting is too deep to delete safely.');
+            let offset=0;
+            while(true){
+              const {data,error}=await storage.list(folder,{limit:100,offset});
+              if(error)throw error;
+              const entries=data||[];
+              for(const entry of entries){
+                const path=folder+'/'+entry.name;
+                if(entry.id===null)await collectSpaceFiles(path,depth+1);
+                else paths.push(path);
+              }
+              if(entries.length<100)break;
+              offset+=entries.length;
+            }
+          }
+          await collectSpaceFiles(deleteSpace.dataset.spaceDelete);
+          for(let i=0;i<paths.length;i+=100){
+            const {error}=await storage.remove(paths.slice(i,i+100));
+            if(error)throw error;
+          }
           const {error}=await client.rpc('one_delete_shared_space',{p_space_id:deleteSpace.dataset.spaceDelete});
           if(error)throw error;
           say('Shared space deleted.');
