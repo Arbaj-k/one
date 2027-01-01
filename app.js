@@ -826,6 +826,7 @@ function oneCurrencyCode(){const c=String(oneMoneyPreferences().currency||'INR')
 function oneCurrencySymbol(){const currency=oneCurrencyCode(),locale=oneMoneyPreferences().locale||undefined;try{return new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'narrowSymbol',maximumFractionDigits:0}).formatToParts(0).find(part=>part.type==='currency')?.value||currency}catch(_){return currency}}
 function money(n){const prefs=oneMoneyPreferences(),currency=oneCurrencyCode();let locale=String(prefs.locale||'').trim();if(!locale){try{locale=Intl.DateTimeFormat().resolvedOptions().locale||'en'}catch(_){locale='en'}}try{return new Intl.NumberFormat(locale,{style:'currency',currency,maximumFractionDigits:2}).format(Number(n)||0)}catch(_){return new Intl.NumberFormat('en',{style:'currency',currency,maximumFractionDigits:2}).format(Number(n)||0)}}
 function currencyFieldLabel(label){return label+' ('+oneCurrencyCode()+')'}
+window.OneGlobalPreferences={get:function(){return {currency:oneCurrencyCode(),language:String(data.moneySettings?.uiLanguage||window.OneI18n?.language?.()||'en')}}};
 document.addEventListener('change',event=>{
  const target=event.target;
  if(target?.id==='one-ui-language'){
@@ -846,6 +847,7 @@ document.addEventListener('change',event=>{
   data.moneySettings={...(data.moneySettings||{}),displayLocale:locale,localePreferenceUpdatedAt:Date.now()};
  }else return;
  persist();render();
+ try{window.dispatchEvent(new CustomEvent('one:preferences-changed'))}catch(_){}
  toast(cloudReady&&cloudUser?'Regional preference saved and syncing to your One account.':'Regional preference saved on this device. Sign in to sync across devices.');
 });
 function workspaceTimezone(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}}
