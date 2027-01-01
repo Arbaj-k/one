@@ -88,8 +88,14 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.evaluate(()=>{
     const key='quick-capture-quota-regression';
     const data={lifeTools:{scratchpad:[],items:[],daily:{}}};
+    const nativeSetItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(storageKey,value){
+      if(storageKey===key)throw new DOMException('The quota has been exceeded.','QuotaExceededError');
+      return nativeSetItem.call(this,storageKey,value);
+    };
     window.__quickCaptureQuotaContext={root:document.body,page:'quick-capture-regression',workspaceKey:key,data,
-      persist:async()=>{throw new DOMException('The quota has been exceeded.','QuotaExceededError')},
+      persist:async()=>{try{localStorage.setItem(key,JSON.stringify(data));return {localSaved:true,indexedDbSaved:false}}
+        catch(error){return {localSaved:false,indexedDbSaved:false,error}}},
       render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(window.__quickCaptureQuotaContext);
     window.OneLifeTools.openCapture();
