@@ -24,7 +24,7 @@ const checks=[
  ['cloud merge preserves finance settings field by field',/key==='moneySettings'[\s\S]*currentBalanceUpdatedAt[\s\S]*baseMonthlyBudgetUpdatedAt/],
  ['monthly budget records always merge by month even when IDs differ',/const identity=item=>key==='moneyBudgets'&&item\?\.month\?'month:'\+item\.month/],
  ['monthly budget merge keeps the newest record for each month',/const addRecord=item=>\{const id=identity\(item\),existing=records\.get\(id\);if\(!existing\|\|stamp\(item\)>=stamp\(existing\)\)records\.set\(id,item\)\}/],
- ['current-month Base Budget uses canonical settings and falls back to the month record for legacy data',/function baseMonthlyBudgetForMonth\\(month,budget,settings,currentMonth\\)[\\s\\S]*if\\(month===currentMonth\\)[\\s\\S]*return budget&&Number\\(budget\\.amount\\)>0/],
+ ['current-month Base Budget uses canonical settings and falls back to the month record for legacy data',/function baseMonthlyBudgetForMonth\(month,budget,settings,currentMonth\)[\s\S]*if\(month===currentMonth\)[\s\S]*return budget&&Number\(budget\.amount\)>0/],
  ['dashboard uses the canonical current-month Base Budget helper',/baseLimit=baseMonthlyBudgetForMonth\(month,budget,data\.moneySettings,today\(\)\.slice\(0,7\)/],
  ['saving a historical budget does not overwrite the current-month base setting',/if\(month===today\(\)\.slice\(0,7\)\)\{data\.moneySettings\.baseMonthlyBudget=amount;data\.moneySettings\.baseMonthlyBudgetUpdatedAt=savedAt\}/],
  ['adding extra money preserves the current legacy base budget',/if\(!budget\)\{const inheritedBase=month===today\(\)\.slice\(0,7\)\?Math\.max\(0,Number\(data\.moneySettings\?\.baseMonthlyBudget\)\|\|0\):0;budget=\{id:'budget-'\+month,month,amount:inheritedBase,adjustments:\[\],updated:Date\.now\(\)\}/],
