@@ -47,7 +47,7 @@
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
     <style>
-      :host{all:initial;position:fixed;z-index:2147483000;inset:auto 16px 16px auto;color:#20221f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+      :host{all:initial;position:fixed;z-index:2147483647;inset:auto 16px 16px auto;color:#20221f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
       *{box-sizing:border-box}
       .panel{width:min(440px,calc(100vw - 32px));background:#fff;border:1px solid #d9ddd8;border-radius:18px;box-shadow:0 14px 48px #0002;padding:20px}
       h2{font-size:18px;line-height:1.25;margin:0 0 8px;color:#171916}
