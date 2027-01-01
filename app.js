@@ -818,7 +818,7 @@ document.addEventListener('change',event=>{
  data.moneySettings={...(data.moneySettings||{}),displayCurrency:currency,currencyPreferenceUpdatedAt:Date.now()};
  persist();
  render();
- toast('Display currency saved to your One account. Existing transaction amounts were not converted.');
+ toast(cloudReady&&cloudUser?'Display currency saved; syncing to your One account. Existing transaction amounts were not converted.':'Display currency saved on this device. Sign in to sync across devices. Existing transaction amounts were not converted.');
 });
 function workspaceTimezone(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(_){return 'UTC'}}
 function dateFmt(d){if(!d)return 'No date';const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d));if(!match)return d;const x=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));if(x.getUTCFullYear()!==Number(match[1])||x.getUTCMonth()!==Number(match[2])-1||x.getUTCDate()!==Number(match[3]))return d;return new Intl.DateTimeFormat(oneMoneyPreferences().locale||undefined,{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}).format(x)}
