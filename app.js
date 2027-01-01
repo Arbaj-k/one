@@ -3522,6 +3522,14 @@ const commandPrefix=query.match(/^\/(task|expense|income|udhaar|reminder|note|fi
    reply({answer:'Opening '+({overview:'Today',planner:'Planner',expenses:'Money',vault:'Uploaded Items',study:'Routines',collaboration:'Shared'}[page]||page.charAt(0).toUpperCase()+page.slice(1))+'.',sources:['Ask One command']});
    render();if(page==='ask')scrollChatToBottom();return;
   }
+  // Greetings are conversational and must not load the user's document/workspace context.
+  // Keep this fast path ahead of retrieval and Gemini so a simple "hi" cannot hit payload limits.
+  if(/^\\s*(?:hi+|hii+|hello+|hey+|heyy+|hlo+|namaste|namaskar|good\\s+(?:morning|afternoon|evening)|salaam|salam)\\s*[!.?]*\\s*$/i.test(query)){
+   const hour=new Date().getHours();
+   const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+   reply({answer:greeting+'! 👋 I’m One. How can I help you today?',sources:['Ask One']});
+   return;
+  }
   if(/^\s*(?:help|commands|what can you do|show commands|command help|madad|commands batao)\s*\??\s*$/i.test(query)){
    reply({answer:'I can work with your ONE workspace. Try these commands:\n\n• Add task: “Add task submit assignment tomorrow at 5 PM”\n• Reminder: “Remind me to pay rent tomorrow at 8 PM”\n• Expense: “Spent 250 on lunch today”\n• Note: “Save note meeting points”\n• Project: “Create project Hapn redesign”\n• Read data: “Show pending tasks” or “Show this week spending”\n• Manage: “Mark maths homework done” or “Delete task call Raj”\n• Navigate: “Open planner”, “Go to notes”, “Open money”\n\nFor changes or deletions, Ask One asks for confirmation where needed. You can type or use the microphone.',sources:['Ask One commands']});
    return;
