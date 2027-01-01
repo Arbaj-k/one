@@ -27,6 +27,8 @@ jobs:
         run: deno check --no-lock supabase/functions/student-brain-ai/index.ts
       - name: Run static regression guardrails
         run: node tests/smoke.test.cjs
+      - name: Run international region compatibility matrix
+        run: node tests/global-compatibility.cjs
       - name: Run task management regression tests
         run: node tests/task-management-regression.cjs
       - name: Run document reading quality fixtures
