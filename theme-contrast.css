@@ -205,3 +205,17 @@ body.kuro #page-content .one-momentum-card .one-momentum-next .one-momentum-prim
   color:#fff!important;
   -webkit-text-fill-color:#fff!important;
 }
+
+
+/* Mobile Today dock: keep the active destination readable and keyboard-visible. */
+body.kuro .today-bottom-dock button[aria-current="page"],
+body.kuro .today-bottom-dock button[aria-current="page"] b,
+body.kuro .today-bottom-dock button[aria-current="page"] span {
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+body.kuro .today-bottom-dock button:focus-visible {
+  outline:3px solid #fff!important;
+  outline-offset:2px!important;
+  box-shadow:0 0 0 5px #292723!important;
+}
