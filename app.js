@@ -805,7 +805,7 @@ function formatChatText(value=''){
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function oneAutomaticCurrency(){
- let locale='';try{locale=Intl.DateTimeFormat().resolvedOptions().locale||navigator.languages?.[0]||navigator.language||'en'}catch(_){locale=navigator.language||'en'}
+ let locale='';try{locale=navigator.languages?.[0]||navigator.language||Intl.DateTimeFormat().resolvedOptions().locale||'en'}catch(_){locale=navigator.language||'en'}
  let region='';try{region=new Intl.Locale(locale).maximize().region||''}catch(_){region=(locale.match(/-([A-Z]{2}|[0-9]{3})(?:-|$)/i)||[])[1]?.toUpperCase()||''}
  const currencies={US:'USD',GB:'GBP',IN:'INR',CA:'CAD',AU:'AUD',NZ:'NZD',IE:'EUR',DE:'EUR',FR:'EUR',ES:'EUR',IT:'EUR',NL:'EUR',BE:'EUR',AT:'EUR',PT:'EUR',FI:'EUR',GR:'EUR',LU:'EUR',CY:'EUR',MT:'EUR',EE:'EUR',LV:'EUR',LT:'EUR',SK:'EUR',SI:'EUR',HR:'EUR',JP:'JPY',CN:'CNY',TW:'TWD',HK:'HKD',KR:'KRW',SG:'SGD',MY:'MYR',ID:'IDR',TH:'THB',PH:'PHP',VN:'VND',BD:'BDT',PK:'PKR',LK:'LKR',NP:'NPR',AE:'AED',SA:'SAR',QA:'QAR',KW:'KWD',BH:'BHD',OM:'OMR',EG:'EGP',ZA:'ZAR',NG:'NGN',KE:'KES',TZ:'TZS',GH:'GHS',MA:'MAD',CH:'CHF',NO:'NOK',SE:'SEK',DK:'DKK',PL:'PLN',CZ:'CZK',HU:'HUF',RO:'RON',BG:'BGN',TR:'TRY',RU:'RUB',UA:'UAH',BR:'BRL',MX:'MXN',AR:'ARS',CL:'CLP',CO:'COP',PE:'PEN',UY:'UYU',IL:'ILS',IR:'IRR'};
  return currencies[region]||'USD';
