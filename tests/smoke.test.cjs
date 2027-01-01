@@ -494,7 +494,7 @@ assert.ok(engagementCss.includes('.one-momentum-goals'), 'Personalized goal choi
 
 // Multilingual interface engine: explicit language selection, fallback, RTL and offline asset coverage.
 const i18nSource=fs.readFileSync('one-i18n.js','utf8');
-assert.ok(html.includes('one-i18n.js?v=20270102-feature-controls4'), 'Multilingual engine must load before the app');
+assert.ok(html.includes('one-i18n.js?v=20270102-consent-language1'), 'Multilingual engine must load before the app');
 assert.ok(serviceWorkerSource.includes('"./one-i18n.js"'), 'Multilingual engine must be precached for offline use');
 assert.ok(i18nSource.includes("['en','English']") && i18nSource.includes("['hi','हिन्दी']"), 'English and Hindi interface dictionaries must be available');
 assert.ok(i18nSource.includes("document.documentElement.dir=rtl?'rtl':'ltr'"), 'RTL languages must set document direction');
