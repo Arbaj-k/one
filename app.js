@@ -2396,7 +2396,7 @@ function compactDocumentAIValue(value,depth=0){
 }
 
 async function requestStudentBrainAI(question,targetDocId=null,mode=null){
- const token=await getStudentBrainAIToken(),context=await buildStudentBrainAIRequest(question,targetDocId);
+ const context=await buildStudentBrainAIRequest(question,targetDocId);
  const privacy={notes:data.aiPrivacy?.notes===true,tasks:data.aiPrivacy?.tasks===true,projects:data.aiPrivacy?.projects===true,documents:data.aiPrivacy?.documents===true,money:data.aiPrivacy?.money===true,memories:data.aiPrivacy?.memories===true,people:data.aiPrivacy?.people===true};
  // The AI-sharing toggle is authoritative, including for direct file questions.
  // A question must never override a user's documents opt-out setting.
@@ -2421,6 +2421,24 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
   .filter(message=>message&&['user','assistant'].includes(message.role)&&String(message.content||'').trim())
   .map(message=>({role:message.role,content:String(message.content).slice(0,1400),sources:Array.isArray(message.sources)?message.sources.filter(source=>typeof source==='string').slice(0,6):[]}));
  const body={message:question,mode:mode||undefined,workspace:{...selectedWorkspace,recentChatContext,today:today(),timezone:workspaceTimezone(),dateInterpretation:'Interpret aaj/today as workspace.today. Interpret kal/tomorrow as the next calendar day for future reminders; interpret kal/yesterday only when the user clearly describes a past event (e.g. diya tha, hua tha, yesterday). Never claim data is not uploaded when the user is asking to create a reminder or briefing; use the local workspace action flow.'},allowedSources:context.sources.filter(sourceAllowed),inlineFile:allowDocumentContext?context.inlineFile:undefined,fileRef:allowDocumentContext?context.fileRef:undefined};
+ // Cache only read-only answers. Keep entries on this device, partitioned by the active
+ // workspace key; never cache action plans or writes. Fingerprint privacy-filtered context
+ // so edits, uploads, and consent changes naturally invalidate old answers.
+ const cacheable=mode!=='action_plan'&&!body.inlineFile&&isAskOneReadOnlyQuestion(question);
+ const cacheKey='one-ask-answer-cache-v1:'+activeWorkspaceKey;
+ const hashText=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}return (hash>>>0).toString(36)};
+ const cacheFingerprint=cacheable?hashText(JSON.stringify({question:String(question).trim().toLowerCase().replace(/\\s+/g,' '),targetDocId,mode,workspace:body.workspace,allowedSources:body.allowedSources})):null;
+ const cacheNow=Date.now();
+ let answerCache=[];
+ if(cacheable){
+  try{
+   const parsed=JSON.parse(localStorage.getItem(cacheKey)||'[]');
+   answerCache=Array.isArray(parsed)?parsed.filter(item=>item&&item.expiresAt>cacheNow&&typeof item.answer==='string').slice(-24):[];
+   const hit=answerCache.find(item=>item.fingerprint===cacheFingerprint);
+   if(hit)return {answer:hit.answer,sources:Array.isArray(hit.sources)?hit.sources:[],cached:true};
+  }catch{answerCache=[]}
+ }
+ const token=await getStudentBrainAIToken();
  let response,networkError;
  const endpoint='https://one-api-edge.khanarbaz62167.workers.dev/v1/ai';
  // Bound every AI request so a stalled network cannot leave Ask One loading forever.
@@ -2477,7 +2495,15 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
   throw new Error(result.error||('AI request failed (HTTP '+response.status+').'));
  }
  if(typeof result.answer!=='string'||!result.answer.trim())throw new Error('AI returned an empty answer. Please try again.');
- return {answer:result.answer.trim(),sources:Array.isArray(result.sources)?result.sources.filter(source=>typeof source==='string').slice(0,20):[]};
+ const normalizedResult={answer:result.answer.trim(),sources:Array.isArray(result.sources)?result.sources.filter(source=>typeof source==='string').slice(0,20):[]};
+ if(cacheable){
+  try{
+   answerCache=answerCache.filter(item=>item.fingerprint!==cacheFingerprint).slice(-23);
+   answerCache.push({fingerprint:cacheFingerprint,answer:normalizedResult.answer.slice(0,12000),sources:normalizedResult.sources,createdAt:Date.now(),expiresAt:Date.now()+7*24*60*60*1000});
+   localStorage.setItem(cacheKey,JSON.stringify(answerCache));
+  }catch(error){console.warn('Ask One local answer cache unavailable; normal reply is unaffected.')}
+ }
+ return normalizedResult;
 }
 
 function isAskOneReadOnlyQuestion(question){
