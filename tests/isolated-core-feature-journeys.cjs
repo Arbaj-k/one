@@ -224,7 +224,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await page.locator('[data-action="save-money-budget"]').click();
       await page.waitForFunction(() => {
         const d = JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}');
-        return Number(d.moneySettings?.baseMonthlyBudget) === 6500 || (d.moneyBudgets || []).some(b => Number(b.baseLimit) === 6500);
+        return Number(d.moneySettings?.baseMonthlyBudget) === 6500 || (d.moneyBudgets || []).some(b => Number(b.amount) === 6500);
       });
       await page.locator('#money-budget-extra-amount').fill('700');
       await page.locator('#money-budget-extra-purpose').fill('Isolation extra');
