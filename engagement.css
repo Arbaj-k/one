@@ -165,3 +165,143 @@ html body.kuro #page-content .one-momentum-card .one-momentum-next button.one-mo
   color:#fff!important;
   font-weight:800;
 }
+
+
+/* OneBuddy native Focus card — align with the shared UI system, not a separate navy theme. */
+body.kuro #page-content .one-momentum-card{
+  gap:14px;
+  padding:clamp(15px,2vw,20px);
+  background:var(--ui-surface)!important;
+  color:var(--ui-text)!important;
+  border:1px solid var(--ui-border)!important;
+  border-radius:var(--ui-radius-lg)!important;
+  box-shadow:var(--ui-shadow)!important;
+}
+body.kuro #page-content .one-momentum-card .eyebrow{
+  color:var(--ui-muted)!important;
+  font:700 10px/1.4 var(--k-mono)!important;
+  letter-spacing:.16em!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-head h2,
+body.kuro #page-content .one-momentum-card h2{
+  color:var(--ui-text)!important;
+  font:650 18px/1.3 var(--k-sans)!important;
+  letter-spacing:-.02em!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-head p,
+body.kuro #page-content .one-momentum-card p{
+  color:var(--ui-text-secondary)!important;
+  font-size:13px!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-change,
+body.kuro #page-content .one-momentum-card .one-momentum-goal,
+body.kuro #page-content .one-momentum-card .one-momentum-feedback button{
+  background:var(--ui-surface)!important;
+  color:var(--ui-text)!important;
+  border:1px solid var(--ui-border-strong)!important;
+  border-radius:var(--ui-radius-sm)!important;
+  min-height:40px;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-change:hover,
+body.kuro #page-content .one-momentum-card .one-momentum-goal:hover,
+body.kuro #page-content .one-momentum-card .one-momentum-feedback button:hover{
+  background:var(--ui-accent-soft)!important;
+  border-color:var(--ui-accent)!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-next{
+  background:var(--ui-surface-2)!important;
+  color:var(--ui-text)!important;
+  border:1px solid var(--ui-border)!important;
+  border-radius:var(--ui-radius)!important;
+  padding:15px;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-next b{
+  color:var(--ui-text)!important;
+  font-size:14px!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-next span{
+  color:var(--ui-text-secondary)!important;
+  font-size:12px!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-next .one-momentum-due.is-overdue{
+  background:var(--ui-danger-soft)!important;
+  color:var(--ui-danger)!important;
+  border:1px solid color-mix(in srgb,var(--ui-danger) 32%,var(--ui-border))!important;
+  border-radius:8px;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-primary{
+  background:var(--ui-accent)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  border:1px solid var(--ui-accent)!important;
+  border-radius:var(--ui-radius-sm)!important;
+  min-height:42px!important;
+  box-shadow:none!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-primary:hover{
+  background:var(--ui-accent-hover)!important;
+  border-color:var(--ui-accent-hover)!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week{
+  background:var(--ui-surface)!important;
+  color:var(--ui-text)!important;
+  border:1px solid var(--ui-border)!important;
+  border-radius:var(--ui-radius)!important;
+  padding:14px;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-head,
+body.kuro #page-content .one-momentum-card .one-momentum-week-head b{
+  color:var(--ui-text)!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-head label,
+body.kuro #page-content .one-momentum-card .one-momentum-week-count,
+body.kuro #page-content .one-momentum-card .one-momentum-week>small,
+body.kuro #page-content .one-momentum-card .one-momentum-foot,
+body.kuro #page-content .one-momentum-card .one-momentum-feedback{
+  color:var(--ui-text-secondary)!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-target{
+  background:var(--ui-surface)!important;
+  color:var(--ui-text)!important;
+  border:1px solid var(--ui-border-strong)!important;
+  border-radius:var(--ui-radius-sm)!important;
+  min-height:42px;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-track{
+  background:var(--ui-surface-3)!important;
+  border-radius:99px!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-track>span{
+  background:var(--ui-success)!important;
+  border-radius:99px!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-days span{
+  background:var(--ui-surface-2)!important;
+  color:var(--ui-text-secondary)!important;
+  border:1px solid var(--ui-border)!important;
+  border-radius:var(--ui-radius-sm)!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-days span.is-active{
+  background:var(--ui-success-soft)!important;
+  color:var(--ui-success)!important;
+  border-color:var(--ui-success)!important;
+}
+body.kuro #page-content .one-momentum-card .one-momentum-week-days span.is-today{
+  outline:2px solid var(--ui-accent)!important;
+  outline-offset:2px!important;
+}
+body.kuro #page-content .one-momentum-card :is(button,select):focus-visible{
+  outline:3px solid var(--ui-accent)!important;
+  outline-offset:3px!important;
+}
+html[data-kuro="dark"] body.kuro #page-content .one-momentum-card .one-momentum-primary{
+  color:#111827!important;
+  -webkit-text-fill-color:#111827!important;
+}
+@media(max-width:600px){
+  body.kuro #page-content .one-momentum-card{padding:14px;border-radius:16px!important}
+  body.kuro #page-content .one-momentum-card .one-momentum-next,
+  body.kuro #page-content .one-momentum-card .one-momentum-week{padding:13px}
+  body.kuro #page-content .one-momentum-card .one-momentum-week-head{align-items:flex-start;flex-wrap:wrap}
+  body.kuro #page-content .one-momentum-card .one-momentum-week-days{gap:5px}
+}
