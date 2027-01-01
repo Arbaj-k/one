@@ -127,7 +127,7 @@ assert.ok(switchStart>=0&&switchEnd>switchStart,'Account workspace switching fun
 const switchSource=app.slice(switchStart,switchEnd);
 assert.match(switchSource,/stopWorkspaceRealtime\(\);[\s\S]*Promise\.allSettled\(\[\.\.\.cloudRefreshInFlight\.values\(\)\]\)/,'Account switching must stop realtime and drain in-flight cloud refreshes before changing storage scope');
 const refreshStart=app.indexOf('async function refreshCloudWorkspace(');
-const refreshEnd=app.indexOf('\\nfunction subscribeWorkspaceRealtime(',refreshStart);
+const refreshEnd=app.indexOf('function subscribeWorkspaceRealtime(',refreshStart);
 assert.ok(refreshStart>=0&&refreshEnd>refreshStart,'Cloud refresh function must exist');
 const refreshSource=app.slice(refreshStart,refreshEnd);
 const docsFetch=refreshSource.indexOf("from('user_documents')");
