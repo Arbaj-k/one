@@ -2,7 +2,7 @@
 'use strict';
 var C=null,bound=false,modalId='one-life-tools-modal';
 var esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-var money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n)||0);
+var money=n=>{if(C&&typeof C.money==='function')return C.money(n);var prefs=window.OneGlobalPreferences&&typeof window.OneGlobalPreferences.get==='function'?window.OneGlobalPreferences.get():{},currency=String(prefs.currency||'INR').toUpperCase();try{return new Intl.NumberFormat(undefined,{style:'currency',currency:/^[A-Z]{3}$/.test(currency)?currency:'INR',maximumFractionDigits:2}).format(Number(n)||0)}catch(_){return new Intl.NumberFormat('en',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(n)||0)}};
 var uid=()=> 'life-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
 var day=()=>C&&C.today?C.today():new Date().toLocaleDateString('en-CA');
 function getWorkspaceData(){return C&&typeof C.getData==='function'?C.getData():C.data}
