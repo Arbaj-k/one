@@ -213,3 +213,11 @@
   html body .topbar .topbar-right>.topbar-locale-menu>.topbar-locale-trigger{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
   html body .topbar .topbar-right>#one-signin{min-width:46px!important;max-width:52px!important;height:30px!important;min-height:30px!important;padding-inline:5px!important}
 }
+
+/* Phone: keep the regional menu above the header and within the viewport. */
+@media(max-width:760px){
+  html body .topbar .topbar-locale-menu{position:static!important;z-index:10001!important}
+  html body .topbar .topbar-locale-menu>.topbar-locale-trigger{position:relative;z-index:10002;touch-action:manipulation;cursor:pointer}
+  html body .topbar .topbar-locale-menu>.topbar-locale-popover{position:fixed!important;top:66px!important;right:10px!important;left:auto!important;bottom:auto!important;width:min(260px,calc(100vw - 20px))!important;max-height:calc(100dvh - 82px)!important;overflow-y:auto!important;z-index:2147483000!important;display:block!important;visibility:visible!important;pointer-events:auto!important}
+  html body .topbar .topbar-locale-menu:not([open])>.topbar-locale-popover{display:none!important}
+}
