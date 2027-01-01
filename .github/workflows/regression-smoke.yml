@@ -35,6 +35,8 @@ jobs:
         run: node tests/document-reading-quality.mjs
       - name: Run account deletion guardrails
         run: node tests/account-delete-guardrails.cjs
+      - name: Run privacy consent guardrails
+        run: node tests/privacy-consent.cjs
       - name: Run SEO guardrails
         run: node tests/seo-guardrails.cjs
       - name: Run WhatsApp webhook guardrails
