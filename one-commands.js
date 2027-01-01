@@ -85,6 +85,39 @@
       return (createDraft.kind==='reminder'?'Reminder':'Task')+' confirm karo:\n• Kaam: '+createDraft.title+'\n• Date: '+createDraft.date+'\n• Time: '+createDraft.time+'\n\nSave this? Reply YES or NO';
     }
 
+    const pageAliases = {
+      home: 'overview', today: 'overview', dashboard: 'overview',
+      task: 'tasks', tasks: 'tasks', todo: 'tasks', todos: 'tasks',
+      note: 'notes', notes: 'notes', scratchpad: 'notes',
+      vault: 'vault', password: 'vault', passwords: 'vault',
+      project: 'projects', projects: 'projects',
+      money: 'expenses', expense: 'expenses', expenses: 'expenses',
+      budget: 'budget', budgets: 'budget', spending: 'spending',
+      income: 'income', udhaar: 'udhaar', loans: 'loans',
+      split: 'splitBills', 'split bills': 'splitBills',
+      files: 'uploads', uploads: 'uploads', documents: 'uploads',
+      planner: 'planner', calendar: 'planner', reminders: 'planner',
+      habits: 'habits', routines: 'habits', weekly: 'weekly',
+      study: 'study', knowledge: 'knowledge', memory: 'memory',
+      analytics: 'analytics', reports: 'reports',
+      settings: 'settings', profile: 'profile',
+      integrations: 'integrations', shared: 'collaboration', collaboration: 'collaboration',
+      'ask one': 'ask', ask: 'ask', search: 'search'
+    };
+    function navigationTarget(value) {
+      const match = String(value || '').trim().match(/^(?:please\\s+)?(?:open|go\\s+to|navigate\\s+to|switch\\s+to|take\\s+me\\s+to|kholo|khol\\s+do|dikhao)\\s+(?:the\\s+)?(.+?)\\s*$/i);
+      if (!match) return '';
+      const name = match[1].toLowerCase().replace(/[.!?]+$/,'').replace(/\\s+/g,' ').trim();
+      return pageAliases[name] || '';
+    }
+    function openWorkspacePage(target) {
+      const nav = global.document?.querySelector('[data-page="' + target + '"]');
+      if (nav) { nav.click(); return true; }
+      const href = target === 'overview' ? '/' : '/' + (target === 'splitBills' ? 'split-bills' : target) + '/';
+      global.location.assign(href);
+      return true;
+    }
+
     function canHandle(text) {
       const query = String(text || '').trim();
       if (!query) return false;
