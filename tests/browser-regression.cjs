@@ -122,6 +122,10 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     return captures.some(item=>item.content==='IndexedDB backup survives localStorage quota failure.');
   });
   assert.equal(quotaRecovered,true,'Quick Capture must recover from dedicated IndexedDB after localStorage quota failure and a real reload.');
+  // The recovery assertion opens the capture modal; reload to return to the
+  // normal dashboard before exercising onboarding and other dashboard actions.
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
 
   // Optional onboarding must save a chosen focus and remain available after reload.
   await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
