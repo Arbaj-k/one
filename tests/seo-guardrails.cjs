@@ -127,4 +127,13 @@ assert.ok(!xmlUrls.some(url => /google[0-9a-f]+\.html|404\.html/i.test(url)), 'v
 assert.ok(files.robots.includes('User-agent: *\nAllow: /'), 'public pages must remain crawlable');
 
 assert.ok(!Object.values(files).some(x=>x.includes('arbaj-k.github.io/student-brain')));
+assert.match(files.home,/<title>One \\| Personal AI Assistant/);
+assert.match(files.home,/browserRequirements/);
+assert.match(files.home,/Plan your day, manage tasks and projects/);
+assert.match(files.home,/property="og:description"/);
+assert.match(files.home,/name="twitter:description"/);
+assert.match(files.terms,/<html lang="en">/);
+const manifest = fs.readFileSync('manifest.json','utf8');
+assert.match(manifest,/"lang": "en"/);
+assert.match(manifest,/"description": "A personal workspace/);
 console.log('SEO, AI crawler policy, structured data, landing pages, internal links and sitemap guardrails passed.');
