@@ -115,7 +115,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const key='quick-capture-quota-regression';
     const context={root:document.body,page:'quick-capture-regression',workspaceKey:key,
       data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:false,indexedDbSaved:false}),
-      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+      toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(context);
     window.OneLifeTools.openCapture();
     const captures=await window.OneLifeTools.loadCaptures();
