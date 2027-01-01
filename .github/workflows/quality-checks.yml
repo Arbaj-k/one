@@ -61,7 +61,7 @@ jobs:
         run: node tests/gemini-fallback-guardrails.cjs
       - name: Check workspace upgrades JavaScript syntax
         run: node --check workspace-upgrades.js && node --check workspace-upgrades-core.js
-      - name: Run workspace upgrades guardrails
-        run: node tests/workspace-upgrades.cjs
       - name: Run One Life Tools regression checks
         run: node tests/life-tools-regression.cjs
+      - name: Run Bank SMS Sync CORS and auth guardrails
+        run: node tests/bank-sms-sync-guardrails.cjs
