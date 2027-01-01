@@ -2994,8 +2994,8 @@ function aiAnswer(question){
  if(/\b(?:what should i do|plan my day|plan today|daily plan|prioriti[sz]e my tasks|suggest.*(?:priority|plan)|aaj kya karu)\b/i.test(raw))return phase4DailyPlan();
  // Deterministic monthly-budget answers use the same canonical values as Money > Budget.
  // Supports common Hinglish questions such as "iss month ka budget kitna hai".
- const asksMonthlyBudget=/\b(?:budget|monthly limit|spending limit|kitna.*(?:budget|limit)|(?:budget|limit).*kitna)\b/i.test(raw)
-  && /\b(?:month|monthly|mahina|mahine|iss|is|this|current|last|previous|pichle|pichhla|pichhli)\b/i.test(raw);
+ const asksMonthlyBudget=/\b(?:budget|monthly limit|spending limit|kitna.*(?:budget|limit)|(?:budget|limit).*kitna|base\s+budget|budget\s+amount)\b/i.test(raw)
+  && /\b(?:month|monthly|mahina|mahine|iss|is|this|current|last|previous|pichle|pichhla|pichhli|base|overall|total)\b/i.test(raw);
  if(asksMonthlyBudget){
   const nowMonth=today().slice(0,7),previousMonth=(()=>{const [year,monthNumber]=nowMonth.split('-').map(Number);const date=new Date(year,monthNumber-2,1);return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')})();
   const month=/\b(?:last|previous|pichle|pichhla|pichhli)\b/i.test(raw)?previousMonth:nowMonth;
