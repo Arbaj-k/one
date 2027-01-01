@@ -236,3 +236,10 @@ html body #page-content .daily-planner-reference .daily-empty-add-task{display:i
 #page-content .money-budget-month-filter label{font-size:12px;color:var(--muted);white-space:nowrap}
 #page-content .money-budget-month-filter input{width:100%;max-width:210px}
 @media(max-width:600px){#page-content .money-budget-month-filter{width:100%;margin:8px 0 0;justify-content:flex-start}#page-content .money-budget-month-filter input{max-width:210px}}
+
+/* Accessible, non-blocking offline state banner. */
+.offline-status-banner{display:flex;align-items:center;gap:10px;margin:0 24px 12px;padding:10px 14px;border:1px solid #b8c9e5;border-radius:10px;background:#edf4ff;color:#17345d;font-size:13px;line-height:1.45}
+.offline-status-banner[hidden]{display:none}
+.offline-status-banner>span:first-child{font-size:16px;flex:0 0 auto}
+.offline-status-banner strong{font-weight:750}
+@media(max-width:700px){.offline-status-banner{margin:0 12px 10px;padding:9px 11px;font-size:12px}}

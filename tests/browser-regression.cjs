@@ -383,6 +383,9 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   assert.ok(await page.locator('#page-content').count());
+  await page.locator('#offline-status-banner').waitFor({state:'visible',timeout:5000});
+  assert.match(await page.locator('#offline-status-banner').innerText(),/offline.*saved on this device.*sync when you reconnect/i,
+    'Offline banner must explain local saving and later sync.');
   // Core workspace remains usable offline: create a local task and verify it persists.
   await page.locator('.kuro-nav button[data-page="tasks"]').click();
   await page.locator('[data-action="new-task"]').first().click();
