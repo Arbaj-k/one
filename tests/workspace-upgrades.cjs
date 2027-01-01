@@ -17,14 +17,14 @@ assert.match(app,/function ensureOneUpgrades\(context\)/,'workspace upgrades mus
 assert.match(app,/ensureOneUpgrades\(upgradeContext\)/,'page navigation must load and enhance the workspace module');
 assert.match(app,/ensureOneUpgrades\(\{root:document\.querySelector\('#page-content'\)/,'task forms must load upgrades before rendering subtasks');
 assert.doesNotMatch(html,/<script[^>]+workspace-upgrades\.js/,'workspace upgrades must not block the initial page load');
-assert.match(html,/workspace-upgrades\.css/);
+assert.match(app,/ensureOneStylesheet\('workspace-upgrades\.css\?v=[^']+','workspace-upgrades'\)/,'workspace upgrades stylesheet must be loaded on demand by its guarded loader');
 assert.match(js,/if\(core\)core\.enhance\(context\)/,'loaded upgrade runtime must refresh after app navigation');
 for(const feature of ['Focus Timer','Daily Habits','toggle-subtask','save-category-budget','open-command','receipt','Ctrl K','enhanceVaultReceipts','enhanceStudyFocus','udhaarMessage','S.data.projects','S.data.documents','S.data.expenses','Money Reports'])assert.ok(core.toLowerCase().includes(feature.toLowerCase()),'missing '+feature);
 assert.match(core,/localStorage/);
 assert.match(core,/focusSessions/);
 assert.ok(css.length>1000);
 assert.match(app,/function ensureAskCommandUi\(\)/,'Ask One-only scripts must be lazy loaded');
-assert.match(app,/loadAskScript\('ask-one-command-ui\.js(?:\?[^'\"]*)?','__oneAskCommandUiLoaded'\)/,'Ask One command chips must load on demand');
-assert.match(app,/loadAskScript\('ask-one-reply-actions\.js(?:\?[^'\"]*)?','__oneAskReplyActionsLoaded'\)/,'Ask One reply actions must load on demand');
+assert.match(app,/loadAskScript\('ask-one-command-ui\.js(?:\?[^'"]*)?','__oneAskCommandUiLoaded'\)/,'Ask One command chips must load on demand');
+assert.match(app,/loadAskScript\('ask-one-reply-actions\.js(?:\?[^'"]*)?','__oneAskReplyActionsLoaded'\)/,'Ask One reply actions must load on demand');
 assert.doesNotMatch(html,/<script[^>]+ask-one-reply-actions\.js/,'Ask One reply actions must not block initial load');
 console.log('Workspace upgrades guardrails passed: timer, subtasks, habits, command palette, category budgets and receipt import.');
