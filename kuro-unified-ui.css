@@ -229,3 +229,24 @@ body.kuro .today-money-card,body.kuro .today-reminders,body.kuro .today-followup
  body.kuro .today-ask-form{min-height:60px!important;padding:7px!important}
  body.kuro .today-up-next,body.kuro .today-progress-card{padding:17px!important}
 }
+
+/* Explicit placement keeps the progress panel beside priorities despite its earlier DOM position. */
+body.kuro .home-dashboard.today-mobile-dashboard{
+  grid-template-areas:
+    "greeting greeting greeting greeting greeting greeting greeting greeting greeting greeting greeting greeting"
+    "stats stats stats stats stats stats stats stats stats stats stats stats"
+    "ask ask ask ask ask ask ask ask ask ask ask ask"
+    "quick quick quick quick quick quick quick quick quick quick quick quick"
+    "priorities priorities priorities priorities priorities priorities priorities progress progress progress progress progress";
+}
+body.kuro .today-greeting{grid-area:greeting}
+body.kuro .today-stat-grid.today-hero-stats{grid-area:stats}
+body.kuro .today-ask{grid-area:ask}
+body.kuro .today-quick-grid{grid-area:quick}
+body.kuro .today-up-next{grid-area:priorities}
+body.kuro .today-progress-card{grid-area:progress}
+@media(max-width:700px){
+ body.kuro .home-dashboard.today-mobile-dashboard{
+  grid-template-areas:"greeting" "stats" "ask" "quick" "priorities" "progress";
+ }
+}
