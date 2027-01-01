@@ -193,6 +193,18 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       page.once('dialog', dialog => dialog.accept());
       await page.locator('[data-action="delete-expense"][data-id="' + expense.id + '"]').click();
       await page.waitForFunction(id => !(JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}').expenses || []).some(e => e.id === id), expense.id);
+
+      // Income is stored in the same Money ledger but must remain separately typed.
+      await page.locator('[data-action="new-expense"]').first().click();
+      form = page.locator('#edit-form');
+      await form.locator('[name="kind"]').selectOption('income');
+      await form.locator('[name="description"]').fill('Isolation income record');
+      await form.locator('[name="amount"]').fill('2500');
+      await form.locator('[name="date"]').fill(today);
+      await form.locator('button[type="submit"]').click();
+      await form.waitFor({ state: 'detached' });
+      data = await persisted(page, 'expenses', e => e.description === 'Isolation income record' && e.kind === 'income' && Number(e.amount) === 2500, 'Income create did not persist as an income record.');
+
       await context.setOffline(true);
       await page.locator('[data-action="new-expense"]').first().click();
       form = page.locator('#edit-form');
