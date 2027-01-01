@@ -30,7 +30,7 @@ assert.match(auth,/Terms/);
 assert.match(privacy,/only after you enable Optional analytics/);
 assert.match(privacy,/does not use precise location/);
 assert.match(sw,/\.\/privacy-consent\.js/);
-assert.match(sw,/one-shell-v89/);
+assert.match(sw,/one-shell-v91/);
 const listeners={};
 const appended=[];
 const fakeWindow={
