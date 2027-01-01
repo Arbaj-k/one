@@ -517,3 +517,8 @@ assert.ok(i18nSource.includes("isActionValue=(el.tagName==='BUTTON')"), 'Only ac
 assert.ok(i18nSource.includes('Create a split bill') && i18nSource.includes('Skill-learning roadmap'), 'Money, projects and student/career feature controls should be covered');
 assert.ok(i18nSource.includes('No open tasks yet. Add a task to get started.') && i18nSource.includes('Check your connection and try again.'), 'Empty states and error messages should be covered');
 assert.ok(i18nSource.includes('No document expiries for this date.') && i18nSource.includes('Save project'), 'Calendar, document and project workflows should be covered');
+
+assert.ok(source.includes('function oneAutomaticCurrency()') && source.includes("currencies[region]||'USD'"), 'New visitors should receive a region-aware currency default without overriding saved preferences');
+assert.ok(source.includes('settings.displayCurrency||legacy.currency||oneAutomaticCurrency()'), 'Explicit account or legacy currency preferences must take priority over automatic currency');
+assert.ok(source.includes('<option value="es-ES">Español</option>') && source.includes('<option value="ja-JP">日本語</option>'), 'Voice language settings should include international languages');
+assert.ok(source.includes('function workspaceTimezone()'), 'Dates and reminders should use the visitor device time zone by default');
