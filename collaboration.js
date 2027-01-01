@@ -55,7 +55,7 @@
     if(!invitePanel){invitePanel=document.createElement('div');invitePanel.id='collab-invite-result';invitePanel.className='collab-invite-result';invitePanel.hidden=true;feedback.insertAdjacentElement('afterend',invitePanel);}
     const sharedInvite=new URLSearchParams(location.search).get('invite');if(sharedInvite&&/^\d{4}$/.test(sharedInvite)){const codeInput=root.querySelector('input[name="invite_code"]');if(codeInput)codeInput.value=sharedInvite;}
     if(!client){list.innerHTML='<p class="collab-error">Shared workspace could not connect. Please refresh and try again.</p>';return;}
-    let currentUser=null,realtimeChannel=null,realtimeUserId=null,reloadTimer=null,realtimeSetup=Promise.resolve();
+    let currentUser=null,realtimeChannel=null,realtimeUserId=null,reloadTimer=null,realtimeSetup=Promise.resolve(),loadVersion=0;
     const say=(message,isError=false)=>{feedback.textContent=message;feedback.classList.toggle('is-error',isError);};
     const escHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const dateLabel=value=>value?new Date(value+'T00:00:00').toLocaleDateString(): 'No due date';
@@ -89,12 +89,14 @@
       return realtimeSetup;
     }
     async function load(userOverride){
+      const requestVersion=++loadVersion;
       list.innerHTML='<div class="collab-loading">Loading your shared spaces…</div>';
       try{
       if(userOverride===undefined){const auth=await client.auth.getSession();if(auth.error)throw auth.error;currentUser=auth.data?.session?.user||null;}else currentUser=userOverride;
       syncRealtime();
       if(!currentUser){list.innerHTML='<div class="collab-empty"><h2>Sign in to use Shared Workspace</h2><p>Create a group or join one after signing in with your One account.</p><button class="btn primary" type="button" data-collab-signin>Sign in</button></div>';return;}
       const {data:spaces,error}=await client.from('one_shared_spaces').select('*').order('created_at',{ascending:false});
+      if(requestVersion!==loadVersion)return;
       if(error){list.innerHTML='<p class="collab-error">'+escHtml(error.message)+'</p>';return;}
       const count=root.querySelector('#collab-workspace-count');if(count)count.textContent=(spaces?.length||0)+' '+((spaces?.length||0)===1?'workspace':'workspaces');
       if(!spaces?.length){list.innerHTML='<div class="collab-empty"><h2>Your first workspace starts here</h2><p>Create a workspace above, or join a friend’s workspace with their invite code. Your personal One data stays private.</p></div>';return;}
@@ -120,8 +122,9 @@
           '<section class="collab-space-section"><div class="collab-section-heading"><h3>Team tasks</h3><span>'+((tasks.data||[]).filter(t=>t.status==='done').length)+' / '+((tasks.data||[]).length)+' done</span></div><form class="collab-task-form" data-task-form="'+space.id+'"><input name="title" maxlength="160" placeholder="Add a task…" required><input name="due_date" type="date" aria-label="Due date"><select name="assigned_to" aria-label="Assign to"><option value="">Unassigned</option>'+memberOptions+'</select><button class="btn primary small" type="submit">Add</button></form><ul class="collab-task-list">'+(taskRows||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>')+'</ul></section>'+
           memberManagement+ownerSettings+checkinSection+'<section class="collab-space-section"><div class="collab-section-heading"><h3>Shared files</h3><label class="btn small collab-upload-label">＋ Upload file<input type="file" data-file-upload="'+space.id+'" hidden></label></div><ul class="collab-file-list">'+(fileRows||'<li class="collab-no-items">No files uploaded yet.</li>')+'</ul><small class="collab-file-limit">Private group storage · 25 MB per file</small></section></article>';
       }));
+      if(requestVersion!==loadVersion)return;
       list.innerHTML=cards.join('');
-      }catch(error){list.innerHTML='<div class="collab-error"><b>Shared workspace could not load.</b><p>'+escHtml(error?.message||'Connection timed out. Please refresh and try again.')+'</p><button type="button" class="btn small" data-collab-retry>Try again</button></div>';}
+      }catch(error){if(requestVersion===loadVersion)list.innerHTML='<div class="collab-error"><b>Shared workspace could not load.</b><p>'+escHtml(error?.message||'Connection timed out. Please refresh and try again.')+'</p><button type="button" class="btn small" data-collab-retry>Try again</button></div>';}
     }
     root.addEventListener('click',async e=>{
       if(e.target.closest('[data-collab-retry]')){await load();return;}
