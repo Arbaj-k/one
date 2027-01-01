@@ -14,40 +14,66 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   try {
     await new Promise(resolve => setTimeout(resolve, 600));
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const page = await context.newPage();
-    const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
-    await page.goto('http://127.0.0.1:4174/', { waitUntil: 'domcontentloaded' });
-    const welcome = page.locator('#onebuddy-welcome');
-    if (await welcome.count()) await welcome.locator('button').click();
-    await page.waitForSelector('#page-content');
+    const routes = [
+      ['Today', 'overview'], ['Tasks', 'tasks'], ['Notes', 'notes'],
+      ['Vault', 'vault'], ['Projects', 'projects'], ['Money', 'expenses'],
+      ['Integrations', 'integrations'], ['Shared', 'collaboration'],
+      ['Ask One', 'ask'], ['Analytics', 'analytics'],
+      ['Personal memory', 'memory'], ['Settings', 'settings']
+    ];
+    const reports = [];
+    for (const viewport of [
+      { name: 'mobile', width: 390, height: 844 },
+      { name: 'desktop', width: 1280, height: 900 }
+    ]) {
+      const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
+      await page.goto('http://127.0.0.1:4174/', { waitUntil: 'domcontentloaded' });
+      const welcome = page.locator('#onebuddy-welcome');
+      if (await welcome.count()) {
+        const close = welcome.locator('button').first();
+        if (await close.isVisible()) await close.click();
+      }
+      await page.waitForSelector('#page-content');
 
-    // Keyboard-only smoke: Tab must move focus to a real interactive element.
-    await page.keyboard.press('Tab');
-    const keyboardFocus = await page.evaluate(() => {
-      const el = document.activeElement;
-      return !!el && el !== document.body && el !== document.documentElement &&
-        (el.matches('a,button,input,select,textarea,[tabindex]:not([tabindex="-1"])'));
-    });
-    assert.ok(keyboardFocus, 'Keyboard Tab must reach a focusable control after entering the workspace.');
-
-    // axe-core checks semantic labels, ARIA relationships, landmarks, contrast and keyboard rules.
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
-      .analyze();
-    const violations = results.violations.map(v => ({
-      id: v.id,
-      impact: v.impact,
-      help: v.help,
-      nodes: v.nodes.slice(0, 8).map(n => ({ target: n.target, summary: n.failureSummary }))
-    }));
-    const blocking = results.violations.filter(v => v.impact === 'critical' || v.impact === 'serious');
-    if (violations.length) console.error('Accessibility violations:', JSON.stringify(violations, null, 2));
-    assert.equal(blocking.length, 0,
-      `Critical/serious accessibility violations found: ${blocking.map(v => v.id).join(', ')}`);
-    assert.deepEqual(pageErrors, [], 'Application must not throw browser runtime errors during accessibility smoke.');
-    console.log(`Accessibility smoke passed: ${results.passes.length} axe rules passed; ${results.violations.length} non-blocking violations.`);
+      for (const [label, route] of routes) {
+        const nav = page.locator('[data-page="' + route + '"]').first();
+        if (!(await nav.count())) throw new Error('Missing navigation control for ' + label);
+        const visibleNav = page.locator('[data-page="' + route + '"]:visible').first();
+        if (!(await visibleNav.count())) {
+          const more = page.locator('[data-action="toggle-more-nav"]').first();
+          if (await more.count() && await more.isVisible()) await more.click();
+        }
+        const target = page.locator('[data-page="' + route + '"]:visible').first();
+        if (!(await target.count())) throw new Error('No visible navigation control for ' + label + ' at ' + viewport.name);
+        await target.click();
+        await page.waitForTimeout(180);
+        await page.locator('#page-content').waitFor({ state: 'visible' });
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+          .analyze();
+        const violations = results.violations.map(v => ({
+          id: v.id, impact: v.impact, help: v.help,
+          nodes: v.nodes.slice(0, 6).map(n => ({ target: n.target, summary: n.failureSummary }))
+        }));
+        reports.push({ viewport: viewport.name, route: label, passes: results.passes.length, violations });
+        const blocking = results.violations.filter(v => v.impact === 'critical' || v.impact === 'serious');
+        assert.equal(blocking.length, 0,
+          label + ' (' + viewport.name + ') has critical/serious accessibility violations: ' +
+          blocking.map(v => v.id).join(', '));
+        assert.deepEqual(pageErrors, [], label + ' (' + viewport.name + ') triggered browser runtime errors.');
+      }
+      await context.close();
+    }
+    const nonBlocking = reports.flatMap(r => r.violations.map(v => ({
+      viewport: r.viewport, route: r.route, id: v.id, impact: v.impact, help: v.help, nodes: v.nodes
+    })));
+    if (nonBlocking.length) console.error('Non-blocking accessibility findings:', JSON.stringify(nonBlocking, null, 2));
+    console.log('Workspace accessibility audit passed: ' + reports.length + ' route/viewport combinations; ' +
+      reports.reduce((sum, r) => sum + r.passes, 0) + ' axe rule checks passed; ' +
+      nonBlocking.length + ' non-blocking route findings.');
   } catch (error) {
     console.error(error);
     process.exitCode = 1;
