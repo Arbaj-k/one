@@ -18,6 +18,31 @@ const remote={tasks:[{id:'remote-new',title:'Remote task',updated:150},{id:'dele
 const merged=context.mergeWorkspaceSnapshots(local,remote);
 assert.deepEqual(Array.from(merged.tasks.map(x=>x.id)).sort(),['local-new','remote-new']);
 assert.equal(merged.notes[0].title,'Local version');
+
+// Base Budget is stored in both moneySettings and the month-keyed moneyBudgets
+// record. The newest edit must win in both places after a two-device merge.
+const localBudgetNewer={
+ moneySettings:{currentBalance:1200,baseMonthlyBudget:9000,baseMonthlyBudgetUpdatedAt:300},
+ moneyBudgets:[{id:'budget-2027-01',month:'2027-01',amount:9000,adjustments:[],updated:300}]
+};
+const remoteBudgetOlder={
+ moneySettings:{currentBalance:1200,baseMonthlyBudget:5000,baseMonthlyBudgetUpdatedAt:100},
+ moneyBudgets:[{id:'budget-2027-01',month:'2027-01',amount:5000,adjustments:[],updated:100}]
+};
+const budgetLocalWins=context.mergeWorkspaceSnapshots(localBudgetNewer,remoteBudgetOlder);
+assert.equal(budgetLocalWins.moneySettings.baseMonthlyBudget,9000,'Newer local base budget must survive a stale cloud snapshot');
+assert.equal(budgetLocalWins.moneyBudgets.find(x=>x.month==='2027-01').amount,9000,'Newer local monthly budget record must survive a stale cloud snapshot');
+const localBudgetOlder={
+ moneySettings:{currentBalance:1200,baseMonthlyBudget:5000,baseMonthlyBudgetUpdatedAt:100},
+ moneyBudgets:[{id:'budget-2027-01',month:'2027-01',amount:5000,adjustments:[],updated:100}]
+};
+const remoteBudgetNewer={
+ moneySettings:{currentBalance:1200,baseMonthlyBudget:12000,baseMonthlyBudgetUpdatedAt:500},
+ moneyBudgets:[{id:'budget-2027-01',month:'2027-01',amount:12000,adjustments:[],updated:500}]
+};
+const budgetRemoteWins=context.mergeWorkspaceSnapshots(localBudgetOlder,remoteBudgetNewer);
+assert.equal(budgetRemoteWins.moneySettings.baseMonthlyBudget,12000,'Newer cloud base budget must win over stale local data');
+assert.equal(budgetRemoteWins.moneyBudgets.find(x=>x.month==='2027-01').amount,12000,'Newer cloud monthly budget record must win over stale local data');
 assert.ok(merged.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='deleted-task'));
 const lifeToolsLocal={
  lifeTools:{
