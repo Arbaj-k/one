@@ -28,7 +28,7 @@ Deno.serve(async (req: Request) => {
   try {
     const declared=Number(req.headers.get("content-length")||0);if(declared>300000)return reply(req,{error:"Request too large."},413);
     const auth = req.headers.get("Authorization") || "";
-    const token = auth.replace(/^Bearer\\s+/i, "");
+    const token = auth.replace(/^Bearer\s+/i, "");
     if (!token || token === auth) return reply(req, { error: "Sign in to One first." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL")!;
