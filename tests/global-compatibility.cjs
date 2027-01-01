@@ -40,7 +40,9 @@ assert.ok(auth.includes("signInWithOAuth({provider:'google',options:{redirectTo:
 assert.ok(!auth.includes('signInWithPassword')&&!auth.includes('signUp('),'One does not expose a separate password signup/recovery flow');
 assert.ok(auth.includes("params.get('auth')==='login'"),'OAuth return can reopen login UI when requested');
 assert.ok(i18n.includes("const languages=[['en','English']")&&i18n.includes("['hi','हिन्दी']")&&i18n.includes("['es','Español']")&&i18n.includes("['fr','Français']")&&i18n.includes("['de','Deutsch']")&&i18n.includes("['pt','Português']")&&i18n.includes("['ar','العربية']")&&i18n.includes("['ja','日本語']"),'eight interface languages remain available');
-assert.ok(html.includes('one-i18n.js')&&html.includes('app.js?v=20270102-global-region-aware4'),'global assets are loaded');
+assert.ok(html.includes('one-i18n.js')&&html.includes('app.js?v=20270102-topbar-preferences-fix1'),'global assets are loaded');
+assert.ok(app.includes("target?.id==='one-topbar-language'")&&app.includes("target?.id==='one-topbar-currency'"),'topbar language and currency use the shared delegated preference handler');
+assert.ok(!app.includes("addEventListener('one:topbar-language'")&&!app.includes("addEventListener('one:topbar-currency'"),'topbar changes are not processed twice by duplicate handlers');
 for(const locale of ['en-US','en-GB','en-IN','es-ES','fr-FR','de-DE','pt-BR','ar-SA','ja-JP']){
  const d=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'}).format(new Date('2026-05-17T12:00:00Z'));
  assert.ok(d.length>0,locale+' Intl date formatting');
