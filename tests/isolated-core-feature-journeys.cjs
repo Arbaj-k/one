@@ -3,11 +3,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 
-const server = spawn(process.execPath, ['-e', \`
-const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const root=process.cwd(),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
-http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(p==='/'||p.endsWith('/'))p+='/index.html';p=path.join(root,p.replace(/^\\\\//,''));if(!p.startsWith(root)){res.writeHead(403).end();return}fs.readFile(p,(e,b)=>{if(e&&(!path.extname(p)||path.basename(p)==='index.html')){fs.readFile(path.join(root,'index.html'),(x,f)=>{if(x){res.writeHead(404).end('not found');return}res.setHeader('Content-Type','text/html');res.end(f.toString().replace('<head>','<head><base href=\"/\">'))});return}if(e){res.writeHead(404).end('not found');return}res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');res.end(b)})}).listen(4173,'127.0.0.1');
-\`], { stdio: 'ignore' });
+const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
 
 (async () => {
   let browser;
