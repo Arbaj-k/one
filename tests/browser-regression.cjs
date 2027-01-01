@@ -55,7 +55,12 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   });
   await page.locator('#one-life-tools-modal textarea[name="content"]').fill('Workspace fallback keeps this note after reload.');
   await page.locator('#one-life-tools-modal button[type="submit"]').click();
-  await page.waitForFunction(()=>document.querySelector('#one-life-tools-modal .life-capture-status')?.textContent.includes('Saved in your One workspace'));
+  // The success handler may rerender the workspace and replace the modal before
+  // the status text can be observed. Assert the durable fallback snapshot instead.
+  await page.waitForFunction(()=>{
+    try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').lifeTools?.scratchpad?.some(item=>item.content==='Workspace fallback keeps this note after reload')===true}
+    catch(_){return false}
+  });
   const fallbackSnapshot=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
   assert.equal(fallbackSnapshot.lifeTools.scratchpad[0].content,'Workspace fallback keeps this note after reload.','Workspace fallback must contain the submitted capture.');
   await page.reload({waitUntil:'domcontentloaded'});
