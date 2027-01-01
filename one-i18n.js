@@ -69,7 +69,7 @@ function init(){
  let initial='en';
  try{const saved=window.OneI18nInitialLanguage;const device=(navigator.languages?.[0]||navigator.language||'en').split('-')[0];initial=saved|| (dictionaries[device]?device:'en')}catch(_){}
  setLanguage(initial);
- if(!observer&&document.body){observer=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){for(const node of record.addedNodes)if(node.nodeType===1||node.nodeType===3)apply(node.parentElement||node)}else if(record.type==='characterData'){apply(record.target.parentElement||document.body)}else if(record.type==='attributes'){apply(record.target)}}});observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']})}
+ if(!observer&&document.body){observer=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){for(const node of record.addedNodes)if(node.nodeType===1||node.nodeType===3)apply(node.parentElement||node)}else if(record.type==='characterData'){apply(record.target.parentElement||document.body)}else if(record.type==='attributes'){apply(record.target)}}});observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt','value']})}
 }
 window.OneI18n={languages,language,setLanguage,apply,translate};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
