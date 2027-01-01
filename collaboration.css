@@ -8,3 +8,102 @@
 .collab-owner-panel{display:grid;gap:10px}.collab-member-list{display:grid;gap:7px;list-style:none;padding:0;margin:0}.collab-member-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--white)}.collab-member-row>div:first-child{display:grid;gap:3px;min-width:0}.collab-member-row b{font-size:12px}.collab-member-row small{font-size:11px;color:var(--muted);text-transform:capitalize}.collab-member-actions{display:flex;align-items:center;gap:7px}.collab-member-actions select,.collab-settings-form input:not([type=checkbox]){min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--text);font:inherit;font-size:12px}.collab-remove-member{color:var(--red,#b42318)}.collab-owner-settings summary{cursor:pointer;font-weight:750;font-size:13px;color:var(--text)}.collab-settings-form{display:grid;gap:10px;margin-top:12px}.collab-settings-form>label:not(.collab-setting-toggle){display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:650}.collab-setting-toggle{display:flex;align-items:center;gap:8px;color:var(--text);font-size:12px}.collab-setting-toggle input{width:16px;height:16px;accent-color:var(--blue)}.collab-settings-form button{justify-self:start}@media(max-width:600px){.collab-member-row{align-items:flex-start;flex-direction:column}.collab-member-actions{width:100%}.collab-member-actions select{flex:1}.collab-member-actions .btn{flex:0 0 auto}.collab-settings-form button{width:100%}}
 
 .collab-space-card header .collab-space-description{margin-top:5px;max-width:620px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+
+
+/* Shared workspace: prevent long names, forms and controls from overflowing. */
+body.kuro #page-content .collaboration-page{
+  width:100%!important;
+  max-width:1240px!important;
+  min-width:0!important;
+  margin-inline:auto!important;
+}
+body.kuro #page-content .collaboration-page>*{min-width:0!important;max-width:100%!important;}
+body.kuro #page-content .collab-start-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:16px!important;
+}
+body.kuro #page-content .collab-start-card,
+body.kuro #page-content .collab-space-card{
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+}
+body.kuro #page-content .collab-inline-form{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:stretch!important;
+  min-width:0!important;
+}
+body.kuro #page-content .collab-inline-form input{
+  flex:1 1 180px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+body.kuro #page-content .collab-workspaces-heading,
+body.kuro #page-content .collab-space-card>header,
+body.kuro #page-content .collab-section-heading{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  flex-wrap:wrap!important;
+  gap:10px!important;
+}
+body.kuro #page-content .collab-space-card h2,
+body.kuro #page-content .collab-space-card h3,
+body.kuro #page-content .collab-task b,
+body.kuro #page-content .collab-file b{
+  overflow-wrap:anywhere!important;
+}
+body.kuro #page-content .collab-task-form{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(130px,.55fr) auto!important;
+  align-items:center!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+body.kuro #page-content .collab-task-form input,
+body.kuro #page-content .collab-task-form select{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+body.kuro #page-content .collab-task,
+body.kuro #page-content .collab-file{
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+}
+body.kuro #page-content .collab-task-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:flex-end!important;
+  min-width:0!important;
+}
+body.kuro #page-content .collab-checkin-form{
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) auto!important;
+  min-width:0!important;
+}
+body.kuro #page-content .collab-checkin-form label,
+body.kuro #page-content .collab-checkin-form input,
+body.kuro #page-content .collab-checkin-form select{min-width:0!important;max-width:100%!important;}
+@media(max-width:760px){
+ body.kuro #page-content .collab-start-grid{grid-template-columns:minmax(0,1fr)!important;}
+ body.kuro #page-content .collab-task-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;}
+ body.kuro #page-content .collab-task-form input[name="title"]{grid-column:1/-1!important;}
+ body.kuro #page-content .collab-task-form button{min-height:40px!important;}
+ body.kuro #page-content .collab-checkin-form{grid-template-columns:minmax(0,1fr)!important;}
+ body.kuro #page-content .collab-checkin-form button{width:100%!important;}
+ body.kuro #page-content .collab-task{align-items:flex-start!important;}
+}
+@media(max-width:440px){
+ body.kuro #page-content .collab-task-form{grid-template-columns:minmax(0,1fr)!important;}
+ body.kuro #page-content .collab-task-form input[name="title"]{grid-column:1!important;}
+ body.kuro #page-content .collab-task-actions{align-self:flex-end!important;}
+ body.kuro #page-content .collab-space-card{padding:13px!important;}
+}
