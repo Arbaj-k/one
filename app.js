@@ -51,7 +51,7 @@ function ensureOneLifeToolsCss(){
 function ensureOneLifeTools(context){
  if(context)oneLifeToolsContext=context;
  if(window.OneLifeTools){window.OneLifeTools.enhance?.(oneLifeToolsContext||context);return Promise.resolve(true)}
- if(!oneLifeToolsLoad)oneLifeToolsLoad=ensureOneLifeToolsCss().then(()=>new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20261228-saved-links-open1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)})).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(oneLifeToolsContext);return true});
+ if(!oneLifeToolsLoad)oneLifeToolsLoad=ensureOneLifeToolsCss().then(()=>new Promise(resolve=>{const script=document.createElement('script');script.src='one-life-tools.js?v=20270102-global-currency1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)})).then(ok=>{if(!ok){oneLifeToolsLoad=null;return false}window.OneLifeTools?.enhance?.(oneLifeToolsContext);return true});
  return oneLifeToolsLoad;
 }
 let oneUpgradesLoad=null,oneUpgradesContext=null,askCommandUiLoad=null;
