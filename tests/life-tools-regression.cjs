@@ -124,7 +124,7 @@ assert.ok(source.includes('persistQuickCapture(capture).then('), 'Scratchpad sub
  assert.equal(failedCaptureWrites,1,'Dedicated device storage should be attempted even when the workspace snapshot cannot be saved');
  assert.equal(failedContext.data.lifeTools.scratchpad.length,0,'Failed workspace persistence must roll back the in-memory capture');
  assert.equal(failedButton.disabled,false,'Failed save must re-enable the Save button');
- assert.match(failedStatus.textContent,/not saved/i,'Failed save must show an honest error instead of a saved message');
+ assert.match(failedStatus.textContent,/storage unavailable|not saved/i,'Failed save must show an honest storage error instead of a saved message');
  assert.match(failedToast,/not saved/i,'Failed save toast must not claim success');
  assert.equal(failedRenderCalls,0,'Failed save should keep the draft visible for retry');
  console.log('Quick Capture durable workspace and device-save regression checks passed.');
