@@ -44,3 +44,40 @@ html[data-kuro="dark"] body.kuro #page-content :is(.badge,.chip,.tag,.pill,.stat
 html[data-kuro="dark"] body.kuro #page-content :is(button,a,input,textarea,select,[tabindex]):focus-visible{outline-color:#9bb8ff!important}
 html[data-kuro="dark"] body.kuro #page-content :is(.progress-track,.meter-track,.skeleton){background:#30343d!important}
 html[data-kuro="dark"] body.kuro #page-content :is(.tooltip,[role="tooltip"]){background:#292d35!important;color:#fff!important;border:1px solid #555d6b!important}
+
+
+/* Dark-mode overlays, menus, notifications and floating panels. */
+html[data-kuro="dark"] body.kuro :is(.modal,.modal-content,.dialog,.dialog-content,[role="dialog"],[role="alertdialog"],.popover,.popover-content,.dropdown-menu,.menu-panel,.drawer,.sheet,.toast,.notification,.snackbar,.tooltip,[role="tooltip"]){
+ color:#f5f6f8!important;border-color:#414651!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal,.modal-content,.dialog,.dialog-content,[role="dialog"],[role="alertdialog"],.popover,.popover-content,.dropdown-menu,.menu-panel,.drawer,.sheet){
+ background:#191b20!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal,.modal-content,.dialog,.dialog-content,[role="dialog"],[role="alertdialog"],.popover,.popover-content,.dropdown-menu,.menu-panel,.drawer,.sheet) :is(h1,h2,h3,h4,p,span,div,label,small,b,strong,li){
+ color:inherit!important;opacity:1!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal,.modal-content,.dialog,.dialog-content,[role="dialog"],[role="alertdialog"],.popover,.popover-content,.dropdown-menu,.menu-panel,.drawer,.sheet) :is(input,textarea,select,[contenteditable="true"]){
+ background:#242730!important;color:#f5f6f8!important;border:1px solid #48505e!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal,.modal-content,.dialog,.dialog-content,[role="dialog"],[role="alertdialog"],.popover,.popover-content,.dropdown-menu,.menu-panel,.drawer,.sheet) :is(input,textarea)::placeholder{
+ color:#aeb5c1!important;opacity:1!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal,.modal-content,.dialog,.dialog-content,[role="dialog"],[role="alertdialog"],.popover,.popover-content,.dropdown-menu,.menu-panel,.drawer,.sheet) :is(button,a){
+ opacity:1!important;
+}
+html[data-kuro="dark"] body.kuro :is(.toast,.notification,.snackbar,[role="status"],[role="alert"]){
+ background:#242730!important;color:#f5f6f8!important;border:1px solid #48505e!important;opacity:1!important;
+}
+html[data-kuro="dark"] body.kuro :is(.toast,.notification,.snackbar,[role="status"],[role="alert"]) *{
+ color:inherit!important;opacity:1!important;
+}
+html[data-kuro="dark"] body.kuro :is(.dropdown-menu,.menu-panel) :is(button,a,[role="menuitem"]):hover,
+html[data-kuro="dark"] body.kuro :is(.popover,.popover-content,.drawer,.sheet) :is(button,a):hover{
+ background:#303541!important;color:#fff!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal,.dialog,[role="dialog"],.popover,.drawer,.sheet) :is(.close,.modal-close,[aria-label*="Close"]){
+ color:#f5f6f8!important;background:#292d35!important;border:1px solid #505866!important;
+}
+html[data-kuro="dark"] body.kuro :is(.modal-backdrop,.dialog-backdrop,.drawer-backdrop){
+ background:rgba(0,0,0,.78)!important;
+}
