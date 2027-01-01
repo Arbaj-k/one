@@ -96,7 +96,8 @@ class RetrievalPreparationTests(unittest.TestCase):
             "source": "File: large.pdf",
             "content": "x" * 25_000,
         }])
-        self.assertEqual(len(nodes[0].get_content()), 20_000)
+        self.assertEqual(sum(len(node.get_content()) for node in nodes), 20_000)
+        self.assertTrue(all(len(node.get_content()) <= 4_000 for node in nodes))
 
 
 if __name__ == "__main__":
