@@ -259,3 +259,20 @@ html body #page-content .daily-planner-reference .daily-empty-add-task{display:i
 .home-regional-controls label>span{font-size:10px;line-height:1.1;font-weight:650;color:var(--muted,#737373)}
 .home-regional-controls select{min-width:104px;max-width:150px;height:36px;padding:0 26px 0 10px;border:1px solid var(--today-line,var(--line,#deded8));border-radius:10px;background:var(--today-card,var(--white,#fff));color:var(--ink,inherit);font:inherit;font-size:12px;font-weight:650}
 @media(max-width:760px){.today-greeting-top{flex-wrap:wrap;row-gap:12px}.home-regional-controls{order:3;width:100%;margin:0}.home-regional-controls label{flex:1}.home-regional-controls select{width:100%;max-width:none}.today-search-launch{margin-left:auto}}
+
+/* Mobile-safe language and currency popover */
+.topbar-locale-menu{position:relative;display:block;flex:0 0 auto;z-index:1200}
+.topbar-locale-menu>.topbar-locale-trigger{display:grid!important;place-items:center;list-style:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.topbar-locale-menu>.topbar-locale-trigger::-webkit-details-marker{display:none}
+.topbar-locale-menu>.topbar-locale-trigger::marker{content:""}
+.topbar-locale-popover{display:none;position:absolute;top:calc(100% + 12px);right:0;z-index:1201;width:min(320px,calc(100vw - 24px));padding:18px;background:var(--surface,#fff);color:var(--text,#17243a);border:1px solid var(--line,#e7ebf1);border-radius:16px;box-shadow:0 18px 55px rgba(18,28,48,.2);max-height:min(70vh,480px);overflow:auto}
+.topbar-locale-menu[open]>.topbar-locale-popover{display:grid!important;gap:9px}
+.topbar-locale-heading{font-weight:750;font-size:14px;margin-bottom:4px}
+.topbar-locale-popover>label{font-size:12px;font-weight:650;margin-top:5px}
+.topbar-locale-popover>select{width:100%;min-height:44px;border:1px solid var(--line,#dce1e9);border-radius:10px;padding:0 12px;background:var(--surface,#fff);color:inherit}
+@media(max-width:760px){
+ .topbar{position:sticky;z-index:1000;overflow:visible}
+ .topbar-right{position:relative;overflow:visible;gap:8px}
+ .topbar-locale-menu{position:static}
+ .topbar-locale-popover{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);right:12px;left:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 88px);z-index:9999}
+}
