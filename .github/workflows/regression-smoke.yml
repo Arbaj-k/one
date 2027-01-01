@@ -37,6 +37,8 @@ jobs:
         run: node tests/seo-guardrails.cjs
       - name: Run WhatsApp webhook guardrails
         run: node tests/whatsapp-webhook-guardrails.cjs
+      - name: Run Bank SMS Sync CORS and auth guardrails
+        run: node tests/bank-sms-sync-guardrails.cjs
 
   python-pdf-extractor:
     runs-on: ubuntu-latest
