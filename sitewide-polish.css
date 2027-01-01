@@ -24,3 +24,22 @@ body.kuro #page-content :is(.row,.toolbar,.form-grid)>*{min-width:0}
  body.kuro #page-content .document-card .actions>.btn{flex:1 1 130px!important}
  body.kuro #page-content .document-vault-expiry .row>*{flex:1 1 100%!important;width:100%!important}
 }
+
+/* Keep primary controls in predictable rows; .row defaults can otherwise stack them. */
+body.kuro #page-content .document-card-top,
+body.kuro #page-content .note-card-head,
+body.kuro #page-content .note-card-foot,
+body.kuro #page-content .document-vault-expiry .row{flex-direction:row!important}
+body.kuro #page-content .document-card-top>.spacer{margin-left:auto!important;flex:1 1 auto!important}
+body.kuro #page-content .note-card-foot{justify-content:space-between!important}
+body.kuro #page-content .note-card-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:8px!important;min-width:0}
+body.kuro #page-content .money-transaction-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto auto!important;align-items:center!important;gap:10px!important;min-width:0}
+body.kuro #page-content .money-transaction-row .list-copy{min-width:0}
+body.kuro #page-content .money-transaction-row>.btn{width:auto!important;min-width:64px!important;min-height:40px!important;white-space:nowrap!important}
+@media(max-width:700px){
+ body.kuro #page-content .document-card-top{flex-direction:row!important}
+ body.kuro #page-content .note-card-foot{align-items:flex-start!important}
+ body.kuro #page-content .note-card-actions{justify-content:flex-start!important}
+ body.kuro #page-content .money-transaction-row{grid-template-columns:auto minmax(0,1fr) auto auto!important;gap:7px!important}
+ body.kuro #page-content .money-transaction-row>.btn{min-width:54px!important;padding-inline:8px!important}
+}
