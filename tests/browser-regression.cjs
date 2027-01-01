@@ -41,6 +41,38 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   assert.ok(recoveredQuickCapture,'Quick Capture must be recovered from IndexedDB after a real Chromium page reload.');
   assert.equal(recoveredQuickCapture.content,quickCaptureFixture.content,'Quick Capture content must remain unchanged after reload.');
   assert.equal(recoveredQuickCapture.id,quickCaptureFixture.id,'Quick Capture identity must remain stable after reload.');
+  // Exercise the real Quick Capture form when its dedicated IndexedDB is unavailable.
+  // The workspace snapshot is the fallback durable path and must survive reload.
+  await page.evaluate(()=>{
+    Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined});
+    const key='student-brain-data-v1-guest';
+    const data={lifeTools:{scratchpad:[],items:[],daily:{}}};
+    window.__quickCaptureFallbackContext={root:document.body,page:'quick-capture-regression',workspaceKey:key,data,
+      persist:async()=>{localStorage.setItem(key,JSON.stringify(data));return {localSaved:true,indexedDbSaved:false}},
+      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+    window.OneLifeTools.enhance(window.__quickCaptureFallbackContext);
+    window.OneLifeTools.openCapture();
+  });
+  await page.locator('#one-life-tools-modal textarea[name="content"]').fill('Workspace fallback keeps this note after reload.');
+  await page.locator('#one-life-tools-modal button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector('#one-life-tools-modal .life-capture-status')?.textContent.includes('Saved in your One workspace'));
+  const fallbackSnapshot=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}'));
+  assert.equal(fallbackSnapshot.lifeTools.scratchpad[0].content,'Workspace fallback keeps this note after reload.','Workspace fallback must contain the submitted capture.');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
+  await page.waitForFunction(()=>!!window.OneLifeTools?.openCapture);
+  const recoveredFallback=await page.evaluate(()=>{
+    Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined});
+    const key='student-brain-data-v1-guest',saved=JSON.parse(localStorage.getItem(key)||'{}');
+    const context={root:document.body,page:'quick-capture-regression',workspaceKey:key,data:saved,
+      persist:async()=>({localSaved:true,indexedDbSaved:false}),render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+    window.OneLifeTools.enhance(context);
+    window.OneLifeTools.openCapture();
+    return context;
+  });
+  await page.waitForFunction(()=>document.querySelector('#one-life-tools-modal .life-capture-list')?.textContent.includes('Workspace fallback keeps this note after reload'));
+  assert.ok(recoveredFallback.data.lifeTools.scratchpad.some(item=>item.content==='Workspace fallback keeps this note after reload.'),'Workspace fallback capture must remain visible after reload when IndexedDB is unavailable.');
+
   // Optional onboarding must save a chosen focus and remain available after reload.
   await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
   await page.locator('.one-momentum-goal[data-goal="plan"]').click();
