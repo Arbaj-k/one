@@ -16,6 +16,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
+    // Keep this money-command regression deterministic regardless of the CI runner's region.
+    localStorage.setItem('one-global-preferences',JSON.stringify({currency:'INR',locale:'en-IN'}));
     window.Tesseract={recognize:async()=>({data:{text:'University library notice. Opening hours Monday to Friday, 9 AM to 5 PM. Contact the library desk for assistance.',confidence:96}})};
     window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:'University library notice. Opening hours Monday to Friday, 9 AM to 5 PM.',transform:[1,0,0,1,10,100]}]}),cleanup(){}})})})};
   });
