@@ -68,11 +68,11 @@
     </style>
     <section class="panel" role="dialog" aria-modal="false" aria-labelledby="privacy-title" hidden>
       <h2 id="privacy-title">Your privacy choices</h2>
-      <p>One uses essential browser storage to remember your workspace and privacy choice. Optional analytics is off unless you choose to enable it. Your choice is stored on this device.</p>
+      <p>One uses browser storage for core workspace features and to remember your privacy choice. Google Analytics and its optional analytics cookies are not loaded unless you actively enable them. Your choice is stored on this device.</p>
       <label for="privacy-region">Your region</label>
       <select id="privacy-region">${regions.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')}</select>
-      <p id="privacy-region-note" aria-live="polite"></p><div class="choice"><input id="privacy-essential" type="checkbox" checked disabled><div><strong>Essential storage</strong><small>Needed for app preferences, security and core workspace behavior. It cannot be switched off here.</small></div></div>
-      <div class="choice"><input id="privacy-analytics" type="checkbox"><div><strong>Optional analytics</strong><small>Allows Google Analytics to measure public website visits. It is not required to use One.</small></div></div>
+      <p id="privacy-region-note" aria-live="polite"></p><div class="choice"><input id="privacy-essential" type="checkbox" checked disabled><div><strong>Essential storage</strong><small>Stores workspace data and settings needed for core app features and remembers this privacy choice. It cannot be switched off here.</small></div></div>
+      <div class="choice"><input id="privacy-analytics" type="checkbox"><div><strong>Optional analytics</strong><small>Allows Google Analytics to measure public website visits and may use cookies or similar identifiers. It is not required to use One.</small></div></div>
       <p>Read the <a href="/privacy.html">Privacy Policy</a> and <a href="/terms.html">Terms</a>. You can reopen these choices at any time.</p>
       <div class="actions"><button type="button" data-choice="essential">Essential only</button><button type="button" data-choice="save">Save choices</button><button type="button" class="primary" data-choice="all">Accept optional</button></div>
     </section>
