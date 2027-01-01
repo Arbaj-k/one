@@ -113,10 +113,12 @@
         const ownCheckin=(checkins.data||[]).find(item=>item.user_id===currentUser.id);
         const checkinSection='<section class="collab-space-section"><div class="collab-section-heading"><h3>Daily check-in</h3><span>'+((checkins.data||[]).length)+' / '+memberCount+' checked in today</span></div><form class="collab-checkin-form" data-checkin-form="'+space.id+'"><label>Status<select name="status"><option value="on_track" '+(ownCheckin?.status==='on_track'?'selected':'')+'>On track</option><option value="need_help" '+(ownCheckin?.status==='need_help'?'selected':'')+'>Need help</option><option value="away" '+(ownCheckin?.status==='away'?'selected':'')+'>Away today</option></select></label><label>Note (optional)<input name="note" maxlength="280" placeholder="Anything your group should know…" value="'+escHtml(ownCheckin?.note||'')+'"></label><button class="btn primary small" type="submit">'+(ownCheckin?'Update check-in':'Check in')+'</button></form><ul class="collab-checkin-list">'+checkinRows+'</ul></section>';
         const fileRows=(files.data||[]).map(file=>{const canDelete=file.uploaded_by===currentUser.id||memberRows.some(m=>m.user_id===currentUser.id&&(m.role==='owner'||m.role==='admin'));return '<li class="collab-file"><span>▤</span><div><b>'+escHtml(file.file_name)+'</b><small>'+Math.max(1,Math.round(file.byte_size/1024))+' KB</small></div><div class="collab-task-actions"><button type="button" class="btn small" data-file-open="'+file.id+'" data-space="'+space.id+'">Open</button>'+(canDelete?'<button type="button" class="collab-icon-btn" aria-label="Delete file" data-file-delete="'+file.id+'" data-space="'+space.id+'">×</button>':'')+'</div></li>';}).join('');
-        const isOwner=space.created_by===currentUser.id;
-        return '<article class="collab-space-card" data-space-card="'+space.id+'"><header><div><div class="eyebrow">SHARED WORKSPACE</div><h2>'+escHtml(space.name)+'</h2><p>'+memberCount+' '+(memberCount===1?'member':'members')+'</p></div><div class="collab-space-actions"><button type="button" class="btn small" data-invite="'+space.id+'">＋ Invite</button>'+(isOwner?'<button type="button" class="btn small collab-delete-space" data-space-delete="'+space.id+'" aria-label="Delete workspace '+escHtml(space.name)+'" title="Permanently delete this workspace">Delete workspace</button>':'')+'</div></header>'+
+        const isOwner=space.created_by===currentUser.id;const currentMember=memberRows.find(m=>m.user_id===currentUser.id);const canInvite=isOwner||(currentMember?.role==='admin'&&space.allow_admin_invites!==false);
+        const memberManagement=isOwner?'<section class="collab-space-section collab-owner-panel"><div class="collab-section-heading"><h3>Members & permissions</h3><span>Owner controls</span></div><ul class="collab-member-list">'+memberRows.map(member=>'<li class="collab-member-row"><div><b>'+(member.user_id===currentUser.id?'You · Owner':'Member '+member.user_id.slice(0,6))+'</b><small>'+escHtml(member.role)+'</small></div>'+(member.role==='owner'?'':'<div class="collab-member-actions"><select aria-label="Role for member '+member.user_id.slice(0,6)+'" data-member-role data-space="'+space.id+'" data-member="'+member.user_id+'" data-previous-role="'+escHtml(member.role)+'"><option value="member" '+(member.role==='member'?'selected':'')+'>Member</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Admin</option></select><button type="button" class="btn small collab-remove-member" data-member-remove data-space="'+space.id+'" data-member="'+member.user_id+'">Remove</button></div>')+'</li>').join('')+'</ul></section>':'';
+        const ownerSettings=isOwner?'<details class="collab-space-section collab-owner-settings"><summary>Workspace settings</summary><form class="collab-settings-form" data-space-settings="'+space.id+'"><label>Workspace name<input name="name" maxlength="80" value="'+escHtml(space.name)+'" required></label><label>Description<input name="description" maxlength="240" value="'+escHtml(space.description||'')+'" placeholder="What is this workspace for?"></label><label class="collab-setting-toggle"><input type="checkbox" name="allow_admin_invites" '+(space.allow_admin_invites!==false?'checked':'')+'> Allow admins to invite new members</label><button class="btn primary small" type="submit">Save settings</button></form></details>':'';
+        return '<article class="collab-space-card" data-space-card="'+space.id+'"><header><div><div class="eyebrow">SHARED WORKSPACE</div><h2>'+escHtml(space.name)+'</h2><p>'+memberCount+' '+(memberCount===1?'member':'members')+'</p>'+(space.description?'<p class="collab-space-description">'+escHtml(space.description)+'</p>':'')+'</div><div class="collab-space-actions">'+(canInvite?'<button type="button" class="btn small" data-invite="'+space.id+'">＋ Invite</button>':'')+(isOwner?'<button type="button" class="btn small collab-delete-space" data-space-delete="'+space.id+'" aria-label="Delete workspace '+escHtml(space.name)+'" title="Permanently delete this workspace">Delete workspace</button>':'')+'</div></header>'+
           '<section class="collab-space-section"><div class="collab-section-heading"><h3>Team tasks</h3><span>'+((tasks.data||[]).filter(t=>t.status==='done').length)+' / '+((tasks.data||[]).length)+' done</span></div><form class="collab-task-form" data-task-form="'+space.id+'"><input name="title" maxlength="160" placeholder="Add a task…" required><input name="due_date" type="date" aria-label="Due date"><select name="assigned_to" aria-label="Assign to"><option value="">Unassigned</option>'+memberOptions+'</select><button class="btn primary small" type="submit">Add</button></form><ul class="collab-task-list">'+(taskRows||'<li class="collab-no-items">No tasks yet. Add the first one above.</li>')+'</ul></section>'+
-          checkinSection+'<section class="collab-space-section"><div class="collab-section-heading"><h3>Shared files</h3><label class="btn small collab-upload-label">＋ Upload file<input type="file" data-file-upload="'+space.id+'" hidden></label></div><ul class="collab-file-list">'+(fileRows||'<li class="collab-no-items">No files uploaded yet.</li>')+'</ul><small class="collab-file-limit">Private group storage · 25 MB per file</small></section></article>';
+          memberManagement+ownerSettings+checkinSection+'<section class="collab-space-section"><div class="collab-section-heading"><h3>Shared files</h3><label class="btn small collab-upload-label">＋ Upload file<input type="file" data-file-upload="'+space.id+'" hidden></label></div><ul class="collab-file-list">'+(fileRows||'<li class="collab-no-items">No files uploaded yet.</li>')+'</ul><small class="collab-file-limit">Private group storage · 25 MB per file</small></section></article>';
       }));
       list.innerHTML=cards.join('');
       }catch(error){list.innerHTML='<div class="collab-error"><b>Shared workspace could not load.</b><p>'+escHtml(error?.message||'Connection timed out. Please refresh and try again.')+'</p><button type="button" class="btn small" data-collab-retry>Try again</button></div>';}
@@ -141,6 +143,17 @@
           await load();
         }catch(error){say(error?.message||'Could not delete this shared space. Only its creator can delete it.',true);}
         finally{deleteSpace.disabled=false;deleteSpace.textContent=oldLabel;}
+        return;
+      }
+      const removeMember=e.target.closest('[data-member-remove]');
+      if(removeMember){
+        if(!requireAccount())return;
+        const memberId=removeMember.dataset.member,spaceId=removeMember.dataset.space;
+        if(!confirm('Remove this member from the workspace? They will lose access to its shared tasks and files.'))return;
+        removeMember.disabled=true;
+        try{const {error}=await client.rpc('one_remove_shared_space_member',{p_space_id:spaceId,p_member_id:memberId});if(error)throw error;say('Member removed from the workspace.');await load();}
+        catch(error){say(error?.message||'Could not remove this member. Only the owner can manage members.',true);}
+        finally{removeMember.disabled=false;}
         return;
       }
       const invite=e.target.closest('[data-invite]');
@@ -209,12 +222,34 @@
         }catch(error){say(error?.message||(isCreate?'Could not create the shared space.':'Could not join this shared space.'),true);}
         finally{if(submit){submit.disabled=false;submit.textContent=isCreate?'Create space':'Join space';}}
       }
+      const settingsForm=e.target.closest('[data-space-settings]');
+      if(settingsForm){
+        e.preventDefault();if(!requireAccount())return;
+        const submit=settingsForm.querySelector('button[type="submit"]');if(submit?.disabled)return;
+        const data=new FormData(settingsForm),name=String(data.get('name')||'').trim(),description=String(data.get('description')||'').trim();
+        if(!name||name.length>80||description.length>240){say('Enter a workspace name (1–80 characters) and description up to 240 characters.',true);return;}
+        submit.disabled=true;const oldLabel=submit.textContent;submit.textContent='Saving…';
+        try{const {error}=await client.rpc('one_update_shared_space',{p_space_id:settingsForm.dataset.spaceSettings,p_name:name,p_description:description,p_allow_admin_invites:data.get('allow_admin_invites')==='on'});if(error)throw error;say('Workspace settings saved.');await load();}
+        catch(error){say(error?.message||'Could not save workspace settings.',true);}
+        finally{submit.disabled=false;submit.textContent=oldLabel;}
+        return;
+      }
       const checkinForm=e.target.closest('[data-checkin-form]');
       if(checkinForm){e.preventDefault();if(!requireAccount())return;const submit=checkinForm.querySelector('button[type="submit"]');if(submit?.disabled)return;const data=new FormData(checkinForm);const status=String(data.get('status')||'on_track');const note=String(data.get('note')||'').trim();if(!['on_track','need_help','away'].includes(status)||note.length>280){say('Choose a valid status and keep the note under 280 characters.',true);return;}if(submit){submit.disabled=true;submit.textContent='Saving…';}try{const {data:existing,error:lookupError}=await client.from('one_shared_daily_checkins').select('id').eq('space_id',checkinForm.dataset.checkinForm).eq('user_id',currentUser.id).eq('checkin_date',new Date().toISOString().slice(0,10)).maybeSingle();if(lookupError)throw lookupError;const payload={space_id:checkinForm.dataset.checkinForm,user_id:currentUser.id,checkin_date:new Date().toLocaleDateString('en-CA'),status,note};const result=existing?await client.from('one_shared_daily_checkins').update({status,note}).eq('id',existing.id):await client.from('one_shared_daily_checkins').insert(payload);if(result.error)throw result.error;say('Daily check-in saved.');await load();}catch(error){say(error?.message||'Could not save your daily check-in.',true);}finally{if(submit){submit.disabled=false;submit.textContent='Save check-in';}}}
       const taskForm=e.target.closest('[data-task-form]');
       if(taskForm){e.preventDefault();if(!requireAccount())return;const submit=taskForm.querySelector('button[type="submit"]');if(submit?.disabled)return;const data=new FormData(taskForm);const title=data.get('title')?.toString().trim();const due=data.get('due_date')||null;const assigned=data.get('assigned_to')||null;if(!title){say('Enter a task title first.',true);return;}if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){say('Choose a valid due date.',true);return;}if(assigned&&!(taskForm.querySelector('select[name="assigned_to"] option[value="'+CSS.escape(assigned)+'"]'))){say('Choose a member of this shared space.',true);return;}if(submit){submit.disabled=true;submit.textContent='Adding…';}try{const {error}=await client.from('one_shared_tasks').insert({space_id:taskForm.dataset.taskForm,title,due_date:due||null,assigned_to:assigned||null,created_by:currentUser.id});if(error)throw error;taskForm.reset();say('Task added to the shared board.');await load();}catch(error){say(error?.message||'Task could not be added. Please try again.',true);}finally{if(submit){submit.disabled=false;submit.textContent='Add';}}}
     });
     root.addEventListener('change',async e=>{
+      const roleSelect=e.target.closest('[data-member-role]');
+      if(roleSelect){
+        if(!requireAccount())return;
+        const previous=roleSelect.dataset.previousRole||'member';
+        roleSelect.disabled=true;
+        try{const {error}=await client.rpc('one_update_shared_space_member_role',{p_space_id:roleSelect.dataset.space,p_member_id:roleSelect.dataset.member,p_role:roleSelect.value});if(error)throw error;say('Member role updated.');await load();}
+        catch(error){roleSelect.value=previous;say(error?.message||'Could not update member role. Only the owner can manage roles.',true);}
+        finally{roleSelect.disabled=false;}
+        return;
+      }
       const input=e.target.closest('[data-file-upload]');
       if(!input?.files?.[0])return;
       if(!requireAccount()){input.value='';return;}
