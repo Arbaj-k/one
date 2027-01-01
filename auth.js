@@ -30,7 +30,7 @@
         <button id="one-google" class="one-auth-google" type="button"><span class="google-g">G</span> Continue with Google</button>
         <div id="one-auth-message" class="one-auth-message" role="status" aria-live="polite" hidden></div>
         <button type="button" id="one-continue-guest" class="one-auth-link">Continue without signing in</button>
-        <p class="one-auth-legal">Use a local workspace without an account. Sign in with Google when you want account-based cloud sync.</p>
+        <p class="one-auth-legal">Use a local workspace without an account. Sign in with Google when you want account-based cloud sync. Read our <a href="./privacy.html">Privacy Policy</a> and <a href="./terms.html">Terms</a> before continuing.</p>
       </section></div>`;
     root.hidden=false;
     $('#one-google')?.addEventListener('click',google);
