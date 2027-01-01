@@ -40,8 +40,6 @@ def prepare_nodes(documents: list[dict[str, Any]], max_documents: int = 24, max_
             segments = [(page if isinstance(page, int) and 1 <= page <= 300 else None, content)]
 
         for page, page_text in segments:
-            # Keep nodes small enough for precise matching while retaining the
-            # same page metadata when a page needs more than one retrieval chunk.
             for offset in range(0, len(page_text), 4_000):
                 if total >= max_chars or len(nodes) >= 240:
                     break
