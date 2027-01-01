@@ -40,12 +40,19 @@ function apply(root=document.body){
   if(!originalAttrs.has(el))originalAttrs.set(el,{});
   if(!lastAttrs.has(el))lastAttrs.set(el,{});
   const attrs=originalAttrs.get(el),last=lastAttrs.get(el);
-  for(const name of ['placeholder','aria-label','title','alt','value']){
+  for(const name of ['placeholder','aria-label','title','alt']){
    if(!el.hasAttribute(name))continue;
    if(!(name in attrs)||(name in last&&el.getAttribute(name)!==last[name]))attrs[name]=el.getAttribute(name);
    const translated=translate(attrs[name]);
    if(el.getAttribute(name)!==translated)el.setAttribute(name,translated);
    last[name]=translated;
+  }
+  const isActionValue=(el.tagName==='BUTTON')||(el.tagName==='INPUT'&&['button','submit','reset'].includes(String(el.type||'').toLowerCase()));
+  if(isActionValue&&el.hasAttribute('value')){
+   if(!('value' in attrs)||('value' in last&&el.getAttribute('value')!==last.value))attrs.value=el.getAttribute('value');
+   const translated=translate(attrs.value);
+   if(el.getAttribute('value')!==translated)el.setAttribute('value',translated);
+   last.value=translated;
   }
  }
 }
