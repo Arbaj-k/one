@@ -2416,7 +2416,7 @@ async function requestStudentBrainAI(question,targetDocId=null,mode=null){
  if(!privacy.projects)selectedWorkspace.projects=[];
  if(!allowDocumentContext){selectedWorkspace.documents=[];selectedWorkspace.jsonDocuments=[];selectedWorkspace.structuredDocuments=[]}
  if(!allowDocumentContext)selectedWorkspace.notes=selectedWorkspace.notes.filter(note=>!note.sourceDocumentId);
- if(!privacy.money){selectedWorkspace.expenses=[];selectedWorkspace.moneyBudgets=[];selectedWorkspace.moneySettings=undefined;}
+ if(!privacy.money)selectedWorkspace.expenses=[];if(!privacy.money){selectedWorkspace.moneyBudgets=[];selectedWorkspace.moneySettings=undefined;}
  if(!privacy.memories)selectedWorkspace.memories=[];
  if(!privacy.people)selectedWorkspace.followUps=[];
  if(!privacy.tasks)selectedWorkspace.intelligence={...selectedWorkspace.intelligence,dailyPlan:undefined};
