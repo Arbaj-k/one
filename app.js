@@ -476,6 +476,23 @@ function mergeWorkspaceSnapshots(localSnapshot,remoteSnapshot){
     for(const item of remote[key])addRecord(item);
     for(const item of local[key])addRecord(item);
     merged[key]=Array.from(records.values());
+   }else if(key==='lifeTools'){
+    const localTools=local.lifeTools&&typeof local.lifeTools==='object'?local.lifeTools:{};
+    const remoteTools=remote.lifeTools&&typeof remote.lifeTools==='object'?remote.lifeTools:{};
+    const mergedTools={...remoteTools,...localTools};
+    for(const collection of ['scratchpad','items']){
+     const localRecords=Array.isArray(localTools[collection])?localTools[collection]:[];
+     const remoteRecords=Array.isArray(remoteTools[collection])?remoteTools[collection]:[];
+     const records=new Map();
+     const stamp=item=>Math.max(workspaceTimestamp(item?.updated),workspaceTimestamp(item?.created),...['updated_at','updatedAt','modified_at','modifiedAt','created_at','createdAt'].map(k=>workspaceTimestamp(item?.[k])));
+     const identity=item=>item?.id??JSON.stringify(item);
+     const addRecord=item=>{const id=identity(item),existing=records.get(id);if(!existing||stamp(item)>=stamp(existing))records.set(id,item)};
+     for(const item of remoteRecords)addRecord(item);
+     for(const item of localRecords)addRecord(item);
+     mergedTools[collection]=Array.from(records.values());
+    }
+    mergedTools.daily={...(remoteTools.daily&&typeof remoteTools.daily==='object'?remoteTools.daily:{}),...(localTools.daily&&typeof localTools.daily==='object'?localTools.daily:{})};
+    merged.lifeTools=mergedTools;
    }else if(key==='moneySettings'){
     const localSettings=local.moneySettings&&typeof local.moneySettings==='object'?local.moneySettings:{};
     const remoteSettings=remote.moneySettings&&typeof remote.moneySettings==='object'?remote.moneySettings:{};
