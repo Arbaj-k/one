@@ -25,6 +25,21 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   const welcome=page.locator('#onebuddy-welcome');
   if(await welcome.count()) await welcome.locator('button').click();
   await page.waitForSelector('#page-content');
+  // Exercise the real Quick Capture IndexedDB store, then reload Chromium and
+  // read the record back through the production storage API (no storage mocks).
+  await page.waitForFunction(()=>!!window.OneLifeTools?.saveCapture&&!!window.OneLifeTools?.loadCaptures);
+  const quickCaptureFixture={id:'browser-quick-capture-reload',content:'Quick Capture survives a real browser reload.',created:Date.now()};
+  await page.evaluate(async capture=>{await window.OneLifeTools.saveCapture(capture)},quickCaptureFixture);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
+  await page.waitForFunction(()=>!!window.OneLifeTools?.loadCaptures);
+  const recoveredQuickCapture=await page.evaluate(async id=>{
+    const captures=await window.OneLifeTools.loadCaptures();
+    return captures.find(item=>item.id===id)||null;
+  },quickCaptureFixture.id);
+  assert.ok(recoveredQuickCapture,'Quick Capture must be recovered from IndexedDB after a real Chromium page reload.');
+  assert.equal(recoveredQuickCapture.content,quickCaptureFixture.content,'Quick Capture content must remain unchanged after reload.');
+  assert.equal(recoveredQuickCapture.id,quickCaptureFixture.id,'Quick Capture identity must remain stable after reload.');
   // Optional onboarding must save a chosen focus and remain available after reload.
   await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
   await page.locator('.one-momentum-goal[data-goal="plan"]').click();
