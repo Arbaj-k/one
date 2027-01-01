@@ -77,7 +77,6 @@ body.kuro #page-content :is(.modal-backdrop,.dialog-backdrop){backdrop-filter:bl
 body.kuro .kuro-sidebar{width:232px}
 body.kuro .kuro-nav button.active{font-weight:600}
 body.kuro .kuro-nav button,body.kuro .kuro-side-foot button{min-height:40px}
-body.kuro .topbar{border-bottom:1px solid var(--k-line)!important}
 @media(max-width:900px){
  body.kuro .content{padding:18px 20px 90px!important}
  body.kuro #page-content .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
