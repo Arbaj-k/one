@@ -90,7 +90,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.waitForSelector('.one-momentum-card');
   const focusText=await page.locator('.one-momentum-card').innerText();
   assert.ok(focusText.includes('Plan my day'),'Saved onboarding focus must survive a reload.');
-  assert.ok(focusText.includes('Completed this week')||focusText.includes('1 tasks completed this week'),'Progress must count completed work from the current week.');
+  assert.ok(focusText.includes('1 tasks completed'),'Progress must count completed work from the current week.');
   assert.ok(focusText.includes('1 completed today'),'Dashboard must show completed-today progress.');
   assert.ok(focusText.includes('Overdue attention task'),'The chosen focus should surface a relevant next task.');
   await page.locator('.one-momentum-primary').click();
