@@ -281,6 +281,18 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.getByText('Browser regression expense',{exact:true}).waitFor();
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')));
   assert.ok(saved.expenses.some(e=>e.description==='Browser regression expense'&&Number(e.amount)===125),'Expense UI save must persist its description and amount.');
+  // Simple greetings must be answered locally without sending the full workspace to Gemini.
+  await askInput.fill('hii');
+  await page.locator('#chat-form button[type="submit"]').click();
+  await page.waitForFunction(()=>{
+    try{return JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').messages?.some(m=>m.role==='assistant'&&/I’m One\\. How can I help you today\\?/i.test(m.content||''))}
+    catch{return false}
+  },null,{timeout:5000});
+  const greetingReply=await page.evaluate(()=>{
+    const messages=JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').messages||[];
+    return [...messages].reverse().find(m=>m.role==='assistant'&&/I’m One\\. How can I help you today\\?/i.test(m.content||''))?.content||'';
+  });
+  assert.match(greetingReply,/How can I help you today/i,'Ask One should answer a simple greeting without invoking AI context retrieval.');
   // Verify slash-command expense routing through Ask One end-to-end (no AI dependency).
   await page.locator('button[data-page="ask"]').first().click();
   const askInput=page.locator('#chat-input');
