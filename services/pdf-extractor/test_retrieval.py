@@ -54,6 +54,26 @@ class RetrievalPreparationTests(unittest.TestCase):
         self.assertEqual(nodes[0].metadata["page"], 2)
         self.assertIn("DBMS", nodes[0].get_content())
 
+    def test_splits_page_labelled_ocr_and_keeps_exact_page_provenance(self):
+        nodes = prepare_nodes([{
+            "source": "File: semester-exam.pdf",
+            "document_id": "doc-pages",
+            "content": "[Page 1]\\nOverview and instructions\\n[Page 2]\\nDBMS exam: 12 January 2027 at 09:00 AM\\n[Page 3]\\nAEC exam: 13 January 2027",
+        }])
+        self.assertEqual([node.metadata.get("page") for node in nodes], [1, 2, 3])
+        self.assertEqual({node.metadata["document_id"] for node in nodes}, {"doc-pages"})
+        self.assertIn("DBMS exam", nodes[1].get_content())
+        self.assertIn("AEC exam", nodes[2].get_content())
+
+    def test_splits_long_pages_without_losing_page_number(self):
+        nodes = prepare_nodes([{
+            "source": "File: long.pdf",
+            "content": "[Page 7]\\n" + ("important detail " * 600),
+        }])
+        self.assertGreater(len(nodes), 1)
+        self.assertTrue(all(node.metadata.get("page") == 7 for node in nodes))
+        self.assertTrue(all(len(node.get_content()) <= 4_000 for node in nodes))
+
     def test_ignores_empty_or_unlabelled_documents(self):
         nodes = prepare_nodes([
             {"source": " ", "content": "private text"},
@@ -76,7 +96,8 @@ class RetrievalPreparationTests(unittest.TestCase):
             "source": "File: large.pdf",
             "content": "x" * 25_000,
         }])
-        self.assertEqual(len(nodes[0].get_content()), 20_000)
+        self.assertEqual(sum(len(node.get_content()) for node in nodes), 20_000)
+        self.assertTrue(all(len(node.get_content()) <= 4_000 for node in nodes))
 
 
 if __name__ == "__main__":

@@ -124,6 +124,8 @@ assert.ok(endpoint.includes('key_dates_events: Array.isArray(parsed.key_dates_ev
 assert.ok(endpoint.includes('exact_text_ocr: typeof structuredData.exact_text_ocr'),'exact OCR text must be retained in structured data');
 const aiEndpoint=readFileSync(new URL('../supabase/functions/student-brain-ai/index.ts',import.meta.url),'utf8');
 assert.ok(aiEndpoint.includes('/v1/retrieve'),'Ask One must call the private LlamaIndex retrieval endpoint');
+assert.ok(aiEndpoint.includes('Array.isArray(workspace.documents) || Array.isArray(workspace.structuredDocuments)'),'Ask One hybrid retrieval must run when only structured document JSON is available');
+assert.ok(aiEndpoint.includes('Array.isArray(workspace.documents) ? workspace.documents : []'),'missing plain-text document arrays must not block structured-document retrieval');
 assert.ok(aiEndpoint.includes('llamaindex-hybrid'),'Ask One must identify hybrid retrieval evidence');
 assert.ok(aiEndpoint.includes('allowedSources.includes(String(item.source || ""))'),'retrieved source labels must be allow-listed');
 assert.ok(aiEndpoint.indexOf('const allowedSources = Array.isArray(body?.allowedSources)') < aiEndpoint.indexOf('// LlamaIndex hybrid retrieval'),'source allow-list must be initialized before hybrid retrieval');

@@ -74,7 +74,8 @@ Deno.serve(async (req: Request) => {
     // Documents are supplied only from this authenticated user's workspace context.
     const pdfServiceUrl = (Deno.env.get("ONE_PDF_EXTRACTOR_URL") || "").replace(/\/$/, "");
     const pdfServiceSecret = Deno.env.get("ONE_PDF_EXTRACTOR_SECRET") || "";
-    if (pdfServiceUrl && pdfServiceSecret && message && Array.isArray(workspace.documents)) {
+    if (pdfServiceUrl && pdfServiceSecret && message &&
+        (Array.isArray(workspace.documents) || Array.isArray(workspace.structuredDocuments))) {
       const bySource = new Map<string, { source: string; content: string; document_id?: string; page?: number }>();
       const addDocument = (source: string, content: string, id?: string, page?: number) => {
         const cleanSource = source.slice(0, 240);
@@ -84,7 +85,7 @@ Deno.serve(async (req: Request) => {
         if (existing) existing.content = (existing.content + "\n\n" + cleanContent).slice(0, 20_000);
         else bySource.set(cleanSource, { source: cleanSource, content: cleanContent, document_id: id, page });
       };
-      for (const item of (workspace.documents as any[]).slice(0, 24)) {
+      for (const item of (Array.isArray(workspace.documents) ? workspace.documents : []).slice(0, 24)) {
         if (!item || typeof item !== "object") continue;
         const name = asText(item.name, 180) || "Saved document";
         const content = [asText(item.content, 20_000), item.json ? JSON.stringify(item.json).slice(0, 8_000) : ""].filter(Boolean).join("\n");
