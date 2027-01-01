@@ -27,7 +27,7 @@
 .policy th{font-weight:650}
 .policy .note{border:1px solid var(--border-color,#ddd);border-radius:14px;padding:16px;margin:20px 0}
 </style>
-<script src="ga4.js" defer></script>
+<script src="privacy-consent.js?v=1" defer></script><script src="ga4.js?v=consent-gated1" defer></script>
 </head>
 <body class="kuro">
 <main class="policy">
@@ -61,10 +61,10 @@
 <h2>4. AI features</h2>
 <p>When you use Ask One or a document AI workflow, the app may send your prompt and selected context to the configured server-side AI function, which can forward it to Google Gemini. Only use AI features with information you are comfortable sharing with the connected provider. AI-generated output can be incomplete or wrong; verify important details against your original records before relying on them or making changes.</p>
 <h2>5. Analytics and diagnostics</h2>
-<p>The app includes first-party usage analytics intended to record events such as page or feature usage with a pseudonymous browser identifier. The app analytics implementation is designed not to include the contents of your notes, chats or money records in event payloads. The public website also uses Google Analytics 4 (measurement ID G-HELE44ZGB0) to measure page views and general website usage. Google may process page URL, referrer and browser/device signals under its own terms and settings; cookies or similar identifiers may be used depending on browser settings. Hosting and connected service providers may separately process operational logs, such as IP address, device or request information. You can manage cookies and site data through your browser settings. Analytics behavior may change as the project evolves; consult this page for updates.</p>
-<h2>6. Optional Android SMS sync and notifications</h2>
+<p>The public website offers optional Google Analytics 4 (measurement ID G-HELE44ZGB0). It is not loaded until you actively enable Optional analytics in the privacy choices panel. Choosing Essential only leaves Google Analytics disabled; One remains usable. You can reopen Privacy choices from the control at the bottom of the page and withdraw analytics permission. The choice is stored in local browser storage on this device. The app also contains a first-party analytics module for feature events; this module must remain disabled unless separately activated after an appropriate privacy review. Hosting and connected service providers may separately process operational request logs, such as IP address, device or request information, to deliver and secure the service. Region-specific text in the privacy panel is informational and is not a legal determination. The current consent implementation uses the same opt-in default across regions while jurisdiction-specific notices and rights workflows receive legal review.</p>
+<h2>6. Privacy choices and regional information</h2><p>Before sign-in, visitors can review the Privacy Policy and choose Essential only or separately enable optional website analytics. Essential browser storage supports requested workspace behavior and remembering privacy preferences. The region selector uses browser locale as a suggestion and can be changed manually; it does not use precise location. Region labels are provided to surface relevant information, not to decide which laws apply. Privacy requests can be directed to the project maintainer through the contact route described in this policy.</p>\n<h2>7. Optional Android SMS sync and notifications</h2>
 <p>If you separately install and enable the Android companion's SMS sync feature, it may parse transaction-related fields such as amount, direction, merchant, UPI reference, sender and timestamp and send those parsed fields to the configured sync endpoint. The inspected app flow is designed to send parsed fields rather than the full SMS body; the separately deployed sync service should be reviewed independently. If you enable push notifications, task titles, dates or related titles may appear in notification text on your device, including on a lock screen depending on device settings.</p>
-<h2>7. Security and account separation</h2>
+<h2>8. Security and account separation</h2>
 <p>Cloud workspace tables and private document storage are designed with owner-scoped access policies. Browser-local data is accessible to scripts running in the same browser origin, and the app's browser session is not an HttpOnly-cookie-only architecture. No web app can promise absolute security. Keep your browser and device protected and sign out on shared devices.</p>
 <h2>8. Your choices and deletion</h2>
 <ul>
@@ -74,9 +74,9 @@
 <li>Clear local browser data only when you understand that doing so may remove local-only information.</li>
 </ul>
 <p>For questions or privacy requests, use the <a href="https://github.com/Arbaj-k/one">One project repository</a> to contact the project maintainer. Do not post private account details or sensitive records in public issues.</p>
-<h2>9. Children and age</h2>
+<h2>10. Children and age</h2>
 <p>One is a general-purpose productivity tool and is not designed specifically for children. If you believe a child has provided personal information inappropriately, contact the project maintainer through the repository.</p>
-<h2>10. Policy changes</h2>
+<h2>11. Policy changes</h2>
 <p>This policy may change as One's features and integrations change. The date above indicates the latest revision. Check this page periodically, especially before enabling new integrations.</p>
 <p><a href="terms.html">Terms &amp; Conditions</a> · <a href="about.html">About One</a></p>
 </main>
