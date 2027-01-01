@@ -78,3 +78,42 @@ body.kuro #modal-root :is(button,input,textarea,select){font-family:var(--one-fo
  body.kuro #page-content :is(.grid,.item-grid,.card-grid,.dashboard-grid){gap:10px}
  body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon,.universal-search-scope-icon,.universal-search-soft-icon,.empty-symbol,.today-quick-icon){width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;flex-basis:32px!important}
 }
+
+
+/* Notes page — compact, balanced layout on desktop and mobile. */
+body.kuro #page-content:has(#notes-list)>.toolbar{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,190px);
+ align-items:center;gap:10px!important;margin:12px 0 14px!important;
+}
+body.kuro #page-content:has(#notes-list) #notes-list{
+ display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));
+ align-items:stretch!important;align-content:start;gap:12px!important;
+}
+body.kuro #page-content:has(#notes-list) .note-card{
+ display:flex;flex-direction:column;gap:10px!important;min-width:0;
+ padding:16px!important;height:100%;
+}
+body.kuro #page-content:has(#notes-list) .note-card-head,
+body.kuro #page-content:has(#notes-list) .note-card-foot{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+}
+body.kuro #page-content:has(#notes-list) .note-title{
+ font-size:16px!important;font-weight:650;line-height:1.35;overflow-wrap:anywhere;
+}
+body.kuro #page-content:has(#notes-list) .note-card>p{
+ margin:0!important;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;
+}
+body.kuro #page-content:has(#notes-list) .note-card-foot{
+ margin-top:auto;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line,rgba(128,140,160,.2));
+}
+body.kuro #page-content:has(#notes-list) .note-card-actions{
+ display:flex;flex-wrap:wrap;gap:6px!important;width:100%;
+}
+body.kuro #page-content:has(#notes-list) .note-card-actions .btn{min-height:34px;padding:6px 9px!important;font-size:12px!important}
+body.kuro #page-content:has(#notes-list) .notes-empty-card{min-height:150px!important;align-content:center}
+@media(max-width:700px){
+ body.kuro #page-content:has(#notes-list)>.toolbar{grid-template-columns:minmax(0,1fr);margin:10px 0 12px!important}
+ body.kuro #page-content:has(#notes-list) #notes-list{grid-template-columns:minmax(0,1fr);gap:10px!important}
+ body.kuro #page-content:has(#notes-list) .note-card{padding:14px!important}
+ body.kuro #page-content:has(#notes-list) .note-card-actions .btn{flex:1 1 auto}
+}
