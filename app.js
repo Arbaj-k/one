@@ -58,7 +58,7 @@ let oneUpgradesLoad=null,oneUpgradesContext=null,askCommandUiLoad=null;
 function ensureOneUpgrades(context){
  if(context)oneUpgradesContext=context;
  if(window.OneUpgrades){window.OneUpgrades.enhance?.(oneUpgradesContext);return Promise.resolve(true)}
- if(!oneUpgradesLoad)oneUpgradesLoad=new Promise(resolve=>{const script=document.createElement('script');script.src='workspace-upgrades.js?v=20261204-workspace1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}).then(ok=>{if(!ok){oneUpgradesLoad=null;return false}window.OneUpgrades?.enhance?.(oneUpgradesContext);return true});
+ if(!oneUpgradesLoad)oneUpgradesLoad=ensureOneStylesheet('workspace-upgrades.css?v=20261204-workspace1','workspace-upgrades').then(ok=>ok?new Promise(resolve=>{const script=document.createElement('script');script.src='workspace-upgrades.js?v=20261204-workspace1';script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.appendChild(script)}):false).then(ok=>{if(!ok){oneUpgradesLoad=null;return false}window.OneUpgrades?.enhance?.(oneUpgradesContext);return true});
  return oneUpgradesLoad;
 }
 function loadAskScript(src,flag){
@@ -86,7 +86,7 @@ function ensureOneStylesheet(href,marker){
  return new Promise(resolve=>{link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.oneStyle=marker;link.onload=()=>resolve(true);link.onerror=()=>{link.remove();resolve(false)};document.head.appendChild(link)});
 }
 function ensureOneRouteModules(route){
- const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css?v=20261229-whatsapp-connect1','integrations'):route==='profile'?ensureOneStylesheet('profile.css','profile'):route==='engagement'?ensureOneStylesheet('engagement.css?v=20261229-focus-overdue1','engagement'):Promise.resolve(true);
+ const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css?v=20261229-whatsapp-connect1','integrations'):route==='collaboration'?ensureOneStylesheet('collaboration.css?v=20261228-feature-chip-contrast1','collaboration'):route==='profile'?ensureOneStylesheet('profile.css','profile'):route==='engagement'?ensureOneStylesheet('engagement.css?v=20261229-focus-overdue1','engagement'):Promise.resolve(true);
  const assets=oneRouteModuleAssets[route]||[];
  if(!assets.length)return Promise.resolve(true);
  if(!oneRouteModuleLoads.has(route)){
