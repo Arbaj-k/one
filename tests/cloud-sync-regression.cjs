@@ -62,6 +62,8 @@ assert.equal(
  'Legacy current-month data must fall back to its month-keyed budget amount'
 );
 assert.ok(merged.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='deleted-task'));
+// The Today dashboard must use the same canonical Base Budget calculation as the Budget page.
+assert.match(app,/baseLimit=baseMonthlyBudgetForMonth\(month,budget,data\.moneySettings,today\(\)\.slice\(0,7\)\)/,'Dashboard Money summary must use the canonical Base Budget source of truth');
 const lifeToolsLocal={
  lifeTools:{
   scratchpad:[{id:'capture-local',content:'Saved on this device',created:500},{id:'capture-conflict',content:'Local newer capture',created:600}],
