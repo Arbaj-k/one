@@ -1,0 +1,52 @@
+/* OneBuddy shared visual language — consistent typography, controls and icon treatment. */
+body.kuro{
+ --one-font:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+ --one-radius-xs:7px;--one-radius-sm:10px;--one-radius:14px;--one-radius-lg:18px;
+ --one-space-card:clamp(14px,1.8vw,20px);
+ font-family:var(--one-font)!important;
+ -webkit-font-smoothing:antialiased;
+}
+body.kuro :is(.app,.main,.content,#page-content),
+body.kuro #page-content :is(*, *::before, *::after){font-family:var(--one-font)!important}
+body.kuro #page-content{font-size:14px;line-height:1.55}
+body.kuro #page-content h1{font-size:clamp(26px,3vw,34px)!important;font-weight:700!important;line-height:1.18!important;letter-spacing:-.035em!important;margin:0 0 8px!important}
+body.kuro #page-content h1:after{content:none!important}
+body.kuro #page-content h2{font-size:clamp(17px,1.8vw,21px)!important;font-weight:650!important;line-height:1.3!important;letter-spacing:-.02em!important}
+body.kuro #page-content h3,body.kuro #page-content h4{font-size:14px!important;font-weight:650!important;line-height:1.4!important}
+body.kuro #page-content :is(.subtitle,.page-subtitle,.description){font-size:13px!important;line-height:1.6!important}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-card,.project-card,.note-card,.document-card,.analytics-card,.shared-card,.memory-card,.vault-card,.expense-card){
+ border-radius:var(--one-radius)!important;
+}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-card,.project-card,.note-card,.document-card,.analytics-card,.shared-card,.memory-card,.vault-card,.expense-card){
+ padding:var(--one-space-card)!important;
+}
+body.kuro #page-content :is(button,.btn,[role="button"],input,textarea,select,.tag,.badge,.pill,.chip){
+ border-radius:var(--one-radius-sm)!important;
+}
+body.kuro #page-content :is(button,.btn,[role="button"]){font-weight:600!important;letter-spacing:0!important}
+body.kuro #page-content :is(input,textarea,select){font-size:14px!important}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon,.empty-symbol){
+ border-radius:12px!important;
+}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon) svg,
+body.kuro #page-content button>svg,body.kuro #page-content .btn>svg,
+body.kuro .kuro-nav button>svg,body.kuro .kuro-side-foot button>svg{
+ width:18px;height:18px;flex:0 0 auto;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon){
+ display:inline-grid;place-items:center;flex-shrink:0;
+}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon) :is(span,i){
+ line-height:1;display:inline-flex;align-items:center;justify-content:center;
+}
+body.kuro .kuro-nav button,body.kuro .kuro-side-foot button{font-family:var(--one-font)!important;font-size:14px!important;font-weight:550!important;border-radius:10px!important}
+body.kuro .kuro-nav button svg,body.kuro .kuro-side-foot button svg{width:19px!important;height:19px!important}
+body.kuro #page-content :is(.toolbar,.actions,.quick-actions,.task-row-actions){gap:8px}
+body.kuro #page-content :is(.empty,.empty-state){line-height:1.6}
+@media(max-width:700px){
+ body.kuro #page-content{font-size:14px}
+ body.kuro #page-content h1{font-size:26px!important}
+ body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-card,.project-card,.note-card,.document-card,.analytics-card,.shared-card,.memory-card,.vault-card,.expense-card){padding:14px!important;border-radius:12px!important}
+ body.kuro #page-content :is(button,.btn,[role="button"]){min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){body.kuro #page-content *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
