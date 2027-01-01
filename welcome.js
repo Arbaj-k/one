@@ -35,7 +35,7 @@
     'strong{display:block;font-size:15px;color:#1c1c1a;margin-bottom:6px}.detail{font-size:13px;line-height:1.5;color:#62625b}' +
     'button{font:inherit;font-size:15px;font-weight:700;line-height:1;background:#1c1c1a;color:#fff;border:0;border-radius:999px;padding:17px 34px;cursor:pointer;min-height:52px}' +
     'button:hover{background:#383834}button:focus-visible{outline:3px solid #77776d;outline-offset:4px}' +
-    '.foot{font-size:13px;line-height:1.5;font-weight:500;color:#62625b;margin-top:8px}' +
+    '.foot{font-size:13px;line-height:1.5;font-weight:500;color:#62625b;margin-top:8px}.foot a{color:#2859a8;text-underline-offset:2px}' +
     '@media(max-width:620px){.page{padding:24px 18px}.features{grid-template-columns:1fr;margin:22px 0}.features li{min-height:0;padding:15px}.symbol{display:none}button{width:100%}}' +
     '@media(prefers-reduced-motion:no-preference){main{animation:arrive .35s ease-out}@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}' +
     '</style>' +
@@ -47,7 +47,7 @@
     '<li><span class="symbol" aria-hidden="true">✓</span><strong>Your tasks</strong><span class="detail">Add what you need to do and keep the important things in view.</span></li>' +
     '<li><span class="symbol" aria-hidden="true">▤</span><strong>Your notes</strong><span class="detail">Keep useful thoughts, project details and documents close by.</span></li>' +
     '<li><span class="symbol" aria-hidden="true">✦</span><strong>Your money</strong><span class="detail">Record spending and check in with Ask One when you need a hand.</span></li>' +
-    '</ul><button type="button">Open my workspace</button><p class="foot">You can change things as you go.</p></main></div>';
+    '</ul><button type="button">Open my workspace</button><p class="foot">You can change things as you go. <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms</a></p></main></div>';
 
   var previousInert = false;
   var previousFocus = document.activeElement;
