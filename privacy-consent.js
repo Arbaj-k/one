@@ -272,8 +272,8 @@
     if (select && !select.dataset.ready) { select.value = current?.region || inferredRegion; select.dataset.ready = '1'; }
     if (analytics) analytics.checked = !!current?.analytics;
     applyLanguage();
-    const show = open === true || (!current && open !== false);
-    panel.hidden = !show; manage.hidden = show;
+    const show = open === true;
+    panel.hidden = !show; manage.hidden = true;
   }
   shadow.querySelector('#privacy-region').addEventListener('change', applyLanguage);
   shadow.querySelector('#privacy-language').addEventListener('change', event => setLanguage(event.target.value));
