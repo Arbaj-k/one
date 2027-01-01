@@ -50,7 +50,7 @@
 <thead><tr><th>Service</th><th>Information that may be processed</th><th>Purpose</th></tr></thead>
 <tbody>
 <tr><td>Supabase</td><td>Account credentials through Auth, profile details, cloud workspace records, document metadata/files, chat and optional notification data.</td><td>Authentication, database, file storage, sync and server-side features.</td></tr>
-<tr><td>Google Analytics 4</td><td>Page views, page URL/title, referrer and browser/device usage signals sent with the configured measurement ID.</td><td>Understand public website usage and improve the product. Google processes analytics data under its own terms and settings.</td></tr>
+<tr><td>Google Analytics 4</td><td>Page views, page URL/title, referrer and browser/device usage signals, only after you enable Optional analytics in Privacy choices.</td><td>Understand public website usage and improve the product. It is not loaded when you choose Essential only.</td></tr>
 <tr><td>Google Gemini</td><td>Your AI prompt and selected workspace or document context when you use enabled AI features.</td><td>Generate AI-assisted responses or document results.</td></tr>
 <tr><td>Google sign-in</td><td>Authentication and profile claims returned through the OAuth flow.</td><td>Account sign-in.</td></tr>
 <tr><td>Browser push services</td><td>Push subscription endpoint/key material and notification payloads when you enable notifications.</td><td>Deliver reminders and notifications.</td></tr>
@@ -66,7 +66,7 @@
 <p>If you separately install and enable the Android companion's SMS sync feature, it may parse transaction-related fields such as amount, direction, merchant, UPI reference, sender and timestamp and send those parsed fields to the configured sync endpoint. The inspected app flow is designed to send parsed fields rather than the full SMS body; the separately deployed sync service should be reviewed independently. If you enable push notifications, task titles, dates or related titles may appear in notification text on your device, including on a lock screen depending on device settings.</p>
 <h2>8. Security and account separation</h2>
 <p>Cloud workspace tables and private document storage are designed with owner-scoped access policies. Browser-local data is accessible to scripts running in the same browser origin, and the app's browser session is not an HttpOnly-cookie-only architecture. No web app can promise absolute security. Keep your browser and device protected and sign out on shared devices.</p>
-<h2>8. Your choices and deletion</h2>
+<h2>9. Your choices and deletion</h2>
 <ul>
 <li>Use app settings and account controls to review available data and privacy options.</li>
 <li>Export or back up important information where the app provides that option.</li>
