@@ -2656,7 +2656,7 @@ async function requestAskOneActionPlan(question){
 }
 
 function isStructuredWorkspaceQuestion(question){
- return /\b(spend|spent|spending|spending pattern|spending insight|spending trend|category breakdown|compare.*(?:spend|expense)|budget insight|where.*money go|project risk|projects at risk|behind schedule|what should i do|plan my day|plan today|plan my day|daily plan|prioriti[sz]e my tasks|aaj kya karu|search|find|look for|where is|locate|workspace|memory|memories|expense|expenses|money|rupees?|rs\.?|kharch|kharcha|transaction|transactions|budget|udhaar|lent|lending|borrow|borrowed|loan|repay|repaid|repayment|outstanding|owe|owed|who owes|kitna|diye|diya|task|tasks|todo|to-do|pending|unfinished|incomplete|overdue|deadline|reminder|remind me|planner)\b/i.test(question);
+ return /\b(spend|spent|spending|spending pattern|spending insight|spending trend|category breakdown|compare.*(?:spend|expense)|budget insight|where.*money go|project risk|projects at risk|behind schedule|what should i do|plan my day|plan today|plan my day|daily plan|prioriti[sz]e my tasks|aaj kya karu|search|find|look for|where is|locate|workspace|memory|memories|expense|expenses|money|budget|limit|remaining|rupees?|rs\.?|kharch|kharcha|transaction|transactions|budget|udhaar|lent|lending|borrow|borrowed|loan|repay|repaid|repayment|outstanding|owe|owed|who owes|kitna|diye|diya|task|tasks|todo|to-do|pending|unfinished|incomplete|overdue|deadline|reminder|remind me|planner)\b/i.test(question);
 }
 function knowledgeAnswerCompleteness(answer,question){
  const q=String(question||'').toLowerCase(),a=String(answer||'').toLowerCase();
@@ -2985,6 +2985,25 @@ function aiAnswer(question){
  const raw=String(question||''),terms=aiQueryTerms(raw);
  if(/^\s*(?:search|find|look for|locate)\b/i.test(raw)||(/\bwhere is\b/i.test(raw)&&/\b(?:my|workspace|one|task|note|memory|project|file|document|expense|record)\b/i.test(raw)))return phase4SearchWorkspace(raw);
  if(/\b(?:what should i do|plan my day|plan today|daily plan|prioriti[sz]e my tasks|suggest.*(?:priority|plan)|aaj kya karu)\b/i.test(raw))return phase4DailyPlan();
+ // Deterministic monthly-budget answers use the same canonical values as Money > Budget.
+ // Supports common Hinglish questions such as "iss month ka budget kitna hai".
+ const asksMonthlyBudget=/\\b(?:budget|monthly limit|spending limit|kitna.*(?:budget|limit)|(?:budget|limit).*kitna)\\b/i.test(raw)
+  && /\\b(?:month|monthly|mahina|mahine|iss|is|this|current|last|previous|pichle|pichhla|pichhli)\\b/i.test(raw);
+ if(asksMonthlyBudget){
+  const nowMonth=today().slice(0,7),previousMonth=(()=>{const [year,monthNumber]=nowMonth.split('-').map(Number);const date=new Date(year,monthNumber-2,1);return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')})();
+  const month=/\\b(?:last|previous|pichle|pichhla|pichhli)\\b/i.test(raw)?previousMonth:nowMonth;
+  const budget=(data.moneyBudgets||[]).find(item=>item.month===month);
+  const base=baseMonthlyBudgetForMonth(month,budget,data.moneySettings,nowMonth);
+  const extra=Array.isArray(budget?.adjustments)?budget.adjustments.reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0):0;
+  const limit=base+extra;
+  const records=(data.expenses||[]).filter(item=>String(item.date||'').startsWith(month));
+  const spent=records.filter(item=>(item.kind||'expense')==='expense').reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
+  const income=records.filter(item=>item.kind==='income').reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
+  const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const monthLabel=new Date(month+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const budgetLine=limit?('Total budget: '+fmt(limit)+' (base '+fmt(base)+' + extra '+fmt(extra)+')\\nSpent: '+fmt(spent)+'\\nRemaining: '+fmt(limit-spent)+'\\nUsed: '+Math.round(spent/limit*100)+'%'):'No monthly budget is set for '+monthLabel+'.';
+  return {answer:monthLabel+' budget summary\\n'+budgetLine+'\\nIncome recorded: '+fmt(income)+'.',sources:['Money & Budget']};
+ }
  if(/\b(?:spending pattern|spending insight|spending trend|category breakdown|compare.*(?:spend|expense)|budget insight|where.*money go|kharcha.*(?:compare|pattern))\b/i.test(raw))return phase4SpendingInsights();
  if(/\b(?:project risk|projects at risk|which project.*(?:risk|delay)|project.*behind|risk check)\b/i.test(raw))return phase4ProjectRisks();
  if(/\b(spend|spent|expense|expenses|money|rupees?|rs\.?|kharch|udhaar|lent|borrowed|owe|repaid|kitna|diye|diya)\b/i.test(raw)){
