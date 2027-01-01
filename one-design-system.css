@@ -285,3 +285,52 @@ body.kuro #page-content .daily-reference-fab{display:none!important}
 @media(prefers-reduced-motion:reduce){
  body.kuro #page-content .daily-task-card{transition:none}
 }
+
+
+/* My Tasks refinement: remove oversized back control and dead vertical space. */
+body.kuro #page-content .daily-planner-reference-heading{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ gap:10px 14px!important;min-height:0!important;height:auto!important;
+ padding:12px 14px!important;margin:0 0 10px!important;
+}
+body.kuro #page-content .daily-planner-reference-heading > .daily-task-title{
+ display:flex!important;flex:1 1 260px!important;flex-direction:row!important;
+ align-items:center!important;gap:10px!important;min-width:220px!important;
+ margin:0!important;padding:0!important;
+}
+body.kuro #page-content .daily-planner-reference-heading .back-home-icon{
+ display:inline-flex!important;flex:0 0 34px!important;align-items:center!important;justify-content:center!important;
+ width:34px!important;min-width:34px!important;max-width:34px!important;
+ height:34px!important;min-height:34px!important;max-height:34px!important;
+ padding:0!important;margin:0!important;border:1px solid var(--line,rgba(128,140,160,.25))!important;
+ border-radius:9px!important;background:var(--surface,rgba(128,140,160,.07))!important;
+ color:inherit!important;font-size:17px!important;line-height:1!important;box-shadow:none!important;
+}
+body.kuro #page-content .daily-planner-reference-heading .daily-task-title h1{margin:0!important;font-size:24px!important;line-height:1.15!important}
+body.kuro #page-content .daily-planner-reference-heading .daily-task-title .subtitle{margin:3px 0 0!important;font-size:12px!important;line-height:1.3!important}
+body.kuro #page-content .daily-planner-reference-heading .daily-reference-progress{margin-left:auto!important;min-height:32px!important;padding:5px 9px!important}
+body.kuro #page-content .daily-planner-reference-heading .daily-task-header-actions{flex:0 0 auto!important;gap:7px!important}
+body.kuro #page-content .daily-planner-reference-heading .daily-task-header-actions button{min-height:34px!important;padding:6px 11px!important;white-space:nowrap!important}
+body.kuro #page-content .daily-category-chips{padding:0 0 9px!important;margin:0!important;gap:6px!important}
+body.kuro #page-content .daily-planner-content{margin:0!important;padding:0!important}
+body.kuro #page-content .daily-task-empty-state{
+ min-height:0!important;height:auto!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:8px!important;
+ padding:22px 16px!important;margin:0!important;
+}
+body.kuro #page-content .daily-task-empty-state .empty{
+ min-height:0!important;height:auto!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:7px!important;
+ margin:0!important;padding:0!important;font-size:13px!important;
+}
+body.kuro #page-content .daily-task-empty-state .empty-symbol{font-size:23px!important;line-height:1!important;margin:0!important}
+body.kuro #page-content .daily-task-empty-state .daily-empty-add-task{min-height:33px!important;margin:3px 0 0!important}
+body.kuro #page-content .daily-reference-fab{display:none!important}
+@media(max-width:760px){
+ body.kuro #page-content .daily-planner-reference-heading{gap:9px!important;padding:11px!important}
+ body.kuro #page-content .daily-planner-reference-heading > .daily-task-title{flex:1 1 100%!important;min-width:0!important}
+ body.kuro #page-content .daily-planner-reference-heading .daily-reference-progress{margin-left:0!important}
+ body.kuro #page-content .daily-planner-reference-heading .daily-task-header-actions{flex:1 1 100%!important}
+ body.kuro #page-content .daily-planner-reference-heading .daily-task-header-actions button{flex:1 1 0!important}
+ body.kuro #page-content .daily-task-empty-state{padding:18px 12px!important}
+}
