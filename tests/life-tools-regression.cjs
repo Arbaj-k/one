@@ -89,8 +89,10 @@ assert.ok(!source.includes('if(!saved.migrationComplete)current.forEach'), 'An e
 assert.ok(source.includes('var migrations=merged.filter(function(item){return item&&item.id&&!oldIds.has(item.id)})'), 'Workspace-only captures must be copied into dedicated storage even after an old migration marker exists');
 assert.ok(source.includes('window.OneLifeTools.saveCapture(capture)'), 'Scratchpad submit must save directly to dedicated capture storage');
 assert.ok(source.includes('async function persistQuickCapture(capture)'), 'Quick Capture must use one awaited durable-save path');
-assert.ok(source.includes('await C.persist()'), 'Quick Capture must wait for workspace persistence to finish before confirming a save');
-assert.ok(source.includes('if(!result||(!result.localSaved&&!result.indexedDbSaved))'), 'Quick Capture must reject a save when neither localStorage nor IndexedDB workspace backup succeeded');
+assert.ok(source.includes('workspaceResult=typeof C.persist===\'function\'?await C.persist():null'), 'Quick Capture must await workspace persistence after attempting the dedicated device save');
+assert.ok(source.indexOf('try{await window.OneLifeTools.saveCapture(capture);deviceBackup=true}')<source.indexOf('workspaceResult=typeof C.persist'), 'Dedicated IndexedDB capture must be written before the larger workspace snapshot');
+assert.ok(source.includes('if(!workspaceSaved&&!deviceBackup)'), 'Quick Capture must reject only when both durable storage paths fail');
+assert.ok(source.includes('Saved on this device. The main workspace copy could not be updated.'), 'Device-only saves must be reported honestly when workspace snapshot persistence fails');
 assert.ok(source.includes('persistQuickCapture(capture).then('), 'Scratchpad submit must confirm only after durable workspace persistence');
 (async()=>{
  let savedCapture=null,persistCalls=0,renderCalls=0,toastMessage='';
@@ -115,11 +117,11 @@ assert.ok(source.includes('persistQuickCapture(capture).then('), 'Scratchpad sub
  const failedButton={disabled:false,textContent:'Save note →'},failedStatus={textContent:'',className:''};
  const failedForm={matches(selector){return selector==='[data-life-form="scratch"]'},querySelector(selector){return selector==='button[type="submit"]'?failedButton:failedStatus},reset(){}};
  const failedContext={root:{querySelector:()=>null,querySelectorAll:()=>[]},page:'settings',data:{lifeTools:{scratchpad:[],items:[],daily:{}},tasks:[]},workspaceKey:'failed-workspace',persist:()=>Promise.resolve({localSaved:false,indexedDbSaved:false}),render:()=>{failedRenderCalls++},toast:message=>{failedToast=message}};
- window.OneLifeTools.saveCapture=async capture=>{failedCaptureWrites++;return capture};
+ window.OneLifeTools.saveCapture=async()=>{failedCaptureWrites++;throw new Error('device storage unavailable')};
  window.OneLifeTools.enhance(failedContext);
  listeners.submit({target:failedForm,preventDefault(){},stopPropagation(){}});
  await new Promise(resolve=>setTimeout(resolve,20));
- assert.equal(failedCaptureWrites,0,'Dedicated capture storage must not be treated as a successful save when the workspace snapshot also failed');
+ assert.equal(failedCaptureWrites,1,'Dedicated device storage should be attempted even when the workspace snapshot cannot be saved');
  assert.equal(failedContext.data.lifeTools.scratchpad.length,0,'Failed workspace persistence must roll back the in-memory capture');
  assert.equal(failedButton.disabled,false,'Failed save must re-enable the Save button');
  assert.match(failedStatus.textContent,/not saved/i,'Failed save must show an honest error instead of a saved message');
