@@ -494,7 +494,7 @@ assert.ok(engagementCss.includes('.one-momentum-goals'), 'Personalized goal choi
 
 // Multilingual interface engine: explicit language selection, fallback, RTL and offline asset coverage.
 const i18nSource=fs.readFileSync('one-i18n.js','utf8');
-assert.ok(html.includes('one-i18n.js?v=20270102-feature-copy2'), 'Multilingual engine must load before the app');
+assert.ok(html.includes('one-i18n.js?v=20270102-feature-copy3'), 'Multilingual engine must load before the app');
 assert.ok(serviceWorkerSource.includes('"./one-i18n.js"'), 'Multilingual engine must be precached for offline use');
 assert.ok(i18nSource.includes("['en','English']") && i18nSource.includes("['hi','हिन्दी']"), 'English and Hindi interface dictionaries must be available');
 assert.ok(i18nSource.includes("document.documentElement.dir=rtl?'rtl':'ltr'"), 'RTL languages must set document direction');
@@ -505,3 +505,6 @@ assert.ok(i18nSource.includes('Loans & Repayments') && i18nSource.includes('Avai
 assert.ok(i18nSource.includes('lastText=new WeakMap()'), 'Dynamic text updates should be re-translated without stale source text');
 assert.ok(i18nSource.includes("attributeFilter:['placeholder','aria-label','title']"), 'Dynamic form placeholders and accessible labels should be translated');
 assert.ok(i18nSource.includes('Save today’s check-in') && i18nSource.includes('Could not copy answer'), 'Habit and Ask One controls and feedback should be translated');
+
+assert.ok(i18nSource.includes('File uploaded. Extracting readable text and document data') && i18nSource.includes('Budget saved on this device; cloud sync is pending'), 'Upload and budget feedback should have localized messages');
+assert.ok(i18nSource.includes('Browser storage is full or unavailable') && i18nSource.includes('Enter a valid date'), 'Storage and form validation messages should be localized');
