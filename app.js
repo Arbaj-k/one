@@ -829,7 +829,7 @@ function currencyFieldLabel(label){return label+' ('+oneCurrencyCode()+')'}
 window.OneGlobalPreferences={get:function(){return {currency:oneCurrencyCode(),language:String(data.moneySettings?.uiLanguage||window.OneI18n?.language?.()||'en')}}};
 document.addEventListener('change',event=>{
  const target=event.target;
- if(target?.id==='one-ui-language'){
+ if(target?.id==='one-ui-language'||target?.id==='one-topbar-language'){
   const language=String(target.value||'en').toLowerCase();
   if(!/^(en|hi|es|fr|de|pt|ar|ja)$/.test(language)){toast('Choose a supported interface language.');return}
   data.moneySettings={...(data.moneySettings||{}),uiLanguage:language,uiLanguageUpdatedAt:Date.now()};
@@ -837,7 +837,7 @@ document.addEventListener('change',event=>{
   toast(cloudReady&&cloudUser?'Interface language saved and syncing to your One account.':'Interface language saved on this device. Sign in to sync across devices.');
   return;
  }
- if(target?.id==='one-global-currency'){
+ if(target?.id==='one-global-currency'||target?.id==='one-topbar-currency'){
   const currency=String(target.value||'USD').toUpperCase();
   if(!/^[A-Z]{3}$/.test(currency)){toast('Choose a valid ISO currency code.');return}
   data.moneySettings={...(data.moneySettings||{}),displayCurrency:currency,currencyPreferenceUpdatedAt:Date.now()};
