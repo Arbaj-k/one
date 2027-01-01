@@ -38,6 +38,20 @@ assert.deepEqual(Array.from(lifeToolsMerged.lifeTools.scratchpad.map(x=>x.id)).s
 assert.equal(lifeToolsMerged.lifeTools.scratchpad.find(x=>x.id==='capture-conflict').content,'Local newer capture','Newest Quick Capture version must win');
 assert.deepEqual(Array.from(lifeToolsMerged.lifeTools.items.map(x=>x.id)).sort(),['item-local','item-remote'],'Life Tools items must survive cloud merge');
 assert.deepEqual(Object.keys(lifeToolsMerged.lifeTools.daily).sort(),['2026-12-31','2027-01-01'],'Daily Life Tools entries must merge without dropping other days');
+const localMoney={moneySettings:{currentBalance:18500,currentBalanceUpdatedAt:700,baseMonthlyBudget:12000,baseMonthlyBudgetUpdatedAt:500}};
+const remoteMoney={moneySettings:{currentBalance:16000,currentBalanceUpdatedAt:600,baseMonthlyBudget:15000,baseMonthlyBudgetUpdatedAt:800}};
+const moneyMerged=context.mergeWorkspaceSnapshots(localMoney,remoteMoney);
+assert.equal(moneyMerged.moneySettings.currentBalance,18500,'Newer local available balance must survive cloud merge');
+assert.equal(moneyMerged.moneySettings.baseMonthlyBudget,15000,'Newer remote base budget must survive cloud merge independently');
+assert.equal(moneyMerged.moneySettings.currentBalanceUpdatedAt,700,'Balance timestamp must be preserved independently');
+assert.equal(moneyMerged.moneySettings.baseMonthlyBudgetUpdatedAt,800,'Budget timestamp must be preserved independently');
+const balanceThenBudget=context.mergeWorkspaceSnapshots(
+ {moneySettings:{currentBalance:21000,currentBalanceUpdatedAt:900,baseMonthlyBudget:10000,baseMonthlyBudgetUpdatedAt:850}},
+ {moneySettings:{currentBalance:18000,currentBalanceUpdatedAt:800,baseMonthlyBudget:9000,baseMonthlyBudgetUpdatedAt:700}}
+);
+assert.equal(balanceThenBudget.moneySettings.currentBalance,21000,'Saving budget after balance must not revert balance');
+assert.equal(balanceThenBudget.moneySettings.baseMonthlyBudget,10000,'Saving balance before budget must not revert budget');
+
 const previous=JSON.stringify({tasks:[{id:'removed',title:'Old task'}],notes:[{id:'kept',title:'Keep'}]});
 const next=context.trackWorkspaceDeletionTombstones(previous,{tasks:[],notes:[{id:'kept',title:'Keep'}]});
 assert.ok(next.deletedRecords.some(x=>x.collection==='tasks'&&x.id==='removed'),'Local deletion must create a cloud tombstone');
