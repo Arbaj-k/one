@@ -199,9 +199,9 @@
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
     <style>
-      :host{all:initial;position:fixed;z-index:2147483647;inset:auto 16px 16px auto;color:#20221f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+      :host{all:initial;position:fixed;z-index:2147483647;inset:auto 16px 16px auto;color:#20221f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none}
       *{box-sizing:border-box}
-      .panel{width:min(460px,calc(100vw - 32px));max-height:min(82vh,720px);overflow:auto;background:#fff;border:1px solid #d9ddd8;border-radius:18px;box-shadow:0 14px 48px #0002;padding:20px;text-align:start}
+      .panel{pointer-events:auto;width:min(460px,calc(100vw - 32px));max-height:min(82vh,720px);overflow:auto;background:#fff;border:1px solid #d9ddd8;border-radius:18px;box-shadow:0 14px 48px #0002;padding:20px;text-align:start}
       h2{font-size:18px;line-height:1.25;margin:0 0 8px;color:#171916}
       p{font-size:13px;line-height:1.55;color:#555b55;margin:0 0 13px}
       a{color:#2859a8;text-decoration:underline;text-underline-offset:2px}
@@ -214,7 +214,7 @@
       button{font:inherit;font-size:12px;font-weight:650;border-radius:999px;border:1px solid #cbd1cb;padding:10px 13px;background:#fff;color:#242923;cursor:pointer;min-height:38px}
       button.primary{background:#202d43;color:#fff;border-color:#202d43}
       button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7198d3;outline-offset:2px}
-      .manage{position:fixed;right:16px;bottom:16px;border:1px solid #cbd1cb;background:#fff;color:#20221f;border-radius:999px;padding:9px 13px;box-shadow:0 4px 18px #0002}
+      .manage{pointer-events:auto;position:fixed;right:16px;bottom:16px;border:1px solid #cbd1cb;background:#fff;color:#20221f;border-radius:999px;padding:9px 13px;box-shadow:0 4px 18px #0002}
       .panel[hidden],.manage[hidden]{display:none}
       @media(max-width:520px){:host{inset:auto 8px 8px}.panel{width:calc(100vw - 16px);padding:16px}.actions button{flex:1}}
     </style>
