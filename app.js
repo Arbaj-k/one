@@ -76,8 +76,8 @@ const oneRouteModuleAssets={
  income:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
  udhaar:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
  loans:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
- habits:[['habits.js?v=20261229-lazy-habits1','__oneHabitsLoaded']],
- weekly:[['habits.js?v=20261229-lazy-habits1','__oneHabitsLoaded']],
+ habits:[['habits.js?v=20270102-habit-copy1','__oneHabitsLoaded']],
+ weekly:[['habits.js?v=20270102-habit-copy1','__oneHabitsLoaded']],
  engagement:[['engagement.js?v=20261229-focus-overdue1','__oneEngagementLoaded']]
 };
 function ensureOneStylesheet(href,marker){
