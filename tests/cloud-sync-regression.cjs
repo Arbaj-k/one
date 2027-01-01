@@ -3,7 +3,7 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const app=fs.readFileSync('app.js','utf8');
 const auth=fs.readFileSync('auth.js','utf8');
-const start=app.indexOf('function mergeWorkspaceSnapshots(');
+const start=app.indexOf('function workspaceTimestamp(');
 const end=app.indexOf('let workspaceChannel=',start);
 assert.ok(start>=0&&end>start,'Workspace merge helpers must exist');
 const starter=()=>({schemaVersion:4,notes:[],tasks:[],projects:[],routines:[],people:[],expenses:[],moneyBudgets:[],messages:[],studySessions:[],documents:[],memories:[],notifications:[],deletedRecords:[],deletedCloudDocuments:[]});
