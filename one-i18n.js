@@ -26,6 +26,10 @@ function translate(value){const source=normalize(value);return dictionaries[sele
 function restoreText(node){return originalText.get(node)??node.nodeValue}
 function apply(root=document.body){
  if(!root)return;
+ // MutationObserver can report a Text node as the mutation target; normalize it
+ // to its containing element before walking descendants and attributes.
+ if(typeof root.querySelectorAll!=='function')root=root.parentElement;
+ if(!root||typeof root.querySelectorAll!=='function')return;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){
