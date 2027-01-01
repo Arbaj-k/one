@@ -50,3 +50,31 @@ body.kuro #page-content :is(.empty,.empty-state){line-height:1.6}
  body.kuro #page-content :is(button,.btn,[role="button"]){min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){body.kuro #page-content *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* OneBuddy global consistency + compact density pass */
+body.kuro,
+body.kuro :is(.app,.main,.content,#page-content,#page-content *,#modal-root,#modal-root *, .modal,.modal *){font-family:var(--one-font)!important}
+body.kuro #page-content{display:block;min-width:0}
+body.kuro #page-content>*{min-width:0}
+body.kuro #page-content :is(section,article,header,footer,nav,aside){box-sizing:border-box}
+body.kuro #page-content :is(.grid,.item-grid,.card-grid,.dashboard-grid,.today-grid,.today-quick-grid,.universal-search-home-grid,.universal-search-scope-grid){align-content:start;align-items:start}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-card,.project-card,.note-card,.document-card,.analytics-card,.shared-card,.memory-card,.vault-card,.expense-card){min-width:0;min-height:0}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-card,.project-card,.note-card,.document-card,.analytics-card,.shared-card,.memory-card,.vault-card,.expense-card)>:last-child{margin-bottom:0}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon,.universal-search-scope-icon,.universal-search-soft-icon,.empty-symbol,.today-quick-icon){width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;font-size:16px!important;line-height:1!important;display:inline-grid!important;place-items:center!important;flex:0 0 34px!important}
+body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon,.universal-search-scope-icon,.universal-search-soft-icon,.empty-symbol,.today-quick-icon) svg{width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important}
+body.kuro #page-content :is(.universal-search-symbol,.today-search-launch>span:first-child,.today-brand-mark){font-size:20px!important;line-height:1!important}
+body.kuro #page-content :is(.toolbar,.actions,.quick-actions,.task-row-actions,.card-actions){gap:8px!important}
+body.kuro #page-content :is(.card,.panel,.settings-panel,.memory-explainer,.vault-timeline,.document-upload-card,.integration-card,.collab-card,.one-widget-card,.bank-import-card,.task-card,.project-card,.note-card,.document-card,.analytics-card,.shared-card,.memory-card,.vault-card,.expense-card){margin-block:0}
+body.kuro #page-content :is(.page-header,.section-header,.row,.card-header){min-width:0;flex-wrap:wrap}
+body.kuro #page-content :is(p,.muted,.subtitle,.description){overflow-wrap:anywhere}
+body.kuro #modal-root :is(button,input,textarea,select){font-family:var(--one-font)!important}
+@media(min-width:701px){
+ body.kuro #page-content{gap:14px}
+ body.kuro #page-content :is(.grid,.item-grid,.card-grid,.dashboard-grid){gap:14px}
+}
+@media(max-width:700px){
+ body.kuro #page-content{font-size:13px;line-height:1.5}
+ body.kuro #page-content :is(.grid,.item-grid,.card-grid,.dashboard-grid){gap:10px}
+ body.kuro #page-content :is(.stat-icon,.list-icon,.brain-icon,.integration-icon,.one-widget-icon,.collab-icon,.universal-search-result-icon,.universal-search-scope-icon,.universal-search-soft-icon,.empty-symbol,.today-quick-icon){width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;flex-basis:32px!important}
+}
