@@ -106,8 +106,22 @@ const remoteCurrencyNewer={moneySettings:{displayCurrency:'GBP',currencyPreferen
 const currencyRemoteWins=context.mergeWorkspaceSnapshots(localCurrencyOlder,remoteCurrencyNewer);
 assert.equal(currencyRemoteWins.moneySettings.displayCurrency,'GBP','Newer account currency preference must restore on another device');
 assert.equal(currencyRemoteWins.moneySettings.currencyPreferenceUpdatedAt,800,'Currency preference revision timestamp must survive cloud merge');
+const localeLocalNewer=context.mergeWorkspaceSnapshots(
+ {moneySettings:{displayLocale:'fr-FR',localePreferenceUpdatedAt:900}},
+ {moneySettings:{displayLocale:'en-IN',localePreferenceUpdatedAt:500}}
+);
+assert.equal(localeLocalNewer.moneySettings.displayLocale,'fr-FR','Newer local locale preference must survive a stale cloud snapshot');
+const localeRemoteNewer=context.mergeWorkspaceSnapshots(
+ {moneySettings:{displayLocale:'de-DE',localePreferenceUpdatedAt:300}},
+ {moneySettings:{displayLocale:'ja-JP',localePreferenceUpdatedAt:800}}
+);
+assert.equal(localeRemoteNewer.moneySettings.displayLocale,'ja-JP','Newer account locale preference must restore on another device');
+assert.equal(localeRemoteNewer.moneySettings.localePreferenceUpdatedAt,800,'Locale preference revision timestamp must survive cloud merge');
 assert.match(app,/displayCurrency:currency,currencyPreferenceUpdatedAt:Date\.now\(\)/,'Changing display currency must write the preference into the synced workspace snapshot');
 assert.match(app,/\['displayCurrency','currencyPreferenceUpdatedAt'\]/,'Currency preferences must use timestamp-aware conflict resolution');
+assert.match(app,/\['displayLocale','localePreferenceUpdatedAt'\]/,'Locale preferences must use timestamp-aware conflict resolution');
+assert.match(app,/one-global-locale/,'Users must be able to choose a regional date and number format.');
+assert.match(app,/Intl\.supportedValuesOf\('currency'\)/,'Currency choices should use the browser-supported ISO currency list when available.');
 assert.match(app,/await activateCloudWorkspace\(nextUserId\);[\s\S]*if\(!data\.moneySettings\?\.displayCurrency\)/,'Legacy browser currency must migrate only when the signed-in account has no preference');
 
 const previous=JSON.stringify({tasks:[{id:'removed',title:'Old task'}],notes:[{id:'kept',title:'Keep'}]});
