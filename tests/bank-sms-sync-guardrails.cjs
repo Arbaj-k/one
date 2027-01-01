@@ -20,4 +20,4 @@ assert.match(source, /return reply\(req, \{/);
 assert.match(source, /authClient\.auth\.getUser\(token\)/);
 assert.match(source, /p_bucket_key:"bank-sms:"\+authData\.user\.id/);
 
-console.log('Bank SMS sync guardrails passed: production CORS allow-list, unknown-origin preflight rejection, authenticated user scoping and per-user rate limit.');
+assert.ok(source.includes('auth.replace(/^Bearer\\s+/i, "")'), 'Bearer token parsing must accept the Authorization header');\n\nconsole.log('Bank SMS sync guardrails passed: production CORS allow-list, unknown-origin preflight rejection, authenticated user scoping and per-user rate limit.');
