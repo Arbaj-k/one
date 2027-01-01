@@ -383,6 +383,16 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#page-content');
   assert.ok(await page.locator('#page-content').count());
+  // Core workspace remains usable offline: create a local task and verify it persists.
+  await page.locator('.kuro-nav button[data-page="tasks"]').click();
+  await page.locator('[data-action="new-task"]').first().click();
+  const offlineTaskForm=page.locator('#edit-form');
+  await offlineTaskForm.locator('[name="title"]').fill('Offline local task regression');
+  await offlineTaskForm.locator('button[type="submit"]').click();
+  await page.getByText('Offline local task regression',{exact:true}).waitFor();
+  const offlineTaskSaved=await page.evaluate(()=>JSON.parse(localStorage.getItem('student-brain-data-v1-guest')||'{}').tasks||[]);
+  assert.ok(offlineTaskSaved.some(task=>task.title==='Offline local task regression'),
+    'Task creation must continue to save locally while the app is offline.');
   await page.context().setOffline(false);
 
   // Long Ask One histories must remain visible and scrollable.
