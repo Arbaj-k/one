@@ -342,3 +342,91 @@ body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-monthly-re
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
  }
 }
+
+
+/* 2027-01-01: deterministic Today dashboard layout.
+   Keep every dashboard section on a real, fluid grid track; never allow
+   inherited named areas or min-content sizing to squeeze cards into columns. */
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard{
+  display:grid!important;
+  width:100%!important;
+  max-width:1500px!important;
+  min-width:0!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr)!important;
+  grid-template-areas:none!important;
+  grid-auto-flow:row!important;
+  align-items:start!important;
+  gap:20px!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>*{
+  min-width:0!important;
+  max-width:100%!important;
+  width:auto;
+  box-sizing:border-box!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-greeting,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-hero-stats,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-ask,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  grid-column:1/-1!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-hero-stats{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:14px!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:12px!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-progress-card,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-up-next,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-reminders,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-money-card,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-followups,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-student-tools,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-monthly-recap{
+  grid-column:auto!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-weekly-review{
+  grid-column:1/-1!important;
+  min-width:0!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard .stat-card,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard .today-quick-grid>button{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  writing-mode:horizontal-tb!important;
+  overflow-wrap:anywhere!important;
+}
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard .stat-card * ,
+html body.kuro #page-content .home-dashboard.today-mobile-dashboard .today-quick-grid>button *{
+  writing-mode:horizontal-tb!important;
+}
+@media(max-width:900px){
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:14px!important;
+ }
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard>*{
+  grid-column:1/-1!important;
+ }
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-hero-stats,
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+@media(max-width:480px){
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-hero-stats,
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard>.today-quick-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ html body.kuro #page-content .home-dashboard.today-mobile-dashboard .today-greeting-top{
+  align-items:flex-start!important;
+  flex-direction:column!important;
+ }
+}
