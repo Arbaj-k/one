@@ -404,6 +404,8 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   assert.ok(focusMobile&&focusMobile.width<=390,'Focus card must fit the 390px mobile viewport.');
   assert.ok(mobileLayout.shortcuts>=4,'Home must expose reachable task, vault and money shortcuts.');
   assert.ok(mobileLayout.documentWidth<=mobileLayout.viewport+1,'Mobile layout must not overflow horizontally');
+  const dockTargets=await mobile.locator('.today-bottom-dock button').evaluateAll(buttons=>buttons.map(button=>Math.round(button.getBoundingClientRect().height)));
+  assert.ok(dockTargets.length>=5&&dockTargets.every(height=>height>=44),'Mobile bottom navigation controls must provide at least 44px touch targets: '+dockTargets.join(','));
   const mobileRoutes=[
     ['planner','.today-bottom-dock button[data-page="tasks"]'],
     ['uploads','#one-more-nav button[data-page="vault"]'],
