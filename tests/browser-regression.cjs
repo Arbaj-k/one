@@ -49,7 +49,7 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
     const data={lifeTools:{scratchpad:[],items:[],daily:{}}};
     window.__quickCaptureFallbackContext={root:document.body,page:'quick-capture-regression',workspaceKey:key,data,
       persist:async()=>{localStorage.setItem(key,JSON.stringify(data));return {localSaved:true,indexedDbSaved:false}},
-      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+      toast(){},render(){},today:()=>new Date().toLocaleDateString('en-CA')};
     window.OneLifeTools.enhance(window.__quickCaptureFallbackContext);
     window.OneLifeTools.openCapture();
   });
