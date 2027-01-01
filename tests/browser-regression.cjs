@@ -78,6 +78,51 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   await page.waitForFunction(()=>document.querySelector('#one-life-tools-modal .life-capture-list')?.textContent.includes('Workspace fallback keeps this note after reload'));
   assert.ok(recoveredFallback.data.lifeTools.scratchpad.some(item=>item.content==='Workspace fallback keeps this note after reload.'),'Workspace fallback capture must remain visible after reload when IndexedDB is unavailable.');
 
+  // Simulate a full localStorage quota while leaving the dedicated IndexedDB
+  // capture store healthy. The real form must report device-only success and
+  // recover the note from IndexedDB after a full page reload.
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
+  await page.waitForFunction(()=>!!window.OneLifeTools?.openCapture&&!!window.OneLifeTools?.loadCaptures);
+  const quotaCaptureText='IndexedDB backup survives localStorage quota failure.';
+  await page.evaluate(()=>{
+    const key='quick-capture-quota-regression';
+    const data={lifeTools:{scratchpad:[],items:[],daily:{}}};
+    const nativeSetItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(storageKey,value){
+      if(storageKey===key)throw new DOMException('The quota has been exceeded.','QuotaExceededError');
+      return nativeSetItem.call(this,storageKey,value);
+    };
+    window.__quickCaptureQuotaContext={root:document.body,page:'quick-capture-regression',workspaceKey:key,data,
+      persist:async()=>{try{localStorage.setItem(key,JSON.stringify(data));return {localSaved:true,indexedDbSaved:false}}
+        catch(error){return {localSaved:false,indexedDbSaved:false,error}}},
+      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+    window.OneLifeTools.enhance(window.__quickCaptureQuotaContext);
+    window.OneLifeTools.openCapture();
+  });
+  await page.locator('#one-life-tools-modal textarea[name="content"]').fill(quotaCaptureText);
+  await page.locator('#one-life-tools-modal button[type="submit"]').click();
+  await page.waitForFunction(async()=>{
+    try{return (await window.OneLifeTools.loadCaptures()).some(item=>item.content==='IndexedDB backup survives localStorage quota failure.')}
+    catch(_){return false}
+  });
+  const quotaSaveStatus=await page.locator('#one-life-tools-modal .life-capture-status').textContent().catch(()=> '');
+  assert.match(quotaSaveStatus,/Saved on this device/i,'When localStorage quota is exceeded, the UI must confirm the independent device backup.');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#page-content');
+  await page.waitForFunction(()=>!!window.OneLifeTools?.enhance&&!!window.OneLifeTools?.openCapture);
+  const quotaRecovered=await page.evaluate(async()=>{
+    const key='quick-capture-quota-regression';
+    const context={root:document.body,page:'quick-capture-regression',workspaceKey:key,
+      data:{lifeTools:{scratchpad:[],items:[],daily:{}}},persist:async()=>({localSaved:false,indexedDbSaved:false}),
+      render(){},today:()=>new Date().toLocaleDateString('en-CA')};
+    window.OneLifeTools.enhance(context);
+    window.OneLifeTools.openCapture();
+    const captures=await window.OneLifeTools.loadCaptures();
+    return captures.some(item=>item.content==='IndexedDB backup survives localStorage quota failure.');
+  });
+  assert.equal(quotaRecovered,true,'Quick Capture must recover from dedicated IndexedDB after localStorage quota failure and a real reload.');
+
   // Optional onboarding must save a chosen focus and remain available after reload.
   await page.waitForSelector('.one-momentum-goal[data-goal="plan"]',{timeout:10000});
   await page.locator('.one-momentum-goal[data-goal="plan"]').click();
