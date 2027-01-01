@@ -7,7 +7,7 @@ body.kuro{
  -webkit-font-smoothing:antialiased;
 }
 body.kuro :is(.app,.main,.content,#page-content),
-body.kuro #page-content :is(*, *::before, *::after){font-family:var(--one-font)!important}
+body.kuro #page-content *{font-family:var(--one-font)!important}
 body.kuro #page-content{font-size:14px;line-height:1.55}
 body.kuro #page-content h1{font-size:clamp(26px,3vw,34px)!important;font-weight:700!important;line-height:1.18!important;letter-spacing:-.035em!important;margin:0 0 8px!important}
 body.kuro #page-content h1:after{content:none!important}
