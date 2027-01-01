@@ -24,6 +24,18 @@ http.createServer((req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://l
   // Dismiss it before testing dashboard controls, as a real user must.
   const welcome=page.locator('#onebuddy-welcome');
   if(await welcome.count()) await welcome.locator('button').click();
+  // Resolve the first-visit privacy panel using the least-permissive choice.
+  // It lives in a shadow root, so interact with its actual control rather than
+  // disabling the overlay or bypassing consent in the test environment.
+  const privacyChoices=page.locator('#one-privacy-choices');
+  if(await privacyChoices.count()){
+    await page.waitForFunction(()=>{
+      const host=document.querySelector('#one-privacy-choices');
+      return !!host?.shadowRoot?.querySelector('[data-choice="essential"]');
+    });
+    await page.evaluate(()=>document.querySelector('#one-privacy-choices').shadowRoot.querySelector('[data-choice="essential"]').click());
+    await page.waitForFunction(()=>document.querySelector('#one-privacy-choices')?.shadowRoot?.querySelector('.panel')?.hidden===true);
+  }
   await page.waitForSelector('#page-content');
   // Exercise the real Quick Capture IndexedDB store, then reload Chromium and
   // read the record back through the production storage API (no storage mocks).
