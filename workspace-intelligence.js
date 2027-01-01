@@ -110,7 +110,7 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
     content:String(note.content||'').slice(0,2400),sourceDocumentId:String(note.sourceDocumentId||'')
    };
   });
- const overviewIntent=/\b(?:summari[sz]e|daily briefing|my day|overview|what should i do|today'?s priorities)\b/i.test(question);
+ const overviewIntent=/\b(?:summari[sz]e|daily briefing|my day|overview|what should i do|today'?s priorities|onebuddy|my workspace|workspace status|what(?:'s| is) happening|what(?:'s| is) going on)\b/i.test(question);
  const asksProjects=overviewIntent||/\b(?:project|projects|milestone|progress)\b/i.test(question);
  const asksTasks=overviewIntent||asksProjects||/\b(?:task|tasks|todo|to-do|deadline|due|planner|today|tomorrow|kal|aaj|priority|pending|overdue|schedule|assignment|homework|kaam|kam|karna|karne|baaki|bache|adhure|zimmedari|zimmedariyan)\b|काम|कार्य|बाकी|बचे|अधूरे|जिम्मेदारी/iu.test(question);
  const asksMoney=overviewIntent||/\b(?:money|expense|expenses|spend|spent|spending|iss?\s+month|this\s+month|last\s+month|monthly|udhaar|owe|lent|borrowed|budget|rupees?|rs\.?|₹|payment|paid|kharch|kharcha|kharche|kharchaa|paise|paisa|len.?den|income|kamaya|kamai|salary|hisab|hisaab|kitna laga|kitna kharch)\b|खर्च|खर्चा|पैसे|पैसा|उधार|कमाई|आमदनी|हिसाब/iu.test(question);
@@ -146,12 +146,20 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
  const memories=selectedMemories.map(memory=>{const source='Personal memory: '+String(memory.title||'Memory');sources.push(source);return {source,title:memory.title||'',category:memory.category||'',content:String(memory.content||'').slice(0,700)}});
  const studySessions=asksRoutines?(data.studySessions||[]).slice(-15).map(session=>Object.fromEntries(Object.entries(session||{}).filter(([key,value])=>!['id','created','updated'].includes(key)&&value!==null&&value!==undefined))):[];
  if(studySessions.length)sources.push('Study sessions');
+ const routines=asksRoutines?(data.routines||[]).slice(-30).map(item=>({title:item.title||item.name||'',schedule:item.schedule||item.frequency||'',time:item.time||'',active:item.active!==false,notes:String(item.notes||'').slice(0,300)})):[];
+ if(routines.length)sources.push('Routines');
+ const habits=asksRoutines?(data.habits||[]).slice(-30).map(item=>({title:item.title||item.name||'',frequency:item.frequency||'',streak:item.streak||0,active:item.active!==false})):[];
+ if(habits.length)sources.push('Habits');
+ const focusSessions=asksRoutines?(data.focusSessions||[]).slice(-20).map(item=>({title:item.title||item.label||'Focus session',duration:item.duration||item.minutes||0,startedAt:item.startedAt||item.createdAt||item.created||null,completed:!!item.completed})):[];
+ if(focusSessions.length)sources.push('Focus sessions');
  const expenses=asksMoney?(data.expenses||[]).slice(-100).map(expense=>({description:expense.description||'',category:expense.category||'',person:expense.person||'',kind:expense.kind||'expense',amount:expense.amount||0,date:expense.date||'',dueDate:expense.dueDate||''})):[];
- if(expenses.length)sources.push('Money & Udhaar');
+ const moneyBudgets=asksMoney?(data.moneyBudgets||[]).slice(-12).map(item=>({month:item.month||'',amount:Number(item.amount)||0,adjustments:Array.isArray(item.adjustments)?item.adjustments.map(extra=>({label:extra.label||extra.name||'',amount:Number(extra.amount)||0})):[]})):[];
+ const moneySettings=asksMoney?{baseMonthlyBudget:data.moneySettings?.baseMonthlyBudget??null,currentBalance:data.moneySettings?.currentBalance??null}:undefined;
+ if(expenses.length||moneyBudgets.length||Number(moneySettings?.baseMonthlyBudget)>0)sources.push('Money & Budget');
  const intelligence={dailyPlan:overviewIntent?phase4DailyPlan().answer:undefined,projectRisks:asksProjects?phase4ProjectRisks().answer:undefined,spendingInsights:asksMoney?phase4SpendingInsights().answer:undefined};
  const structuredDocuments=rankedJson.map(({doc})=>({id:doc.id,name:doc.name,type:doc.type||'file',savedAt:doc.jsonSavedAt||doc.jsonConvertedAt||doc.ocrCompletedAt||null,documentType:doc.extractedJson?.document_type||'unknown',extractionStatus:doc.extractedJson?.extraction_status||doc.ocrStatus||'saved',extracted_text:aiDocumentExtractedText(doc).slice(0,10000),structured_data:compactDocumentAIValue(doc.extractedJson?.structured_data||{}),source_pages:compactDocumentAIValue(doc.extractedJson?.source_pages||doc.extractedJson?.pages||[]),warnings:compactDocumentAIValue(doc.extractedJson?.warnings||doc.extractedJson?.extraction_notes||[])}));
  for(const doc of structuredDocuments){const label='Document JSON: '+doc.name;if(!sources.includes(label))sources.push(label)}
- return {workspace:{today:today(),notes,tasks,projects,memories,expenses,documents,jsonDocuments,structuredDocuments,intelligence},sources:[...new Set([...sources,...jsonDocuments.map(item=>item.source)])].slice(0,40),inlineFile,fileRef};
+ return {workspace:{today:today(),notes,tasks,projects,memories,expenses,moneyBudgets,moneySettings,routines,habits,focusSessions,studySessions,documents,jsonDocuments,structuredDocuments,intelligence},sources:[...new Set([...sources,...jsonDocuments.map(item=>item.source)])].slice(0,40),inlineFile,fileRef};
 };
 
 const baseMigrate=migrateData;
