@@ -778,7 +778,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function quickCaptureVoice(){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){toast('Voice capture is not supported in this browser');return}
- const recognition=new Speech();recognition.lang='en-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+ const recognition=new Speech();recognition.lang=document.querySelector('#one-voice-language')?.value||navigator.language||'en-US';recognition.interimResults=false;recognition.maxAlternatives=1;
  const button=document.querySelector('#quick-capture-voice');if(button){button.disabled=true;button.textContent='Listening…'}
  recognition.onresult=event=>{const transcript=String(event.results?.[0]?.[0]?.transcript||'').trim();if(!transcript){toast('I could not hear that clearly');return}page='ask';render();sendChat(transcript)};
  recognition.onerror=event=>toast(event.error==='not-allowed'?'Allow microphone access to capture by voice':'Voice capture failed. Try again.');
@@ -3525,7 +3525,7 @@ window.ensureOneCommandCenter=async function(){
  if(!ready||!window.OneCommands||typeof window.OneCommands.create!=='function')return null;
  if(window.OneCommandCenter)return window.OneCommandCenter;
  window.OneCommandCenter=window.OneCommands.create({
-  lang:document.querySelector('#one-voice-language')?.value||'hi-IN',
+  lang:document.querySelector('#one-voice-language')?.value||navigator.language||'en-US',
   speak:false, // voice.js speaks rendered replies once, avoiding duplicate speech
   // Side-channel replies may be stale or duplicated. sendChat owns one reply per turn.
   onReply:()=>{},
@@ -4294,7 +4294,7 @@ setInterval(checkTaskReminders,60000);window.addEventListener('focus',checkTaskR
 window.addEventListener('online',()=>{if(cloudReady&&cloudUser){if(cloudRetryTimer)clearTimeout(cloudRetryTimer);cloudRetryDelay=1500;queueCloudSave().then(()=>refreshCloudWorkspace(cloudUser?.id)).catch(error=>console.warn("Operation failed; diagnostic details redacted."))}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&cloudReady&&cloudUser&&cloudMode!=='synced')queueCloudSave()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTaskReminders()});
 
-function speakVoiceConfirmation(message){if(typeof window.isStudentBrainVoiceRepliesOn!=='function'||!window.isStudentBrainVoiceRepliesOn()||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='en-IN';window.speechSynthesis.speak(u)}
+function speakVoiceConfirmation(message){if(typeof window.isStudentBrainVoiceRepliesOn!=='function'||!window.isStudentBrainVoiceRepliesOn()||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang=document.querySelector('#one-voice-language')?.value||navigator.language||'en-US';window.speechSynthesis.speak(u)}
 
 
 // Keep browser Back inside the app: return to the previous workspace page, not exit the app.
