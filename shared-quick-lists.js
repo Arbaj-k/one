@@ -160,17 +160,17 @@
       if (!requireUser()) return;
       share.disabled = true;
       try {
-        const bytes = crypto.getRandomValues(new Uint8Array(48));
-        const token = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
-        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-        const tokenHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+        const links = window.OneShareLinks;
+        if (!links) throw new Error('Secure share links are not ready. Refresh and try again.');
+        const token = links.randomHex(48);
+        const tokenHash = await links.sha256Hex(token);
         const saved = await client.from('one_shared_quick_list_links').insert({ list_id: share.dataset.quickShare, token_hash: tokenHash, created_by: user.id });
         if (saved.error) throw saved.error;
-        const url = new URL('/shared-list/', location.origin); url.searchParams.set('token', token);
+        const url = links.buildUrl('/shared-list/', 'token', token);
         const target = root.querySelector('[data-quick-share-result="' + CSS.escape(share.dataset.quickShare) + '"]');
-        target.innerHTML = '<p>Anyone with this link can view. Sign-in is required to edit.</p><div><input readonly value="' + esc(url.href) + '" aria-label="Quick List share link"><button type="button" class="btn small" data-quick-copy>Copy</button><button type="button" class="btn small" data-quick-native-share>Share</button></div>';
-        target.dataset.url = url.href; target.hidden = false;
-        try { await navigator.clipboard.writeText(url.href); say('Secure share link copied.'); } catch { say('Share link created. Copy it from the box below.'); }
+        target.innerHTML = '<p>Anyone with this link can view. Sign-in is required to edit.</p><div><input readonly value="' + esc(url) + '" aria-label="Quick List share link"><button type="button" class="btn small" data-quick-copy>Copy</button><button type="button" class="btn small" data-quick-native-share>Share</button></div>';
+        target.dataset.url = url; target.hidden = false;
+        try { await navigator.clipboard.writeText(url); say('Secure share link copied.'); } catch { say('Share link created. Copy it from the box below.'); }
       } catch (error) { say(error?.message || 'Could not create a share link.', true); }
       finally { share.disabled = false; }
       return;
