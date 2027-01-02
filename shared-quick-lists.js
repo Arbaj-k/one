@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  function mount() {
   const root = document.getElementById('one-quick-lists');
   if (!root || root.dataset.ready === '1') return;
   root.dataset.ready = '1';
@@ -160,5 +161,8 @@
   });
   load();
   client.auth.onAuthStateChange((event, session) => { if (['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event)) queueMicrotask(() => { user = session?.user || null; load(); }); });
-  window.addEventListener('one:page-rendered', () => { if (document.getElementById('one-quick-lists') && !root.isConnected) return; });
+  }
+  window.addEventListener('one:page-rendered', mount);
+  if (document.readyState !== 'loading') mount();
+  else document.addEventListener('DOMContentLoaded', mount);
 })();
