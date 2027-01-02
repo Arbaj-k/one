@@ -136,7 +136,7 @@ assert.equal(Number(commandData.expenses[0].amount),500);
 assert.equal(commandData.tasks.length,1,'confirmed compound command must save one reminder');
 assert.equal(commandData.tasks[0].isReminder,true);
 assert.equal(commandData.tasks[0].repeatRule,'none','single Friday reminder must not recur weekly');
-assert.ok(compoundSaved.answer.includes('Saved ₹500 lent to Rahul'));
+assert.match(compoundSaved.answer,/2 actions completed successfully/i,'both compound actions should complete together');
 commandData.expenses.length=0;commandData.tasks.length=0;
 const moneyPreview=commandWindow.OneCommands.executeCommand('500 rupees chai pe kharcha add karo');
 assert.equal(commandData.expenses.length,0,'expense command must not save before explicit confirmation');
