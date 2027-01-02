@@ -142,6 +142,13 @@
     actions.push({kind:'note',label:'Note · '+p.title,apply:()=>{data.notes=data.notes||[];data.notes.unshift({id:uid(),title:'Quick note',content:p.title,subject:'Quick capture',tags:'ask one',created:Date.now(),updated:Date.now()})}});
     return {actions};
    }
+   const projectRename=raw.match(/\\bproject\\s+(?:ka\\s+)?(?:naam|name)\\s+(.+?)\\s+(?:rakhna|rakho|set\\s+to)\\s*$/i);
+   if(projectRename){
+    const projectName=projectRename[1].trim().replace(/[.!?]+$/,'');
+    if(!projectName)return {error:'Project name missing in: “'+raw+'”.'};
+    actions.push({kind:'project',label:'Project · '+projectName,apply:()=>{data.projects=data.projects||[];data.projects.push({id:uid(),name:projectName,description:'',milestones:[],created:Date.now(),updated:Date.now()})}});
+    return {actions};
+   }
    if(p.section==='projects'&&p.action==='add'&&p.title){
     actions.push({kind:'project',label:'Project · '+p.title,apply:()=>{data.projects=data.projects||[];data.projects.push({id:uid(),name:p.title,description:'',milestones:[],created:Date.now(),updated:Date.now()})}});
     return {actions};
