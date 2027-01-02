@@ -637,7 +637,7 @@ window.OneAddExpenseFromSharedList = async function({itemId,title,amount,categor
  return expense;
 };
 window.OneHasGroupTripExpense = function({tripId,expenseId}={}){const key=String(tripId||'')+':'+String(expenseId||'');return Array.isArray(data.expenses)&&data.expenses.some(entry=>entry.source==='group_trip'&&entry.groupTripExpenseKey===key);};
-window.OneAddGroupTripExpense = async function({tripId,expenseId,title,amount,date}={}){
+window.OneAddGroupTripExpense = async function({tripId,expenseId,title,amount,date,silent=false}={}){
  const cleanTitle=String(title||'').trim(),value=Number(amount),key=String(tripId||'')+':'+String(expenseId||'');
  if(!tripId||!expenseId||!cleanTitle||!Number.isFinite(value)||value<=0||value>10000000)throw new Error('The group share details are invalid.');
  if(!Array.isArray(data.expenses))data.expenses=[];
@@ -646,7 +646,7 @@ window.OneAddGroupTripExpense = async function({tripId,expenseId,title,amount,da
  data.expenses.unshift(expense);
  const saved=await persist();
  if(!saved?.localSaved&&!saved?.indexedDbSaved){data.expenses=data.expenses.filter(entry=>entry.id!==expense.id);throw new Error('Could not save your share on this device.');}
- render();toast('Your share was added to Money / Expenses.');return expense;
+ if(!silent){render();toast('Your share was added to Money / Expenses.');}return expense;
 };
 let cloudSaveDebounceTimer=null,cloudSavePending=null,cloudSaveWaiters=[];
 function queueCloudSave(){
