@@ -104,7 +104,7 @@
         } catch (subscriptionError) {
           console.warn('Quick Lists live sync unavailable; manual refresh remains available.', subscriptionError?.message);
         }
-        return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header>' + (isOwner ? '<label class="quick-list-reset">Auto-reset <select data-quick-reset="' + list.id + '" aria-label="Automatic reset schedule"><option value="never"' + ((list.reset_frequency || 'never') === 'never' ? ' selected' : '') + '>Off</option><option value="daily"' + (list.reset_frequency === 'daily' ? ' selected' : '') + '>Daily</option><option value="weekly"' + (list.reset_frequency === 'weekly' ? ' selected' : '') + '>Weekly</option><option value="monthly"' + (list.reset_frequency === 'monthly' ? ' selected' : '') + '>Monthly</option></select></label>' : '') + '<form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><input name="remind_at" type="datetime-local" aria-label="Reminder date and time" title="Optional reminder"><select name="remind_repeat" aria-label="Repeat reminder"><option value="never">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><details class="quick-list-history"><summary>Activity history</summary><ul>' + activityHtml + '</ul></details><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
+        return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button><button type="button" class="btn small quick-list-delete-list" data-quick-delete-list="' + list.id + '">Delete list</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header>' + (isOwner ? '<label class="quick-list-reset">Auto-reset <select data-quick-reset="' + list.id + '" aria-label="Automatic reset schedule"><option value="never"' + ((list.reset_frequency || 'never') === 'never' ? ' selected' : '') + '>Off</option><option value="daily"' + (list.reset_frequency === 'daily' ? ' selected' : '') + '>Daily</option><option value="weekly"' + (list.reset_frequency === 'weekly' ? ' selected' : '') + '>Weekly</option><option value="monthly"' + (list.reset_frequency === 'monthly' ? ' selected' : '') + '>Monthly</option></select></label>' : '') + '<form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><input name="remind_at" type="datetime-local" aria-label="Reminder date and time" title="Optional reminder"><select name="remind_repeat" aria-label="Repeat reminder"><option value="never">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><details class="quick-list-history"><summary>Activity history</summary><ul>' + activityHtml + '</ul></details><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
       }));
       cards.innerHTML = rendered.join('');
       cards.removeAttribute('aria-busy');
@@ -186,6 +186,31 @@
       try { const result = await client.from('one_shared_quick_list_items').delete().eq('id', remove.dataset.quickDelete); if (result.error) throw result.error; say('Item removed.'); await load(); }
       catch (error) { say(error?.message || 'Could not remove this item.', true); }
       finally { remove.disabled = false; }
+      return;
+    }
+    const deleteList = event.target.closest('[data-quick-delete-list]');
+    if (deleteList) {
+      if (!requireUser()) return;
+      if (!confirm('Permanently delete this Quick List? All items, activity history, members and share links will also be deleted. This cannot be undone.')) return;
+      deleteList.disabled = true;
+      const originalText = deleteList.textContent;
+      deleteList.textContent = 'Deleting…';
+      try {
+        const deleted = await client.from('one_shared_quick_lists')
+          .delete()
+          .eq('id', deleteList.dataset.quickDeleteList)
+          .eq('created_by', user.id)
+          .select('id')
+          .maybeSingle();
+        if (deleted.error) throw deleted.error;
+        if (!deleted.data) throw new Error('Only the list owner can delete this list, or it may already be deleted.');
+        say('Quick List deleted.');
+        await load();
+      } catch (error) {
+        say(error?.message || 'Could not delete this Quick List.', true);
+        deleteList.disabled = false;
+        deleteList.textContent = originalText;
+      }
       return;
     }
     const share = event.target.closest('[data-quick-share]');
