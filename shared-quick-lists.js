@@ -3,12 +3,18 @@
   function mount() {
   const root = document.getElementById('one-quick-lists');
   if (!root || root.dataset.ready === '1') return;
-  root.dataset.ready = '1';
   const client = window.getOneSupabaseClient?.();
   const cards = root.querySelector('#one-quick-list-cards');
   const feedback = root.querySelector('#one-quick-list-feedback');
   const createForm = root.querySelector('#one-quick-list-create');
-  if (!client) { cards.innerHTML = '<p class="collab-error">Quick Lists could not connect. Refresh and try again.</p>'; return; }
+  // The route can render before the shared Supabase client has finished booting.
+  // Do not mark the module mounted until a usable client exists; a later render
+  // or explicit retry must be able to initialise it.
+  if (!client || !cards || !createForm) {
+    if (cards) cards.innerHTML = '<p class="collab-loading">Connecting Quick Lists…</p>';
+    return;
+  }
+  root.dataset.ready = '1';
   let user = null, channels = [], timer = null, loading = false, rerun = false, channelSequence = 0;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const say = (message, error = false) => { feedback.textContent = message; feedback.classList.toggle('is-error', error); };
@@ -65,27 +71,35 @@
         const itemsResult = await client.from('one_shared_quick_list_items').select('id,title,category,is_done,sort_order,created_at').eq('list_id', list.id).order('sort_order').order('created_at');
         if (itemsResult.error) throw itemsResult.error;
         const items = itemsResult.data || [];
+        // Activity history is secondary: a history-policy/table issue must not
+        // hide otherwise readable lists and items after refresh.
         const activityResult = await client.from('one_shared_quick_list_activity').select('id,actor_id,action,item_title,created_at').eq('list_id', list.id).order('created_at', { ascending: false }).limit(12);
-        if (activityResult.error) throw activityResult.error;
-        const activity = activityResult.data || [];
+        const activity = activityResult.error ? [] : (activityResult.data || []);
         const activityLabel = entry => ({ item_added: 'added', item_checked: 'ticked', item_unchecked: 'unticked', item_removed: 'removed', item_edited: 'edited' }[entry.action] || 'updated');
         const activityHtml = activity.length ? activity.map(entry => '<li><span><b>' + (entry.actor_id === user.id ? 'You' : 'A member') + '</b> ' + activityLabel(entry) + ' “' + esc(entry.item_title) + '”</span><time datetime="' + esc(entry.created_at) + '">' + esc(new Date(entry.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</time></li>').join('') : '<li class="quick-list-history-empty">No activity yet.</li>';
-        const grouped = new Map();
-        items.forEach(item => { const key = item.category || 'General'; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(item); });
-        const groups = [...grouped.entries()].map(([category, rows]) => '<section class="quick-list-group"><h4>' + esc(category) + '</h4><ul>' + rows.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label>' + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul></section>').join('');
+        const groups = items.length ? '<ul class="quick-list-flat-items">' + items.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label><span class="quick-list-category-tag">' + esc(item.category || 'General') + '</span>' + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul>' : '';
         // Supabase reuses channels by topic. A reload can race channel removal and
         // return an already-subscribed channel; adding postgres_changes handlers
         // to that channel throws. Give each subscription a fresh topic instead.
-        const channel = client.channel('one-quick-list-' + list.id + '-' + user.id + '-' + (++channelSequence))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_list_items', filter: 'list_id=eq.' + list.id }, schedule)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_lists', filter: 'id=eq.' + list.id }, schedule);
-        channel.subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') say('Live sync is reconnecting. Your changes are still saved.', true); });
-        channels.push(channel);
+        try {
+          const channel = client.channel('one-quick-list-' + list.id + '-' + user.id + '-' + (++channelSequence))
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_list_items', filter: 'list_id=eq.' + list.id }, schedule)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_lists', filter: 'id=eq.' + list.id }, schedule);
+          channel.subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') say('Live sync is reconnecting. Your changes are still saved.', true); });
+          channels.push(channel);
+        } catch (subscriptionError) {
+          console.warn('Quick Lists live sync unavailable; manual refresh remains available.', subscriptionError?.message);
+        }
         return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header>' + (isOwner ? '<label class="quick-list-reset">Auto-reset <select data-quick-reset="' + list.id + '" aria-label="Automatic reset schedule"><option value="never"' + ((list.reset_frequency || 'never') === 'never' ? ' selected' : '') + '>Off</option><option value="daily"' + (list.reset_frequency === 'daily' ? ' selected' : '') + '>Daily</option><option value="weekly"' + (list.reset_frequency === 'weekly' ? ' selected' : '') + '>Weekly</option><option value="monthly"' + (list.reset_frequency === 'monthly' ? ' selected' : '') + '>Monthly</option></select></label>' : '') + '<form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><details class="quick-list-history"><summary>Activity history</summary><ul>' + activityHtml + '</ul></details><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
       }));
       cards.innerHTML = rendered.join('');
     } catch (error) {
-      cards.innerHTML = '<div class="collab-error"><b>Quick Lists could not load.</b><p>' + esc(error?.message || 'Please try again.') + '</p><button type="button" class="btn small" data-quick-retry>Try again</button></div>';
+      // Keep the last successful list visible during transient refresh failures.
+      const message = error?.message || 'Please try again.';
+      if (!cards.querySelector('.quick-list-card')) {
+        cards.innerHTML = '<div class="collab-error"><b>Quick Lists could not load.</b><p>' + esc(message) + '</p><button type="button" class="btn small" data-quick-retry>Try again</button></div>';
+      }
+      say('Could not refresh Quick Lists: ' + message, true);
     } finally {
       loading = false;
       if (rerun) { rerun = false; schedule(); }
