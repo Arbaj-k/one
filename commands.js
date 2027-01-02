@@ -103,7 +103,7 @@
     if(current.trim())expanded.push(current.trim());
    }
    return expanded.flatMap(part=>{
-    const chunks=part.split(/\s*,\s*(?=(?:(?:please\s+)?(?:add|create|make|save|record|log|set|schedule|remind|delete|remove|complete|finish|mark|update|change|rename|note|project|task|todo|reminder)\b))/i);
+    const chunks=part.split(/\s*,\s*(?=(?:(?:please\s+)?(?:add|create|make|save|record|log|set|schedule|remind|delete|remove|complete|finish|mark|update|change|rename|note|project|task|todo|reminder)\b|[\p{L}][\p{L}\p{M}'-]*\s+ko\b))/iu);
     return chunks.map(x=>x.trim()).filter(Boolean);
    });
   }
