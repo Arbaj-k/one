@@ -343,6 +343,31 @@ assert.equal(commandData.tasks.length,initialCounts.tasks+1,'NO must cancel task
 const noteRead=commandWindow.OneCommands.executeCommand('search notes E2E audit unique note text');
 assert.match(noteRead.answer,/E2E audit unique text/i,'Notes retrieval should return the just-saved note body after structural words are stripped');
 
+
+const multiData={tasks:[],notes:[],projects:[],routines:[],expenses:[],documents:[]};
+const multiWindow={};
+vm.runInNewContext(parserSource,{window:multiWindow,Date,Intl,console,today:()=> '2026-11-16',data:multiData,persist(){},render(){},uid:(()=>{let i=0;return()=> 'multi-'+(++i)})(),dateFmt:value=>value,money:value=>'₹'+Number(value).toLocaleString('en-IN'),localStorage:{getItem(){return null},setItem(){}}});
+const multiPreview=multiWindow.OneCommands.executeCommand('Add task finish assignment tomorrow; save note call the college; create project Website Redesign; add expense 250 for groceries');
+assert.match(multiPreview.answer,/4 actions/i,'four independent actions should be planned');
+assert.equal(multiData.tasks.length,0,'multi-action task must remain unsaved before confirmation');
+assert.equal(multiData.notes.length,0,'multi-action note must remain unsaved before confirmation');
+assert.equal(multiData.projects.length,0,'multi-action project must remain unsaved before confirmation');
+assert.equal(multiData.expenses.length,0,'multi-action money record must remain unsaved before confirmation');
+const multiDone=multiWindow.OneCommands.executeCommand('yes');
+assert.match(multiDone.answer,/4 actions completed/i);
+assert.equal(multiData.tasks.length,1);
+assert.equal(multiData.notes.length,1);
+assert.equal(multiData.projects.length,1);
+assert.equal(multiData.expenses.length,1);
+const multiCancelled=multiWindow.OneCommands.executeCommand('Add task should not save; save note should not save');
+assert.match(multiCancelled.answer,/2 actions/i);
+multiWindow.OneCommands.executeCommand('no');
+assert.equal(multiData.tasks.length,1,'NO must cancel all planned actions');
+assert.equal(multiData.notes.length,1,'NO must cancel all planned actions');
+const multiInvalid=multiWindow.OneCommands.executeCommand('Add task safe task; make something unclear');
+assert.match(multiInvalid.answer,/could not safely identify/i,'one invalid part must block the entire plan');
+assert.equal(multiData.tasks.length,1,'invalid plan must not partially save');
+
 // Voice adapter regression: interim speech must surface immediately, while a
 // repeated final result from the same recognition session is submitted only once.
 let mockRecognition;
