@@ -52,7 +52,7 @@ assert.ok(files.ga4.includes('window.dataLayer'));
 assert.ok(!/<script>/.test(files.home));
 assert.ok(files.privacy.includes('G-HELE44ZGB0'));
 assert.ok(files.privacy.includes('Supabase'));
-assert.ok(files.sitemap.includes('<loc>'+base+'privacy.html</loc>'));
+assert.ok(files.sitemap.includes('<loc>'+base+'privacy/</loc>'));
 assert.ok(files.llms.includes(base+'privacy/'));
 for (const [key,slug] of [['task','ai-task-manager'],['notes','notes-and-memory'],['money','expense-tracker']]) {
  assert.match(files[key],/<title>[^<]+<\/title>/,key+' title');
