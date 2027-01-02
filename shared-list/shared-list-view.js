@@ -20,7 +20,7 @@
    const items=payload.items||[];
    const grouped=new Map();items.forEach(item=>{const key=item.category||'General';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(item)});
    const listMarkup=[...grouped.entries()].map(([group,rows])=>'<div class="quick-share-group">'+esc(group)+'</div><ul class="quick-share-list">'+rows.map(item=>'<li class="'+(item.is_done?'is-done':'')+'"><label>'+(editor?'<input type="checkbox" data-toggle="'+item.id+'" '+(item.is_done?'checked':'')+'>':'<input type="checkbox" disabled '+(item.is_done?'checked':'')+'>')+'<span>'+esc(item.title)+'</span></label></li>').join('')+'</ul>').join('');
-   root.innerHTML='<header class="quick-share-head"><div><div class="quick-share-kicker">ONE · QUICK LIST</div><h1>'+esc(payload.list.title)+'</h1></div><div class="quick-share-count">'+items.filter(x=>x.is_done).length+' / '+items.length+' done</div></header><p class="quick-share-sub">'+(editor?'Shared list · Changes sync with everyone':'View-only link · Sign in to edit this list')+'</p>'+(listMarkup||'<div class="quick-share-empty">Nothing here yet. Add the first item after joining.</div>')+(editor?'<form class="quick-share-add" id="quick-share-add"><input name="title" maxlength="180" placeholder="Add an item…" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><button type="submit">Add</button></form>':'')+'<div class="quick-share-actions">'+(editor?'<button type="button" class="secondary" data-leave>View only</button>':'<button type="button" data-edit>'+(user?'Join to edit':'Sign in to edit')+'</button>')+'</div><p class="quick-share-status" role="status" aria-live="polite"></p>';
+   root.innerHTML='<header class="quick-share-head"><div><div class="quick-share-kicker">ONE · QUICK LIST</div><h1>'+esc(payload.list.title)+'</h1></div><div class="quick-share-count">'+items.filter(x=>x.is_done).length+' / '+items.length+' done</div></header><p class="quick-share-sub">'+(editor?'Shared list · Changes sync with everyone':'View-only link · Sign in to edit this list')+'</p>'+(listMarkup||'<div class="quick-share-empty">Nothing here yet. Add the first item after joining.</div>')+(editor?'<form class="quick-share-add" id="quick-share-add"><input name="title" maxlength="180" placeholder="Add an item…" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><button type="submit">Add</button></form>':'')+'<div class="quick-share-actions">'+(!editor?'<button type="button" data-edit>'+(user?'Join to edit':'Sign in to edit')+'</button>':'')+'</div><p class="quick-share-status" role="status" aria-live="polite"></p>';
    if(editor&&!channel){
     channel=client.channel('public-quick-list-live-'+listId)
      .on('postgres_changes',{event:'*',schema:'public',table:'one_shared_quick_list_items',filter:'list_id=eq.'+listId},()=>load())
@@ -43,7 +43,6 @@
     status('You can now edit this list.');await load();
    }catch(error){status(error?.message||'Could not join this list.',true);edit.disabled=false}
   }
-  if(event.target.closest('[data-leave]')){if(channel){await client.removeChannel(channel);channel=null}editor=false;await load()}
  });
  root.addEventListener('change',async event=>{
   const input=event.target.closest('[data-toggle]');if(!input||!editor)return;
