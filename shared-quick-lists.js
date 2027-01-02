@@ -1,0 +1,157 @@
+(() => {
+  'use strict';
+  const root = document.getElementById('one-quick-lists');
+  if (!root || root.dataset.ready === '1') return;
+  root.dataset.ready = '1';
+  const client = window.getOneSupabaseClient?.();
+  const cards = root.querySelector('#one-quick-list-cards');
+  const feedback = root.querySelector('#one-quick-list-feedback');
+  const createForm = root.querySelector('#one-quick-list-create');
+  if (!client) { cards.innerHTML = '<p class="collab-error">Quick Lists could not connect. Refresh and try again.</p>'; return; }
+  let user = null, channels = [], timer = null, loading = false, rerun = false;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const say = (message, error = false) => { feedback.textContent = message; feedback.classList.toggle('is-error', error); };
+  const requireUser = () => { if (user) return true; say('Sign in with your One account to create or edit Quick Lists.', true); document.querySelector('#one-signin')?.click(); return false; };
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(() => load(), 220); };
+  async function resetChannels() {
+    const old = channels; channels = [];
+    await Promise.all(old.map(channel => client.removeChannel(channel).catch(() => {})));
+  }
+  async function load() {
+    if (loading) { rerun = true; return; }
+    loading = true;
+    try {
+      const auth = await client.auth.getSession();
+      if (auth.error) throw auth.error;
+      user = auth.data?.session?.user || null;
+      await resetChannels();
+      if (!user) {
+        cards.innerHTML = '<div class="quick-list-empty"><h3>Your shared lists live here</h3><p>Sign in to create a list or join one from a shared link.</p><button class="btn primary" type="button" data-quick-signin>Sign in</button></div>';
+        return;
+      }
+      const result = await client.from('one_shared_quick_lists').select('id,title,created_by,updated_at').order('updated_at', { ascending: false });
+      if (result.error) throw result.error;
+      const lists = result.data || [];
+      if (!lists.length) {
+        cards.innerHTML = '<div class="quick-list-empty"><h3>Start with one simple list</h3><p>Create a grocery, home or trip list, then share its link with your people.</p></div>';
+        return;
+      }
+      const rendered = await Promise.all(lists.map(async list => {
+        const itemsResult = await client.from('one_shared_quick_list_items').select('id,title,category,is_done,sort_order,created_at').eq('list_id', list.id).order('sort_order').order('created_at');
+        if (itemsResult.error) throw itemsResult.error;
+        const items = itemsResult.data || [];
+        const isOwner = list.created_by === user.id;
+        const grouped = new Map();
+        items.forEach(item => { const key = item.category || 'General'; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(item); });
+        const groups = [...grouped.entries()].map(([category, rows]) => '<section class="quick-list-group"><h4>' + esc(category) + '</h4><ul>' + rows.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label><button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul></section>').join('');
+        const channel = client.channel('one-quick-list-' + list.id + '-' + user.id)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_list_items', filter: 'list_id=eq.' + list.id }, schedule)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_lists', filter: 'id=eq.' + list.id }, schedule);
+        channel.subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') say('Live sync is reconnecting. Your changes are still saved.', true); });
+        channels.push(channel);
+        return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header><form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
+      }));
+      cards.innerHTML = rendered.join('');
+    } catch (error) {
+      cards.innerHTML = '<div class="collab-error"><b>Quick Lists could not load.</b><p>' + esc(error?.message || 'Please try again.') + '</p><button type="button" class="btn small" data-quick-retry>Try again</button></div>';
+    } finally {
+      loading = false;
+      if (rerun) { rerun = false; schedule(); }
+    }
+  }
+  createForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!requireUser()) return;
+    const input = createForm.elements.title, button = createForm.querySelector('button');
+    const title = input.value.trim();
+    if (!title) return;
+    button.disabled = true;
+    try {
+      const result = await client.rpc('one_create_shared_quick_list', { p_title: title });
+      if (result.error) throw result.error;
+      createForm.reset(); say('Quick List created. Add items and share its link.');
+      await load();
+    } catch (error) { say(error?.message || 'Could not create this list.', true); }
+    finally { button.disabled = false; }
+  });
+  root.addEventListener('click', async event => {
+    if (event.target.closest('[data-quick-signin]')) { document.querySelector('#one-signin')?.click(); return; }
+    if (event.target.closest('[data-quick-retry]')) { await load(); return; }
+    const remove = event.target.closest('[data-quick-delete]');
+    if (remove) {
+      if (!requireUser() || !confirm('Remove this item from the shared list?')) return;
+      remove.disabled = true;
+      try { const result = await client.from('one_shared_quick_list_items').delete().eq('id', remove.dataset.quickDelete); if (result.error) throw result.error; say('Item removed.'); await load(); }
+      catch (error) { say(error?.message || 'Could not remove this item.', true); }
+      finally { remove.disabled = false; }
+      return;
+    }
+    const share = event.target.closest('[data-quick-share]');
+    if (share) {
+      if (!requireUser()) return;
+      share.disabled = true;
+      try {
+        const result = await client.rpc('one_create_shared_quick_list_link', { p_list_id: share.dataset.quickShare });
+        if (result.error) throw result.error;
+        const token = String(result.data || '');
+        if (!/^[a-f0-9]{96}$/.test(token)) throw new Error('The secure share link could not be created.');
+        const url = new URL('/shared-list/', location.origin); url.searchParams.set('token', token);
+        const target = root.querySelector('[data-quick-share-result="' + CSS.escape(share.dataset.quickShare) + '"]');
+        target.innerHTML = '<p>Anyone with this link can view. Sign-in is required to edit.</p><div><input readonly value="' + esc(url.href) + '" aria-label="Quick List share link"><button type="button" class="btn small" data-quick-copy>Copy</button><button type="button" class="btn small" data-quick-native-share>Share</button></div>';
+        target.dataset.url = url.href; target.hidden = false;
+        try { await navigator.clipboard.writeText(url.href); say('Secure share link copied.'); } catch { say('Share link created. Copy it from the box below.'); }
+      } catch (error) { say(error?.message || 'Could not create a share link.', true); }
+      finally { share.disabled = false; }
+      return;
+    }
+    const revoke = event.target.closest('[data-quick-revoke]');
+    if (revoke) {
+      if (!requireUser() || !confirm('Revoke every active share link for this list? Existing links will stop opening.')) return;
+      revoke.disabled = true;
+      try { const result = await client.rpc('one_revoke_shared_quick_list_links', { p_list_id: revoke.dataset.quickRevoke }); if (result.error) throw result.error; const target = root.querySelector('[data-quick-share-result="' + CSS.escape(revoke.dataset.quickRevoke) + '"]'); if (target) { target.hidden = true; target.textContent = ''; } say('All share links for this list have been revoked.'); }
+      catch (error) { say(error?.message || 'Could not revoke the share link.', true); }
+      finally { revoke.disabled = false; }
+      return;
+    }
+    if (event.target.closest('[data-quick-copy]')) {
+      const target = event.target.closest('.quick-list-share-result');
+      try { await navigator.clipboard.writeText(target.dataset.url); say('Link copied.'); } catch { say('Select the link and copy it.'); }
+      return;
+    }
+    if (event.target.closest('[data-quick-native-share]')) {
+      const target = event.target.closest('.quick-list-share-result');
+      try { if (navigator.share) await navigator.share({ title: 'One Quick List', text: 'Open our shared list. Sign in to edit.', url: target.dataset.url }); else { await navigator.clipboard.writeText(target.dataset.url); say('Link copied. Paste it into WhatsApp or another chat.'); } } catch (error) { if (error?.name !== 'AbortError') say('Could not open the share sheet.', true); }
+    }
+  });
+  root.addEventListener('change', async event => {
+    const toggle = event.target.closest('[data-quick-toggle]');
+    if (!toggle) return;
+    if (!requireUser()) { toggle.checked = !toggle.checked; return; }
+    toggle.disabled = true;
+    try {
+      const result = await client.from('one_shared_quick_list_items').update({ is_done: toggle.checked, updated_by: user.id, updated_at: new Date().toISOString() }).eq('id', toggle.dataset.quickToggle);
+      if (result.error) throw result.error;
+      say('List updated. Everyone will see the change.');
+    } catch (error) { toggle.checked = !toggle.checked; say(error?.message || 'Could not update this item.', true); }
+    finally { toggle.disabled = false; }
+  });
+  root.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-quick-add]');
+    if (!form) return;
+    event.preventDefault();
+    if (!requireUser()) return;
+    const data = new FormData(form), title = String(data.get('title') || '').trim(), category = String(data.get('category') || '').trim();
+    if (!title) return;
+    const button = form.querySelector('button[type="submit"]'); if (button) button.disabled = true;
+    try {
+      const result = await client.from('one_shared_quick_list_items').insert({ list_id: form.dataset.quickAdd, title, category, created_by: user.id, updated_by: user.id });
+      if (result.error) throw result.error;
+      form.reset(); say('Added to the shared list.');
+      await load();
+    } catch (error) { say(error?.message || 'Could not add this item.', true); }
+    finally { if (button) button.disabled = false; }
+  });
+  load();
+  client.auth.onAuthStateChange((event, session) => { if (['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event)) queueMicrotask(() => { user = session?.user || null; load(); }); });
+  window.addEventListener('one:page-rendered', () => { if (document.getElementById('one-quick-lists') && !root.isConnected) return; });
+})();
