@@ -30,9 +30,33 @@ function settlement(s){
  const net=new Map((s.members||[]).map(m=>[m.id,0]));
  for(const e of s.expenses||[]){const ids=[...new Set(e.split_member_ids||[])];if(!ids.length)continue;net.set(e.payer_member_id,(net.get(e.payer_member_id)||0)+Number(e.amount_paise));const shares=e.shares_paise&&typeof e.shares_paise==='object'&&!Array.isArray(e.shares_paise)?Object.entries(e.shares_paise).map(([id,value])=>[id,Number(value)]).filter(([id,value])=>ids.includes(id)&&Number.isSafeInteger(value)&&value>0):[];if(shares.length)shares.forEach(([id,value])=>net.set(id,(net.get(id)||0)-value));else{const base=Math.floor(Number(e.amount_paise)/ids.length),rem=Number(e.amount_paise)%ids.length;ids.forEach((id,i)=>net.set(id,(net.get(id)||0)-base-(i<rem?1:0)));}}
  for(const x of s.transfers||[]){if(x.status!=='confirmed')continue;net.set(x.from_member_id,(net.get(x.from_member_id)||0)+Number(x.amount_paise));net.set(x.to_member_id,(net.get(x.to_member_id)||0)-Number(x.amount_paise));}
- const creditors=[],debtors=[];for(const [id,n] of net){if(n>0)creditors.push({id,amount:n});if(n<0)debtors.push({id,amount:-n});}
- creditors.sort((a,b)=>b.amount-a.amount);debtors.sort((a,b)=>b.amount-a.amount);
- const moves=[];let i=0,j=0;while(i<debtors.length&&j<creditors.length){const amount=Math.min(debtors[i].amount,creditors[j].amount);if(amount>0)moves.push({from:debtors[i].id,to:creditors[j].id,amount});debtors[i].amount-=amount;creditors[j].amount-=amount;if(!debtors[i].amount)i++;if(!creditors[j].amount)j++;}
+ const entries=[...net.entries()].filter(([,amount])=>amount!==0);let moves=[];
+ if(entries.length<=12){
+  const ids=entries.map(([id])=>id),balances=entries.map(([,amount])=>amount),memo=new Map();
+  function solve(start){
+   while(start<balances.length&&balances[start]===0)start++;
+   if(start>=balances.length)return [];
+   const key=start+':'+balances.slice(start).join(',');
+   if(memo.has(key))return memo.get(key);
+   let best=null;const seen=new Set();
+   for(let i=start+1;i<balances.length;i++){
+    const current=balances[start],peer=balances[i];if(current*peer>=0||seen.has(peer))continue;seen.add(peer);
+    const amount=Math.min(Math.abs(current),Math.abs(peer));
+    const move=current<0?{from:ids[start],to:ids[i],amount}:{from:ids[i],to:ids[start],amount};
+    balances[i]=peer+current;balances[start]=0;
+    const candidate=[move,...solve(start+1)];
+    balances[start]=current;balances[i]=peer;
+    if(!best||candidate.length<best.length)best=candidate;
+    if(peer+current===0)break;
+   }
+   const result=best||[];memo.set(key,result);return result;
+  }
+  moves=solve(0);
+ }else{
+  const creditors=[],debtors=[];for(const [id,n] of entries){if(n>0)creditors.push({id,amount:n});if(n<0)debtors.push({id,amount:-n});}
+  creditors.sort((a,b)=>b.amount-a.amount);debtors.sort((a,b)=>b.amount-a.amount);
+  let i=0,j=0;while(i<debtors.length&&j<creditors.length){const amount=Math.min(debtors[i].amount,creditors[j].amount);if(amount>0)moves.push({from:debtors[i].id,to:creditors[j].id,amount});debtors[i].amount-=amount;creditors[j].amount-=amount;if(!debtors[i].amount)i++;if(!creditors[j].amount)j++;}
+ }
  return {net,moves};
 }
 function memberName(s,id){return s.members.find(m=>m.id===id)?.display_name||'Member'}
