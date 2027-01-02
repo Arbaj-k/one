@@ -203,6 +203,14 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
     actions.push({kind:'reminder',label:'Reminder · '+reminderTitle+' · '+dateFmt(due)+' at '+time,apply:()=>{data.tasks=data.tasks||[];data.tasks.push({id:uid(),title:reminderTitle,due,reminderTime:time,priority:'Medium',category:'Briefing',taskType:'reminder',isReminder:true,repeatRule:parseRecurrence(raw).repeatRule,repeatDay:parseRecurrence(raw).repeatDay,done:false,created:Date.now(),updated:Date.now(),notes:'Created through Ask One multi-action planner.'})}});
    }
    if(actions.length)return {actions};
+   const explicitTaskMatch=raw.match(/^\\s*(?:please\\s+)?(?:add|create|make)\\s+(?:a\\s+)?(?:task|todo)\\s+(.+?)\\s*$/i);
+   if(explicitTaskMatch&&p.section==='tasks'&&p.action==='add'){
+    const taskTitle=explicitTaskMatch[1].replace(/\\b(?:today|tomorrow|kal|aaj|on\\s+\\w+)\\b/gi,' ').replace(/\\s+/g,' ').replace(/[.!?]+$/,'').trim();
+    if(!taskTitle)return {error:'Task title missing in: “'+raw+'”.'};
+    const due=p.date||parseDate(raw)||'';
+    actions.push({kind:'task',label:'Task · '+taskTitle+(due?' · '+dateFmt(due):''),apply:()=>{data.tasks=data.tasks||[];data.tasks.push({id:uid(),title:taskTitle,due,reminderTime:p.time||'',priority:'Medium',category:'Task',taskType:'task',isReminder:false,repeatRule:p.repeatRule||'none',repeatDay:p.repeatDay,done:false,created:Date.now(),updated:Date.now()})}});
+    return {actions};
+   }
    if((p.section==='tasks'||p.section==='reminders')&&p.action==='add'&&p.title){
     const reminder=p.section==='reminders',due=p.date||(p.repeatRule!=='none'?today():'');
     if(reminder&&!due)return {error:'Reminder date missing in: “'+raw+'”.'};
