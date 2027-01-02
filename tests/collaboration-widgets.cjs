@@ -26,9 +26,13 @@ console.log('Collaboration hub and dashboard widget guardrails passed.');
 
 const quickLists=fs.readFileSync('shared-quick-lists.js','utf8');
 new vm.Script(quickLists, { filename: 'shared-quick-lists.js' });
-assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists2"), 'Quick Lists module must load only on the Shared route');
+assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists3"), 'Quick Lists module must load only on the Shared route');
 assert.ok(quickLists.includes("one_shared_quick_lists") && quickLists.includes("one_shared_quick_list_links"), 'Quick Lists must support RLS-scoped list and link creation');
 assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
+assert.ok(quickLists.includes("one_shared_quick_list_activity") && quickLists.includes("Activity history"), 'Quick Lists must show recent member activity');
+const activityMigration=fs.readFileSync('supabase/migrations/20270102190000_shared_quick_list_activity_history.sql','utf8');
+assert.ok(activityMigration.includes('one_shared_quick_list_activity_log') && activityMigration.includes('item_checked') && activityMigration.includes('item_removed'), 'Quick List item changes must be recorded automatically');
+assert.ok(activityMigration.includes('one_shared_quick_list_activity_member_read') && activityMigration.includes('enable row level security'), 'Activity history must be readable only by list members');
 const migration=fs.readFileSync('supabase/migrations/20270102180000_shared_quick_lists_links_realtime.sql','utf8');
 assert.ok(migration.includes("extensions.digest") && migration.includes("token_hash"), 'Share links must store only hashed random tokens');
 const rlsWrites=fs.readFileSync('supabase/migrations/20270102183000_use_rls_for_quick_list_management.sql','utf8');
