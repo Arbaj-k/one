@@ -23,3 +23,7 @@ assert.match(source, /p_bucket_key:"bank-sms:"\+authData\.user\.id/);
 assert.ok(source.includes('auth.replace(/^Bearer\\s+/i, "")'), 'Bearer token parsing must accept the Authorization header');
 
 console.log('Bank SMS sync guardrails passed: production CORS allow-list, unknown-origin preflight rejection, authenticated user scoping and per-user rate limit.');
+
+assert.match(source, /ingest_bank_sms_transaction/);
+assert.match(source, /p_bucket_key:"bank-sms:"\+authData\.user\.id/);
+assert.match(source, /\[a-f0-9\]\{64\}/i, 'Only SHA-256 transaction fingerprints should be accepted');
