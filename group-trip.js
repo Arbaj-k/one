@@ -43,8 +43,10 @@ function settlement(s){
     const current=balances[start],peer=balances[i];if(current*peer>=0||seen.has(peer))continue;seen.add(peer);
     const amount=Math.min(Math.abs(current),Math.abs(peer));
     const move=current<0?{from:ids[start],to:ids[i],amount}:{from:ids[i],to:ids[start],amount};
-    balances[i]=peer+current;balances[start]=0;
-    const candidate=[move,...solve(start+1)];
+    let nextStart;
+    if(Math.abs(current)<=Math.abs(peer)){balances[i]=peer+current;balances[start]=0;nextStart=start+1;}
+    else{balances[start]=current+peer;balances[i]=0;nextStart=start;}
+    const candidate=[move,...solve(nextStart)];
     balances[start]=current;balances[i]=peer;
     if(!best||candidate.length<best.length)best=candidate;
     if(peer+current===0)break;
