@@ -89,7 +89,7 @@ for (const path of ['', 'about/', 'features/ai-task-manager/', 'features/notes-a
 const publicPages = [
   ['', 'index.html'],
   ['about/', 'about.html'],
-  ['sitemap.html', 'sitemap.html'],
+  ['sitemap/', 'sitemap/index.html'],
   ['privacy/', 'privacy.html'],
   ['terms/', 'terms.html'],
   ['features/ai-task-manager/', 'features/ai-task-manager/index.html'],
