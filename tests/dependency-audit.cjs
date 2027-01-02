@@ -42,7 +42,7 @@ const dynamicScripts = new Set([
   'document-extractor.js'
 ]);
 assert.ok(/script\.src='group-trip\.js(?:\?v=[^']*)?'/.test(app), 'Group Split must remain lazy-loaded by the app');
-assert.ok(html.indexOf('one-share-links.js') >= 0 && html.indexOf('one-share-links.js') < html.indexOf('app.js?v='), 'Shared link core must load before lazy feature modules');
+assert.ok(html.indexOf('src="one-share-links.js') >= 0 && html.indexOf('src="one-share-links.js') < html.indexOf('src="app.js'), 'Shared link core must load before lazy feature modules');
 assert.ok(shareLinks.includes('randomHex') && shareLinks.includes('sha256Hex') && shareLinks.includes('buildUrl'), 'Shared link core must provide token, hash and URL helpers');
 assert.ok(quickLists.includes('window.OneShareLinks') && groupTrip.includes('window.OneShareLinks'), 'Quick Lists and Group Split must reuse the same secure link core');
 assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgrades must remain lazy-loaded');
