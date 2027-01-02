@@ -162,9 +162,8 @@ const docList=allDocs.filter(doc=>(!targetDocId||doc.id===targetDocId)&&(
  return {workspace:{today:today(),notes,tasks,projects,memories,expenses,moneyBudgets,moneySettings,routines,habits,focusSessions,studySessions,documents,jsonDocuments,structuredDocuments,intelligence},sources:[...new Set([...sources,...jsonDocuments.map(item=>item.source)])].slice(0,40),inlineFile,fileRef};
 };
 
-const baseMigrate=migrateData;
-migrateData=function(raw){const d=baseMigrate(raw);if(!Array.isArray(d.followUps))d.followUps=[];return d};
-data=migrateData(data);
+const ensureFollowUpsData=raw=>{const d=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};if(!Array.isArray(d.followUps))d.followUps=[];return d};
+data=ensureFollowUpsData(data);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const followups=()=>data.followUps||[];
 const peopleHTML=()=>{const items=followups().filter(x=>!x.done).sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))).slice(0,5);return '<section class="card one-intel"><div class="eyebrow">PEOPLE & FOLLOW-UPS</div><div class="row"><h2>Pending follow-ups</h2><span class="tag">'+items.length+' pending</span></div><details class="one-follow-details"><summary>＋ Add follow-up</summary><form class="one-follow-form"><input name="person" required placeholder="Person name"><input name="context" required placeholder="What do you need to discuss?"><div class="one-follow-row"><select name="kind"><option value="response">Reply / response</option><option value="payment">Payment</option><option value="meeting">Meeting</option><option value="other">Other</option></select><input name="due" type="date" value="'+today()+'"><button class="btn primary">Save</button></div></form></details><div class="list">'+(items.length?items.map(x=>'<div class="list-item"><div class="list-copy"><b>'+safe(x.person)+' · '+safe(x.context)+'</b><small>'+safe(x.kind)+' · '+(x.due||'No date')+'</small></div><button class="btn small" data-intel-done="'+safe(x.id)+'">Done</button></div>').join(''):'<div class="empty">No pending follow-ups.</div>')+'</div></section>'};
@@ -175,6 +174,6 @@ const oldRender=render;
 render=function(){oldRender();const root=document.querySelector('#page-content');if(!root)return;if(page==='overview'){const anchor=root.querySelector('.home-coming-up')||root.querySelector('.today-quick-grid')||root.querySelector('.today-up-next');if(anchor)anchor.insertAdjacentHTML('afterend',peopleHTML())}else if(page==='vault'){const a=root.querySelector('.vault-timeline');if(a)a.insertAdjacentHTML('beforebegin',knowledgeHTML())}};
 document.addEventListener('submit',e=>{if(!e.target.matches('.one-follow-form'))return;e.preventDefault();const v=Object.fromEntries(new FormData(e.target));data.followUps.push({id:uid(),person:v.person.trim(),context:v.context.trim(),kind:v.kind,due:v.due||null,done:false,created:Date.now(),updated:Date.now()});persist();render();toast('Follow-up saved')},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-intel-done]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const item=followups().find(x=>x.id===b.dataset.intelDone);if(item){item.done=true;item.updated=Date.now();persist();render();toast('Follow-up completed')}},true);
-window.addEventListener('one:auth-changed',()=>{data=migrateData(data)});
-data=migrateData(data);persist();render();
+window.addEventListener('one:auth-changed',()=>{data=ensureFollowUpsData(data)});
+data=ensureFollowUpsData(data);persist();render();
 })();
