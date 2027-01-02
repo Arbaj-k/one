@@ -88,7 +88,7 @@ function ensureOneStylesheet(href,marker){
 function ensureOneRouteModules(route){
  const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css?v=20261229-whatsapp-connect1','integrations'):route==='collaboration'?ensureOneStylesheet('collaboration.css?v=20261228-feature-chip-contrast1','collaboration'):route==='profile'?ensureOneStylesheet('profile.css','profile'):route==='engagement'?ensureOneStylesheet('engagement.css?v=20261229-focus-overdue1','engagement'):route==='search'?ensureOneStylesheet('universal-search.css?v=20270102-search-route-lazy1','universal-search'):Promise.resolve(true);
  const assets=oneRouteModuleAssets[route]||[];
- if(!assets.length)return Promise.resolve(true);
+ if(!assets.length&&route!=='search')return Promise.resolve(true);
  if(!oneRouteModuleLoads.has(route)){
   const load=styleLoad.then(ok=>ok?assets.reduce((chain,[src,flag])=>chain.then(loaded=>loaded?loadAskScript(src,flag):false),Promise.resolve(true)):false);
   oneRouteModuleLoads.set(route,load.then(ok=>{if(!ok)oneRouteModuleLoads.delete(route);return ok}));
