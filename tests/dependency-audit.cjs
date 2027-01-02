@@ -41,6 +41,8 @@ assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgra
 assert.ok(app.includes("script.src='one-life-tools.js?v="), 'Life Tools must remain lazy-loaded');
 assert.ok(/loadAskScript\(['"]ask-one-command-ui\.js(?:\?[^'"]*)?['"]/.test(app) && /loadAskScript\(['"]ask-one-reply-actions\.js(?:\?[^'"]*)?['"]/.test(app), 'Ask One command/reply modules must remain lazy-loaded through the shared script loader');
 assert.ok(app.includes('function ensureOneRouteModules(route)'), 'Secondary page modules must be lazy-loaded through the route loader');
+const loanModuleRefs = [...app.matchAll(/loan-sharing\.js\?v=([^'\"]+)/g)].map(match => match[1]);
+assert.ok(loanModuleRefs.length > 0 && new Set(loanModuleRefs).size === 1, 'All Money routes must use one canonical loan-sharing module cache version');
 assert.ok(upgrades.includes('workspace-upgrades-core.js'), 'Workspace upgrades core must remain lazy-loaded');
 assert.ok(pwa.includes('navigator.serviceWorker.register("./service-worker.js"'), 'PWA bootstrap must register the service worker');
 
