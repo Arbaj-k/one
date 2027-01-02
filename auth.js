@@ -3,7 +3,7 @@
   'use strict';
   const URL = 'https://tcthrfpkydcmenxwajfg.supabase.co';
   const KEY = 'sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT';
-  const REDIRECT = location.origin + location.pathname;
+  const REDIRECT = location.origin + '/';
   let client = null, session = null;
   const $ = (s) => document.querySelector(s);
   const normalizeEmail = (value='') => String(value).trim().toLowerCase();
@@ -38,7 +38,22 @@
   }
   function close(){const root=$('#one-auth-root');if(root)root.hidden=true;document.body.classList.remove('one-auth-open','one-auth-required')}
   function open(){render();document.body.classList.add('one-auth-open')}
-  async function google(){try{status('Opening Google…');const {error}=await getClient().auth.signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}});if(error)throw error}catch(err){status(err.message||'Google sign-in failed.',true)}}
+  async function google(){
+    const button=$('#one-google');
+    try{
+      if(button){button.disabled=true;button.textContent='Connecting to Google…'}
+      status('Opening Google securely…');
+      const {data,error}=await getClient().auth.signInWithOAuth({
+        provider:'google',
+        options:{redirectTo:REDIRECT,queryParams:{prompt:'select_account'}}
+      });
+      if(error)throw error;
+      if(!data?.url)throw new Error('Google did not return a sign-in URL. Please try again.');
+    }catch(err){
+      status(err?.message||'Google sign-in could not start. Please try again.',true);
+      if(button){button.disabled=false;button.innerHTML='<span class="google-g">G</span> Continue with Google'}
+    }
+  }
   async function upsertProfile(user,name=''){
     if(!user)return;
     const profile={id:user.id,display_name:name||user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'One user',updated_at:new Date().toISOString()};
@@ -101,12 +116,28 @@
     }catch(error){console.warn("Operation failed; diagnostic details redacted.");status('Account deletion could not be completed. Please retry or contact support.',true);if(button){button.disabled=false;button.textContent='Delete account'}}
   }
   async function boot(){
-    
-    try{const auth=getClient();const {data,error}=await auth.auth.getSession();if(error)throw error;session=data.session;
+    try{
+      const params=new URLSearchParams(location.search);
+      const hashParams=new URLSearchParams(location.hash.replace(/^#/,''));
+      const callbackError=params.get('error_description')||params.get('error')||hashParams.get('error_description')||hashParams.get('error');
+      const auth=getClient();
+      const {data,error}=await auth.auth.getSession();
+      if(error)throw error;
+      session=data.session;
       auth.auth.onAuthStateChange((event,next)=>{session=next;if(next?.user){paintUser(next.user);document.body.classList.remove('one-auth-required');if(event==='SIGNED_IN')upsertProfile(next.user)}else if(event==='SIGNED_OUT'){close();window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}}});
       if(session?.user){paintUser(session.user);await upsertProfile(session.user);close()}else{$('#one-account-menu')?.remove();document.body.classList.remove('one-is-authenticated');const signIn=$('#one-signin');if(signIn){signIn.hidden=false;signIn.removeAttribute('hidden');signIn.style.removeProperty('display')}window.dispatchEvent(new CustomEvent('one:auth-changed',{detail:{user:null}}));close()}
-      const params=new URLSearchParams(location.search);if(params.get('auth')==='login')open();
-    }catch(err){console.warn("Operation failed; diagnostic details redacted.");close();}
+      if(session?.user){
+        // OAuth completed: remove transient callback parameters without changing the route.
+        if(location.search||location.hash)history.replaceState({},document.title,location.pathname);
+      }else if(callbackError){
+        open();
+        status(decodeURIComponent(callbackError.replace(/\\+/g,' ')),true);
+      }else if(params.get('auth')==='login')open();
+    }catch(err){
+      console.warn('Authentication bootstrap failed:',err?.message||'unknown error');
+      open();
+      status(err?.message||'Could not finish sign-in. Please try again.',true);
+    }
   }
   window.OneAuth={open,logout,getSession:()=>session,getUser:()=>session?.user||null};
   // Keep sign-in entry points responsive even if session bootstrap is delayed or fails.
