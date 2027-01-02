@@ -302,3 +302,9 @@ html body #page-content .daily-planner-reference .daily-empty-add-task{display:i
 .task-schedule-card small{grid-column:1/-1;color:var(--muted,#777);font-size:10px}
 .task-reminder-meta,.task-repeat-meta{color:var(--muted,#777);font-size:11px}
 @media(max-width:560px){.task-schedule-overview{gap:8px}.task-schedule-card{padding:11px;gap:8px}.task-schedule-icon{flex-basis:32px;width:32px;height:32px}.task-schedule-card>div{gap:2px 5px}.task-schedule-card b{font-size:11px}.task-schedule-card small{font-size:9px}}
+
+/* Notes: keep search, tags and voice capture discoverable. */
+.note-voice-tools{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:2px 0 10px}
+.note-voice-tools small{font-size:11px;line-height:1.45}
+.note-card-foot>small{display:block;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:560px){.note-voice-tools{align-items:flex-start;flex-direction:column;gap:6px}}
