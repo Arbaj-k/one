@@ -3399,7 +3399,7 @@ async function chatActionIntent(question){
   const parsedDate=m=>{if(!m)return '';const month=monthMap[m[2].slice(0,3).toLowerCase()],year=Number(m[3]||new Date().getFullYear()),day=Number(m[1]),d=new Date(year,month,day);return d.getFullYear()===year&&d.getMonth()===month&&d.getDate()===day?year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'):''};
   const transactionDate=parsedDate(dateMatches[0])||today(),dueDate=parsedDate(dateMatches[1])||'',isLoan=udhaarCommand;
   const kind=isLoan?(/\b(?:borrowed|borrow|liya|liye)\b/i.test(lower)?'borrowed':/\b(?:returned|return|repaid|repayment|paid back|wapas)\b/i.test(lower)?'lent_repayment':/\bpaid\b/i.test(lower)?'borrowed_repayment':'lent'):explicitIncomeCommand?'income':'expense';
-  if(isLoan&&!person)return {answer:'Please add the person's name to this loan record. Example: “Raj ko ₹500 udhaar diye”. Koi record save nahi hua.',sources:['Money & Loans']};
+  if(isLoan&&!person)return {answer:'Please add the person name to this loan record. Example: “Raj ko ₹500 udhaar diye”. Koi record save nahi hua.',sources:['Money & Loans']};
   if(!Number.isFinite(amount)||amount<=0)return {answer:'Amount valid nahi hai. Example: expense add 50 rupee. Koi record save nahi hua.',sources:['Money & Loans']};
   let category=kind==='income'?'Income':'Other';
   if(kind==='expense'&&/food|biryani|lunch|dinner|breakfast|khana|khaye|khaya|ate|grocery|groceries/i.test(lower))category='Food';
