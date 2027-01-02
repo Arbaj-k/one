@@ -443,7 +443,7 @@ assert.ok(weeklyCss.includes('@media(max-width:680px)'), 'Weekly Review should a
 assert.ok(/weekly-review\.css(?:\?[^'\"]*)?/.test(html), 'Weekly Review stylesheet should load');
 const weeklyWorker=fs.readFileSync('service-worker.js','utf8');
 assert.ok(!weeklyWorker.includes('"./weekly-review.css"'), 'Weekly Review styles should not be downloaded during initial service-worker precache');
-assert.ok(/\\\.\(\?:css\|js\|mjs\|json\|svg\|png\|webp\|ico\|woff2\?\)/.test(weeklyWorker) || weeklyWorker.includes('u.pathname)){e.respondWith'), 'On-demand CSS assets should use the runtime offline asset cache');
+assert.ok(weeklyWorker.includes('c.put(r,response.clone())') && weeklyWorker.includes('c.match(r,{ignoreSearch:true})'), 'On-demand CSS assets should use the runtime offline asset cache');
 
 // Daily Habits: saved check-ins, streaks, weekly consistency and mobile layout.
 assert.ok(source.includes('function habitPage()'), 'Daily Habits page should exist');
