@@ -49,7 +49,7 @@
         const isOwner = list.created_by === user.id;
         const grouped = new Map();
         items.forEach(item => { const key = item.category || 'General'; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(item); });
-        const groups = [...grouped.entries()].map(([category, rows]) => '<section class="quick-list-group"><h4>' + esc(category) + '</h4><ul>' + rows.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label><button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul></section>').join('');
+        const groups = [...grouped.entries()].map(([category, rows]) => '<section class="quick-list-group"><h4>' + esc(category) + '</h4><ul>' + rows.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label>' + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul></section>').join('');
         const channel = client.channel('one-quick-list-' + list.id + '-' + user.id)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_list_items', filter: 'list_id=eq.' + list.id }, schedule)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_lists', filter: 'id=eq.' + list.id }, schedule);
@@ -88,6 +88,19 @@
   root.addEventListener('click', async event => {
     if (event.target.closest('[data-quick-signin]')) { document.querySelector('#one-signin')?.click(); return; }
     if (event.target.closest('[data-quick-retry]')) { await load(); return; }
+    const expenseButton = event.target.closest('[data-quick-expense]');
+    if (expenseButton) {
+      if (!requireUser()) return;
+      if (typeof window.OneAddExpenseFromSharedList !== 'function') { say('Money integration is not ready. Refresh One and try again.', true); return; }
+      const amountText = prompt('How much did you spend on "' + expenseButton.dataset.quickExpenseTitle + '"?');
+      if (amountText === null) return;
+      const amount = Number(String(amountText).replace(/[,₹\\s]/g, ''));
+      if (!Number.isFinite(amount) || amount <= 0) { say('Enter a valid amount greater than zero.', true); return; }
+      expenseButton.disabled = true;
+      try { await window.OneAddExpenseFromSharedList({ itemId: expenseButton.dataset.quickExpense, title: expenseButton.dataset.quickExpenseTitle, amount, category: 'Groceries' }); expenseButton.textContent = 'Added to Money'; expenseButton.disabled = true; }
+      catch (error) { say(error?.message || 'Could not add this expense.', true); expenseButton.disabled = false; }
+      return;
+    }
     const remove = event.target.closest('[data-quick-delete]');
     if (remove) {
       if (!requireUser() || !confirm('Remove this item from the shared list?')) return;
