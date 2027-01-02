@@ -6,6 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -33,7 +39,7 @@ object OneApi {
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
-                val message = try { JSONObject(text).optString("msg", JSONObject(text).optString("message", "Request failed (" + status + ")")) } catch (_: Exception) { "Request failed (" + status + ")" }
+                val message = try { val error = JSONObject(text); error.optString("error").ifBlank { error.optString("msg").ifBlank { error.optString("message").ifBlank { "Request failed (" + status + ")" } } } } catch (_: Exception) { "Request failed (" + status + ")" }
                 throw IllegalStateException(message)
             }
             if (text.isBlank()) JSONObject() else JSONObject(text)
@@ -66,6 +72,67 @@ object OneApi {
             access = refresh(context)
             request("/rest/v1/rpc/add_workspace_note", "POST", access, JSONObject().put("note", note))
         }
+    }
+
+
+    fun enqueueSync(context: Context, transactions: List<ParsedTransaction>) {
+        if (transactions.isEmpty()) return
+        val store = prefs(context)
+        val queued = try { JSONArray(store.getString("pending_transactions", "[]")) } catch (_: Exception) { JSONArray() }
+        val seen = mutableSetOf<String>()
+        for (i in 0 until queued.length()) seen.add(queued.optJSONObject(i)?.optString("fingerprint").orEmpty())
+        transactions.forEach { tx ->
+            if (tx.fingerprint !in seen && queued.length() < 500) {
+                queued.put(JSONObject().put("amount",tx.amount).put("direction",tx.direction)
+                    .put("merchant",tx.merchant).put("upiReference",tx.upiReference)
+                    .put("sender",tx.sender).put("transactionAt",tx.transactionAt).put("fingerprint",tx.fingerprint))
+                seen.add(tx.fingerprint)
+            }
+        }
+        store.edit().putString("pending_transactions",queued.toString()).apply()
+        schedulePendingSync(context)
+    }
+
+    fun schedulePendingSync(context: Context) {
+        val queued = try { JSONArray(prefs(context).getString("pending_transactions", "[]")) } catch (_: Exception) { JSONArray() }
+        if (queued.length() == 0 || token(context).isNullOrBlank()) return
+        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val request = OneTimeWorkRequestBuilder<BankSmsSyncWorker>()
+            .setConstraints(constraints)
+            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("one-bank-sms-sync", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
+    suspend fun syncPending(context: Context): Boolean {
+        val store = prefs(context)
+        val queued = try { JSONArray(store.getString("pending_transactions", "[]")) } catch (_: Exception) { JSONArray() }
+        if (queued.length() == 0) return true
+        val batch = JSONArray()
+        val count = minOf(50, queued.length())
+        for (i in 0 until count) batch.put(queued.getJSONObject(i))
+        val payload = JSONObject().put("transactions", batch)
+        var access = token(context) ?: throw IllegalStateException("Sign in to One SMS Sync to send pending transactions.")
+        val response = try { request("/functions/v1/bank-sms-sync", "POST", access, payload) }
+        catch (error: IllegalStateException) {
+            if (!error.message.orEmpty().contains("401")) throw error
+            access = refresh(context)
+            request("/functions/v1/bank-sms-sync", "POST", access, payload)
+        }
+        val results = response.optJSONArray("results") ?: throw IllegalStateException("One returned an incomplete sync response.")
+        if (results.length() != count) throw IllegalStateException("One returned an incomplete sync response.")
+        val accepted = mutableSetOf<String>()
+        for (i in 0 until results.length()) {
+            val item = results.optJSONObject(i) ?: continue
+            if (item.optBoolean("accepted", false)) accepted.add(batch.getJSONObject(i).optString("fingerprint"))
+        }
+        val remaining = JSONArray()
+        for (i in 0 until queued.length()) {
+            val item = queued.getJSONObject(i)
+            if (item.optString("fingerprint") !in accepted) remaining.put(item)
+        }
+        store.edit().putString("pending_transactions", remaining.toString()).apply()
+        return remaining.length() == 0
     }
 
     suspend fun sync(context: Context, transactions: List<ParsedTransaction>): JSONObject {
