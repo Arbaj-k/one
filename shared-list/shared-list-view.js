@@ -39,7 +39,7 @@
      if(result.error)throw result.error;
      return;
     }
-    const joined=await client.rpc('one_join_shared_quick_list_by_token',{p_token:token});if(joined.error)throw joined.error;
+    const joined=await client.functions.invoke('shared-quick-list-join',{body:{token}});if(joined.error)throw joined.error;
     status('You can now edit this list.');await load();
    }catch(error){status(error?.message||'Could not join this list.',true);edit.disabled=false}
   }
