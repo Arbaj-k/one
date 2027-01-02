@@ -90,23 +90,45 @@
   }
   createForm?.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!requireUser()) return;
-    const input = createForm.elements.title, button = createForm.querySelector('button');
-    const title = input.value.trim();
-    if (!title) return;
+    const input = createForm.querySelector('input[name="title"]');
+    const button = createForm.querySelector('button[type="submit"]');
+    const title = String(input?.value || '').trim();
+    if (!title) { input?.focus(); return; }
+    if (title.length > 100) { say('List name must be 100 characters or fewer.', true); return; }
     button.disabled = true;
+    const originalLabel = button.textContent;
+    button.textContent = 'Creating…';
     try {
-      const created = await client.from('one_shared_quick_lists').insert({ title, created_by: user.id }).select('id').single();
+      // Re-read the session at submit time. The initial page load can still be
+      // resolving auth when a user submits the form.
+      const auth = await client.auth.getSession();
+      if (auth.error) throw auth.error;
+      user = auth.data?.session?.user || null;
+      if (!user) {
+        say('Sign in with your One account to create a Quick List.', true);
+        document.querySelector('#one-signin')?.click();
+        return;
+      }
+      const created = await client.from('one_shared_quick_lists')
+        .insert({ title, created_by: user.id }).select('id').single();
       if (created.error) throw created.error;
-      const membership = await client.from('one_shared_quick_list_members').insert({ list_id: created.data.id, user_id: user.id, role: 'owner' });
+      const membership = await client.from('one_shared_quick_list_members')
+        .insert({ list_id: created.data.id, user_id: user.id, role: 'owner' });
       if (membership.error) {
-        await client.from('one_shared_quick_lists').delete().eq('id', created.data.id);
+        const cleanup = await client.from('one_shared_quick_lists').delete().eq('id', created.data.id);
+        if (cleanup.error) console.warn('Quick List bootstrap cleanup failed:', cleanup.error.message);
         throw membership.error;
       }
-      createForm.reset(); say('Quick List created. Add items and share its link.');
+      createForm.reset();
+      say('Quick List created. Add items and share its link.');
       await load();
-    } catch (error) { say(error?.message || 'Could not create this list.', true); }
-    finally { button.disabled = false; }
+    } catch (error) {
+      const message = error?.message || error?.details || 'Could not create this list. Please try again.';
+      say(message, true);
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
   });
   root.addEventListener('click', async event => {
     if (event.target.closest('[data-quick-signin]')) { document.querySelector('#one-signin')?.click(); return; }
