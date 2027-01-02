@@ -347,6 +347,18 @@ assert.match(noteRead.answer,/E2E audit unique text/i,'Notes retrieval should re
 const multiData={tasks:[],notes:[],projects:[],routines:[],expenses:[],documents:[]};
 const multiWindow={};
 vm.runInNewContext(parserSource,{window:multiWindow,Date,Intl,console,today:()=> '2026-11-16',data:multiData,persist(){},render(){},uid:(()=>{let i=0;return()=> 'multi-'+(++i)})(),dateFmt:value=>value,money:value=>'₹'+Number(value).toLocaleString('en-IN'),localStorage:{getItem(){return null},setItem(){}}});
+multiData.tasks.push({id:'existing-assignment',title:'assignment',done:false});
+const naturalCompound=multiWindow.OneCommands.executeCommand('Kal assignment complete karna, Rahul ko 500 rupee diye Friday ko yaad dilana aur project ka naam Website Redesign rakhna.');
+assert.match(naturalCompound.answer,/4 actions/i,'natural Hinglish request should split into task, lending, reminder and project actions');
+assert.equal(multiData.tasks.length,1,'task completion and reminder must both wait for confirmation');
+assert.equal(multiData.expenses.length,0,'lending must wait for confirmation');
+assert.equal(multiData.projects.length,0,'project creation must wait for confirmation');
+multiWindow.OneCommands.executeCommand('yes');
+assert.equal(multiData.tasks.find(x=>x.id==='existing-assignment').done,true,'existing task should complete after confirmation');
+assert.equal(multiData.tasks.filter(x=>x.isReminder).length,1,'reminder should be created after confirmation');
+assert.equal(multiData.expenses[0].kind,'lent','lending should be saved as a loan');
+assert.equal(multiData.projects[0].name,'Website Redesign','project should be created with its intended name');
+multiData.tasks.length=0;multiData.expenses.length=0;multiData.projects.length=0;
 const multiPreview=multiWindow.OneCommands.executeCommand('Add task finish assignment tomorrow; save note call the college; create project Website Redesign; add expense 250 for groceries');
 assert.match(multiPreview.answer,/4 actions/i,'four independent actions should be planned');
 assert.equal(multiData.tasks.length,0,'multi-action task must remain unsaved before confirmation');
