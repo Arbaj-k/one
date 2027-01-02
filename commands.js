@@ -84,6 +84,77 @@
   const conversationalQuestion=/\b(?:ky|kya|kaisa|kaisi|kaise|kaunsa|kaunsi)\b/i.test(q)&&/\b(?:hai|hain|hoga|hogi|batao|dikhao)\b/i.test(q);
   const explicitCommand=/^\s*(?:(?:please|kindly)\s+)?(?:add|create|make|save|record|log|schedule|set|remind|delete|remove|complete|finish|mark|update|change|pause|resume|task\s+add|todo\s+add)\b/i.test(q);
   if(conversationalQuestion&&!explicitCommand&&!/\b(?:batao|dikhao|show|list|display|saved|scheduled)\b/i.test(q))return {action:'question',section:null,domainIntent:null,ambiguous:false,matched:[],amount:parseAmount(query),date:null,time:null,title:'',projectName:'',query,summary:null,udhaarType:'',person:'',bulkDeleteCompletedTasks:false,repeatRule:'none',repeatDay:null};
+ const reminderCue=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena|rakhna)|set\s+(?:a\s+)?reminder|reminder\s+(?:set|laga)|briefing)\b/i.test(q);
+  const bulkDeleteCompletedTasks=/\b(?:delete|remove|hatao|hata\s+do|mita\s+do|clear|saaf\s+(?:karo|kar\s+do))\b/i.test(q)&&/\b(?:completed|complete|done|finished|ho\s+gaye|ho\s+chuke)\b/i.test(q)&&/\b(?:tasks?|kaam)\b/i.test(q);
+  const recurrence=parseRecurrence(q);
+  const workTaskAdd=/\b(?:assignment|assignments|homework|exam|exams)\b/i.test(q)&&/\b(?:add|create|make|banao|bana|jodo|daalo|dalo|set|likho|save)\b/i.test(q);
+  const taskManagementCue=/\b(?:mark|complete|finish|done|delete|remove|edit|update)\b/i.test(q)&&/\b(?:assignment|assignments|homework|exam|exams)\b/i.test(q);
+  const taskListCue=/\b(?:tasks?|todo|to do|kaam)\b/i.test(q)&&/\b(?:show|list|display|tell|batao|dikhao|pending|completed|complete|done|all|saare|saari|sabhi|mere|my|find|search|today|aaj|overdue)\b/i.test(q);
+  const routineCompletionCue=/\b(?:mark|complete|finish|done)\b.*\b(?:routine|habit|exercise|meditation|reading|walk)\b/i.test(q);
+  const explicitTaskCue=workTaskAdd||taskManagementCue||taskListCue||/\b(?:add|create|make|delete|remove|complete|finish|mark|update|change)\b.*\b(?:task|todo|assignment|homework|exam)\b/i.test(q);
+  const explicitNoteCue=/\b(?:note|notes|memo)\b/i.test(q)||/^(?:remember|yaad rakhna)\b/i.test(q)||/\b(?:what did i write|what did i save|maine .{1,70} kya save|maine .{1,70} kya likha|save this idea|remember that|note karo|likh kar rakho)\b/i.test(q);
+  const noteReadQuestion=/\b(?:what did i|what have i|what do i remember|maine .{1,90} kya (?:save|likh|note)|what did i save)\b/i.test(q);
+  const explicitUdhaarCue=/\b(?:udhaar|lent|lend|gave|given|borrowed|borrow|repaid|repayment|settle|settled|paid back|returned|return|wapas|diye|diya|liya|liye|owe(?:s)? me|how much do i owe)\b/i.test(q);
+  const explicitIncomeCue=/\b(?:income|salary|earned|earning|received|credited|kamai|mila|mili)\b/i.test(q);
+  const explicitExpenseCue=/\b(?:expense|expenses|kharcha|kharch|spent|spending|purchase|bought)\b/i.test(q);
+  const personPaymentCue=/(?:^|[^a-z0-9])paid\s+[\p{L}][\p{L}\p{M}'-]*\s+\d/iu.test(q)&&!explicitExpenseCue;
+  const domainIntent=reminderCue?'reminder':routineCompletionCue?'routine':explicitTaskCue?'task':explicitNoteCue?'note':explicitExpenseCue?'expense':explicitIncomeCue?'income':(explicitUdhaarCue||personPaymentCue)?'udhaar':null;
+  const explicitSection=domainIntent==='reminder'?'reminders':domainIntent==='routine'?'routines':domainIntent==='task'?'tasks':domainIntent==='note'?'notes':['udhaar','income','expense'].includes(domainIntent)?'money':null;
+  const det=bulkDeleteCompletedTasks?{intent:'tasks',ambiguous:false,matched:['tasks']}:explicitSection?{intent:explicitSection,ambiguous:false,matched:[explicitSection]}:detectIntent(q);
+  const planSummary=/\b(aaj ka plan|today'?s plan|plan for today|aaj kya karna hai)\b/i.test(q);
+  const weeklySpending=/\b(is hafte|iss hafte|this week|weekly)\b/i.test(q)&&/\b(kitna|kitni|kharcha|kharch|spent|spending|expenses?)\b/i.test(q);
+  const dailySpending=/\b(aaj|today)\b/i.test(q)&&/\b(kharcha|kharch|spent|spending|expense|expenses)\b/i.test(q);
+  const monthlySpending=/\b(?:this month|this month's|is month|iss month|isse month|is mahine|iss mahine|monthly|mahine ka|mahine ki)\b/i.test(q)&&/\b(?:kitna|kitni|kharcha|kharch|spent|spending|expense|expenses|total)\b/i.test(q);
+  const completeOverview=/\b(?:complete overview|full overview|my overview|mera overview|meri summary|dashboard summary)\b/i.test(q);
+  const categoryMatch=q.match(/\b(?:on|for|category)\s+(food|travel|shopping|bills|other|health)\b/i);
+  const categorySpending=!!categoryMatch&&/\b(?:how much|kitna|kitni|spent|spend|kharcha|kharch|total)\b/i.test(q);
+  const udhaarSummary=/\b(who owes me|who do i owe|how much do i owe|mere paise kis ke paas|kis se paise lene|kisko paise dene|udhaar summary)\b/i.test(q);
+  const explicitRecurringCommand=reminderCue||/\b(?:daily|every day|roz|roj|har roz|har din|weekly|every week|har hafte|monthly|every month|each month|har mahine|mahine me ek baar|mahine mein ek baar)\b/i.test(q)||/\b(?:add|create|make|save|schedule|set)\b.{0,30}\b(?:task|todo|reminder|routine|habit)\b/i.test(q);
+// A weekday alone is a lookup filter, not a task or reminder.
+if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.intent=/\b(routine|habit|walk|exercise|meditation)\b/i.test(q)?'routines':'tasks';
+  if(planSummary)det.intent='tasks';
+  const readVerb=noteReadQuestion||/\b(?:show|list|display|tell|batao|dikhao|sunao|what|which|when|where|how|kitna|kitne|kitni|kya\s+(?:set|saved|scheduled|hai))\b/i.test(q);
+  const amount=parseAmount(query);
+  const budgetExtra=/\b(?:extra\s+(?:money|paisa|paise|funds?)|ghar\s+se|family\s+se|additional\s+(?:money|funds?)|top\s*up)\b/i.test(q)&&amount>0&&/\b(?:budget|extra|money|paisa|paise|mile|mila|mili|received|got|add|include)\b/i.test(q);
+  const budgetWrite=(/\b(?:budget|monthly\s+limit|spending\s+limit)\b/i.test(q)||budgetExtra)&&amount>0;
+   const budgetBalanceQuery=/\b(?:budget|monthly\s+(?:limit|allowance)|spending\s+limit)\b/i.test(q)&&/\b(?:left|remaining|balance|baaki|bacha|bachaa|kitna|kitne|kitni|how\s+much)\b/i.test(q);
+  if(budgetExtra)det.intent='money';
+  const expenseWrite=/\b(?:spent|spend|kharch(?:a|e)?\s+(?:kiya|kiye|hua|hue)|kharch\s+kar(?:a|e)?|paid\s+for|bought)\b/i.test(q)&&amount>0;
+  const writeVerb=/\b(?:add|create|make|save|record|log|schedule|set|lagao|laga|banao|bana|jodo|daalo|dalo|yaad\s+dila)\b/i.test(q)||expenseWrite||budgetWrite;
+  const reminderControl=/\b(?:reminder|remind|yaad|briefing)\b/i.test(q)?(/\b(?:pause|paused|rok do|band karo)\b/i.test(q)?'pause':/\b(?:resume|unpause|restart|chalu karo|phir se chalao)\b/i.test(q)?'resume':/\b(?:complete|finish|mark|done|khatam)\b/i.test(q)?'complete':/\b(?:delete|remove|cancel|stop)\b/i.test(q)?'delete':null):null;
+  let action=bulkDeleteCompletedTasks?'delete':reminderControl|| (readVerb?'show':writeVerb?'add':reminderCue?'add':Object.entries(KEYWORDS.action).find(([,ws])=>ws.some(w=>fuzzy(q,w)))?.[0]||'show');
+  const explicitLoanCue=/\b(?:udhaar|lent|lend|gave|given|borrowed|borrow|repaid|repayment|settle|settled|paid back|returned|return|liya|liye|wapas)\b/i.test(q);
+  const udhaarType=personPaymentCue?'borrowed_repayment':explicitLoanCue?( /\b(?:borrowed|borrow|liya|liye|udhaar liya)\b/i.test(q)?'borrowed':/\b(?:repaid|repayment|settle|settled|paid back|returned|return|wapas)\b/i.test(q)?(/\b(?:borrowed|liya)\b/i.test(q)?'borrowed_repayment':'lent_repayment'):'lent'):'';
+  const person=(q.match(/(?:^|[^a-z0-9])to\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/(?:^|[^\p{L}\p{N}])([\p{L}][\p{L}\p{M}'-]*)\s+ko(?:$|[^\p{L}\p{N}])/iu)||q.match(/(?:^|[^a-z0-9])from\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/(?:^|[^a-z0-9])with\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/(?:^|[^a-z0-9])(?:lent|borrowed|paid|returned)\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/^\s*([\p{L}][\p{L}\p{M}'-]*)\s+(?:ne|has|have)\s+\d[\d,.]*\s+(?:rupees?|rupaye|rupay|rs)?\s*(?:wapas|return|returned|paid|bhej)/iu)||q.match(/^\s*([\p{L}][\p{L}\p{M}'-]*)\s+returned(?:$|[^\p{L}\p{N}])/iu)||[])[1]||'';
+  if((/\b(salary|income|received|credited|kamai|mila|mili|expense|kharcha|kharch|spent|paid\s+for|bought)\b/.test(q)||udhaarType)&&amount)action='add';
+  if(budgetWrite)action='add';
+  if(det.intent==='routines'&&/\b(routine|habit|daily|roz|roj|subah|raat|walk)\b/.test(q)&&!/\b(show|list|dikhao|batao|kitna|kya hai)\b/.test(q))action='add';
+  if(recurrence.repeatRule!=='none'&&explicitRecurringCommand&&!readVerb)action='add';
+  if(action==='complete'&&!det.intent)det.intent='tasks';
+  if(action==='delete'&&!det.intent)det.intent='tasks';
+  if(/\b(kitna|kitni|kitne|kya hai|how much|what is)\b/.test(q))action='show';
+  // A spend/add command may mention "aaj" and "spending/expense"; do not
+  // downgrade that write into the daily-spending read-only summary.
+   if((planSummary||weeklySpending||dailySpending||monthlySpending||completeOverview||udhaarSummary||categorySpending)&&!writeVerb&&!budgetBalanceQuery)action='summary';
+   if(budgetBalanceQuery&&!writeVerb)action='show';
+  const date=parseDate(query),time=parseTime(query);
+  let title=q
+   .replace(/\b(?:please|kindly|save this idea|remember that|add|jodo|daalo|dalo|banao|bana|create|likho|save|task|tasks|todo|assignment|assignments|homework|exam|exams|reminder|remind|yaad|dila|dilana|briefing|note|notes|project|routine|habit|paisa|paise|money|kharcha|kharch|expense|expenses|income|salary|set|schedule|kar do|karo|karna|mujhe|me|for|mere liye|mark|complete|finish|done|delete|remove|edit|update|do|this|idea)\b/gi,' ')
+   .replace(/\b(?:today|aaj|tomorrow|kal|parso|parson|daily|every day|weekly|monthly|every week|every month|every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|roz|roj|har roz|har din|subah|shaam|sham|raat|night|at|baje|am|pm|oclock|on|due|me)\b/gi,' ').replace(/^\s*to\s+/i,' ')
+   .replace(/\b(?:due|on)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/gi,' ')
+   .replace(/\b(?:on|due)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/gi,' ')
+   .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)\b/gi,' ')
+   .replace(/\b(?:pause|paused|resume|unpause|restart|complete|finish|mark|done|cancel|stop)\b/gi,' ')
+   .replace(/\s+/g,' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').trim();
+  const projectName=(q.match(/\bproject\s+([\p{L}\p{N}_-]+)/u)||[])[1]||'';
+  if(det.intent==='projects'&&/\bmilestone\b/.test(q)){const milestone=q.match(/\bmilestone\s+(.+?)\s+to\s+(.+?)\s+project\b/i);title=milestone?milestone[1].trim():'New milestone'}
+  const summary=planSummary?'today-plan':weeklySpending?'week-spending':dailySpending?'today-spending':monthlySpending?'month-spending':completeOverview?'complete-overview':udhaarSummary?'udhaar-summary':categorySpending?'category-spending':null;
+  return {action,section:det.intent,domainIntent:domainIntent||({tasks:'task',reminders:'reminder',notes:'note',money:udhaarType?'udhaar':'money'}[det.intent]||det.intent),ambiguous:det.ambiguous,matched:det.matched,amount,date,time,title,projectName,query,summary,udhaarType,person,budgetExtra,bulkDeleteCompletedTasks,...recurrence};
+ }
+
+ let pending=null, pendingReminderDraft=null, pendingExpiresAt=0, reminderDraftExpiresAt=0;
+ function answer(text,source){return {answer:text,sources:[source||'Ask One']}}
+ function executeCommandImpl(query){const q=norm(query);if(pending&&Date.now()>pendingExpiresAt){pending=null;pendingExpiresAt=0;}if(pending&&!/^(?:haan|ha|yes|y|ok|okay|theek hai|theek|kar do|confirm|proceed|nahi|na|no|n|cancel|rehne do|mat karo|stop|\d+)$/i.test(q)){pending=null;pendingExpiresAt=0;}if(pending){const p=pending;if(p.choose){const n=Number(q);if(!Number.isInteger(n)||n<1||n>p.choose.length)return answer('Reply with a number from the list, such as 1 or 2.');const item=p.choose[n-1];pending=null;if(p.action==='delete'){pending={apply:()=>{const before=(data[p.collection]||[]).slice();data[p.collection]=(data[p.collection]||[]).filter(x=>x.id!==item.id);persist();window.OneCommandsUndo=()=>{data[p.collection]=before;persist();render()};window.OneCommandsShowUndo?.();render()},done:'Deleted '+(item.title||item.name||item.description)};return answer('Delete this item: "'+(item.title||item.name||item.description)+'"? Reply YES or NO.')}if(p.action==='complete'&&p.collection==='tasks'){pending={apply:()=>{const before={...item};item.done=true;item.completedAt=Date.now();item.updated=Date.now();persist();window.OneCommandsUndo=()=>{for(const key of Object.keys(item))if(!(key in before))delete item[key];Object.assign(item,before);persist();render()};window.OneCommandsShowUndo?.();render()},done:'Completed '+item.title};return answer('Mark "'+item.title+'" complete? Reply YES or NO.')}return answer(item.title||item.name||item.description||'Selected item')}pending=null;if(/^(haan|ha|yes|y|ok|okay|theek hai|theek|confirm|kar do|proceed)$/.test(q)){p.apply();return answer(p.done,'Ask One')}if(/^(nahi|na|no|n|cancel|rehne do|mat karo|stop)$/.test(q))return answer('Cancelled. No changes were made.');pending=p;return answer('Reply YES or NO to confirm the pending action.')}
   // General multi-action planner: split a natural-language request into atomic,
   // independently validated workspace actions, then apply all of them together.
   function splitActionParts(input){
@@ -184,77 +255,6 @@
    pendingExpiresAt=Date.now()+120000;
    return answer('I found '+multiPlan.actions.length+' actions:\n'+lines+'\n\nReply YES to execute all or NO to cancel all. Nothing has been saved yet.','Ask One');
   }
- const reminderCue=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena|rakhna)|set\s+(?:a\s+)?reminder|reminder\s+(?:set|laga)|briefing)\b/i.test(q);
-  const bulkDeleteCompletedTasks=/\b(?:delete|remove|hatao|hata\s+do|mita\s+do|clear|saaf\s+(?:karo|kar\s+do))\b/i.test(q)&&/\b(?:completed|complete|done|finished|ho\s+gaye|ho\s+chuke)\b/i.test(q)&&/\b(?:tasks?|kaam)\b/i.test(q);
-  const recurrence=parseRecurrence(q);
-  const workTaskAdd=/\b(?:assignment|assignments|homework|exam|exams)\b/i.test(q)&&/\b(?:add|create|make|banao|bana|jodo|daalo|dalo|set|likho|save)\b/i.test(q);
-  const taskManagementCue=/\b(?:mark|complete|finish|done|delete|remove|edit|update)\b/i.test(q)&&/\b(?:assignment|assignments|homework|exam|exams)\b/i.test(q);
-  const taskListCue=/\b(?:tasks?|todo|to do|kaam)\b/i.test(q)&&/\b(?:show|list|display|tell|batao|dikhao|pending|completed|complete|done|all|saare|saari|sabhi|mere|my|find|search|today|aaj|overdue)\b/i.test(q);
-  const routineCompletionCue=/\b(?:mark|complete|finish|done)\b.*\b(?:routine|habit|exercise|meditation|reading|walk)\b/i.test(q);
-  const explicitTaskCue=workTaskAdd||taskManagementCue||taskListCue||/\b(?:add|create|make|delete|remove|complete|finish|mark|update|change)\b.*\b(?:task|todo|assignment|homework|exam)\b/i.test(q);
-  const explicitNoteCue=/\b(?:note|notes|memo)\b/i.test(q)||/^(?:remember|yaad rakhna)\b/i.test(q)||/\b(?:what did i write|what did i save|maine .{1,70} kya save|maine .{1,70} kya likha|save this idea|remember that|note karo|likh kar rakho)\b/i.test(q);
-  const noteReadQuestion=/\b(?:what did i|what have i|what do i remember|maine .{1,90} kya (?:save|likh|note)|what did i save)\b/i.test(q);
-  const explicitUdhaarCue=/\b(?:udhaar|lent|lend|gave|given|borrowed|borrow|repaid|repayment|settle|settled|paid back|returned|return|wapas|diye|diya|liya|liye|owe(?:s)? me|how much do i owe)\b/i.test(q);
-  const explicitIncomeCue=/\b(?:income|salary|earned|earning|received|credited|kamai|mila|mili)\b/i.test(q);
-  const explicitExpenseCue=/\b(?:expense|expenses|kharcha|kharch|spent|spending|purchase|bought)\b/i.test(q);
-  const personPaymentCue=/(?:^|[^a-z0-9])paid\s+[\p{L}][\p{L}\p{M}'-]*\s+\d/iu.test(q)&&!explicitExpenseCue;
-  const domainIntent=reminderCue?'reminder':routineCompletionCue?'routine':explicitTaskCue?'task':explicitNoteCue?'note':explicitExpenseCue?'expense':explicitIncomeCue?'income':(explicitUdhaarCue||personPaymentCue)?'udhaar':null;
-  const explicitSection=domainIntent==='reminder'?'reminders':domainIntent==='routine'?'routines':domainIntent==='task'?'tasks':domainIntent==='note'?'notes':['udhaar','income','expense'].includes(domainIntent)?'money':null;
-  const det=bulkDeleteCompletedTasks?{intent:'tasks',ambiguous:false,matched:['tasks']}:explicitSection?{intent:explicitSection,ambiguous:false,matched:[explicitSection]}:detectIntent(q);
-  const planSummary=/\b(aaj ka plan|today'?s plan|plan for today|aaj kya karna hai)\b/i.test(q);
-  const weeklySpending=/\b(is hafte|iss hafte|this week|weekly)\b/i.test(q)&&/\b(kitna|kitni|kharcha|kharch|spent|spending|expenses?)\b/i.test(q);
-  const dailySpending=/\b(aaj|today)\b/i.test(q)&&/\b(kharcha|kharch|spent|spending|expense|expenses)\b/i.test(q);
-  const monthlySpending=/\b(?:this month|this month's|is month|iss month|isse month|is mahine|iss mahine|monthly|mahine ka|mahine ki)\b/i.test(q)&&/\b(?:kitna|kitni|kharcha|kharch|spent|spending|expense|expenses|total)\b/i.test(q);
-  const completeOverview=/\b(?:complete overview|full overview|my overview|mera overview|meri summary|dashboard summary)\b/i.test(q);
-  const categoryMatch=q.match(/\b(?:on|for|category)\s+(food|travel|shopping|bills|other|health)\b/i);
-  const categorySpending=!!categoryMatch&&/\b(?:how much|kitna|kitni|spent|spend|kharcha|kharch|total)\b/i.test(q);
-  const udhaarSummary=/\b(who owes me|who do i owe|how much do i owe|mere paise kis ke paas|kis se paise lene|kisko paise dene|udhaar summary)\b/i.test(q);
-  const explicitRecurringCommand=reminderCue||/\b(?:daily|every day|roz|roj|har roz|har din|weekly|every week|har hafte|monthly|every month|each month|har mahine|mahine me ek baar|mahine mein ek baar)\b/i.test(q)||/\b(?:add|create|make|save|schedule|set)\b.{0,30}\b(?:task|todo|reminder|routine|habit)\b/i.test(q);
-// A weekday alone is a lookup filter, not a task or reminder.
-if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.intent=/\b(routine|habit|walk|exercise|meditation)\b/i.test(q)?'routines':'tasks';
-  if(planSummary)det.intent='tasks';
-  const readVerb=noteReadQuestion||/\b(?:show|list|display|tell|batao|dikhao|sunao|what|which|when|where|how|kitna|kitne|kitni|kya\s+(?:set|saved|scheduled|hai))\b/i.test(q);
-  const amount=parseAmount(query);
-  const budgetExtra=/\b(?:extra\s+(?:money|paisa|paise|funds?)|ghar\s+se|family\s+se|additional\s+(?:money|funds?)|top\s*up)\b/i.test(q)&&amount>0&&/\b(?:budget|extra|money|paisa|paise|mile|mila|mili|received|got|add|include)\b/i.test(q);
-  const budgetWrite=(/\b(?:budget|monthly\s+limit|spending\s+limit)\b/i.test(q)||budgetExtra)&&amount>0;
-   const budgetBalanceQuery=/\b(?:budget|monthly\s+(?:limit|allowance)|spending\s+limit)\b/i.test(q)&&/\b(?:left|remaining|balance|baaki|bacha|bachaa|kitna|kitne|kitni|how\s+much)\b/i.test(q);
-  if(budgetExtra)det.intent='money';
-  const expenseWrite=/\b(?:spent|spend|kharch(?:a|e)?\s+(?:kiya|kiye|hua|hue)|kharch\s+kar(?:a|e)?|paid\s+for|bought)\b/i.test(q)&&amount>0;
-  const writeVerb=/\b(?:add|create|make|save|record|log|schedule|set|lagao|laga|banao|bana|jodo|daalo|dalo|yaad\s+dila)\b/i.test(q)||expenseWrite||budgetWrite;
-  const reminderControl=/\b(?:reminder|remind|yaad|briefing)\b/i.test(q)?(/\b(?:pause|paused|rok do|band karo)\b/i.test(q)?'pause':/\b(?:resume|unpause|restart|chalu karo|phir se chalao)\b/i.test(q)?'resume':/\b(?:complete|finish|mark|done|khatam)\b/i.test(q)?'complete':/\b(?:delete|remove|cancel|stop)\b/i.test(q)?'delete':null):null;
-  let action=bulkDeleteCompletedTasks?'delete':reminderControl|| (readVerb?'show':writeVerb?'add':reminderCue?'add':Object.entries(KEYWORDS.action).find(([,ws])=>ws.some(w=>fuzzy(q,w)))?.[0]||'show');
-  const explicitLoanCue=/\b(?:udhaar|lent|lend|gave|given|borrowed|borrow|repaid|repayment|settle|settled|paid back|returned|return|liya|liye|wapas)\b/i.test(q);
-  const udhaarType=personPaymentCue?'borrowed_repayment':explicitLoanCue?( /\b(?:borrowed|borrow|liya|liye|udhaar liya)\b/i.test(q)?'borrowed':/\b(?:repaid|repayment|settle|settled|paid back|returned|return|wapas)\b/i.test(q)?(/\b(?:borrowed|liya)\b/i.test(q)?'borrowed_repayment':'lent_repayment'):'lent'):'';
-  const person=(q.match(/(?:^|[^a-z0-9])to\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/(?:^|[^\p{L}\p{N}])([\p{L}][\p{L}\p{M}'-]*)\s+ko(?:$|[^\p{L}\p{N}])/iu)||q.match(/(?:^|[^a-z0-9])from\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/(?:^|[^a-z0-9])with\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/(?:^|[^a-z0-9])(?:lent|borrowed|paid|returned)\s+([\p{L}][\p{L}\p{M}'-]*)/iu)||q.match(/^\s*([\p{L}][\p{L}\p{M}'-]*)\s+(?:ne|has|have)\s+\d[\d,.]*\s+(?:rupees?|rupaye|rupay|rs)?\s*(?:wapas|return|returned|paid|bhej)/iu)||q.match(/^\s*([\p{L}][\p{L}\p{M}'-]*)\s+returned(?:$|[^\p{L}\p{N}])/iu)||[])[1]||'';
-  if((/\b(salary|income|received|credited|kamai|mila|mili|expense|kharcha|kharch|spent|paid\s+for|bought)\b/.test(q)||udhaarType)&&amount)action='add';
-  if(budgetWrite)action='add';
-  if(det.intent==='routines'&&/\b(routine|habit|daily|roz|roj|subah|raat|walk)\b/.test(q)&&!/\b(show|list|dikhao|batao|kitna|kya hai)\b/.test(q))action='add';
-  if(recurrence.repeatRule!=='none'&&explicitRecurringCommand&&!readVerb)action='add';
-  if(action==='complete'&&!det.intent)det.intent='tasks';
-  if(action==='delete'&&!det.intent)det.intent='tasks';
-  if(/\b(kitna|kitni|kitne|kya hai|how much|what is)\b/.test(q))action='show';
-  // A spend/add command may mention "aaj" and "spending/expense"; do not
-  // downgrade that write into the daily-spending read-only summary.
-   if((planSummary||weeklySpending||dailySpending||monthlySpending||completeOverview||udhaarSummary||categorySpending)&&!writeVerb&&!budgetBalanceQuery)action='summary';
-   if(budgetBalanceQuery&&!writeVerb)action='show';
-  const date=parseDate(query),time=parseTime(query);
-  let title=q
-   .replace(/\b(?:please|kindly|save this idea|remember that|add|jodo|daalo|dalo|banao|bana|create|likho|save|task|tasks|todo|assignment|assignments|homework|exam|exams|reminder|remind|yaad|dila|dilana|briefing|note|notes|project|routine|habit|paisa|paise|money|kharcha|kharch|expense|expenses|income|salary|set|schedule|kar do|karo|karna|mujhe|me|for|mere liye|mark|complete|finish|done|delete|remove|edit|update|do|this|idea)\b/gi,' ')
-   .replace(/\b(?:today|aaj|tomorrow|kal|parso|parson|daily|every day|weekly|monthly|every week|every month|every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|roz|roj|har roz|har din|subah|shaam|sham|raat|night|at|baje|am|pm|oclock|on|due|me)\b/gi,' ').replace(/^\s*to\s+/i,' ')
-   .replace(/\b(?:due|on)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/gi,' ')
-   .replace(/\b(?:on|due)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b/gi,' ')
-   .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)\b/gi,' ')
-   .replace(/\b(?:pause|paused|resume|unpause|restart|complete|finish|mark|done|cancel|stop)\b/gi,' ')
-   .replace(/\s+/g,' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,'').trim();
-  const projectName=(q.match(/\bproject\s+([\p{L}\p{N}_-]+)/u)||[])[1]||'';
-  if(det.intent==='projects'&&/\bmilestone\b/.test(q)){const milestone=q.match(/\bmilestone\s+(.+?)\s+to\s+(.+?)\s+project\b/i);title=milestone?milestone[1].trim():'New milestone'}
-  const summary=planSummary?'today-plan':weeklySpending?'week-spending':dailySpending?'today-spending':monthlySpending?'month-spending':completeOverview?'complete-overview':udhaarSummary?'udhaar-summary':categorySpending?'category-spending':null;
-  return {action,section:det.intent,domainIntent:domainIntent||({tasks:'task',reminders:'reminder',notes:'note',money:udhaarType?'udhaar':'money'}[det.intent]||det.intent),ambiguous:det.ambiguous,matched:det.matched,amount,date,time,title,projectName,query,summary,udhaarType,person,budgetExtra,bulkDeleteCompletedTasks,...recurrence};
- }
-
- let pending=null, pendingReminderDraft=null, pendingExpiresAt=0, reminderDraftExpiresAt=0;
- function answer(text,source){return {answer:text,sources:[source||'Ask One']}}
- function executeCommandImpl(query){const q=norm(query);if(pending&&Date.now()>pendingExpiresAt){pending=null;pendingExpiresAt=0;}if(pending&&!/^(?:haan|ha|yes|y|ok|okay|theek hai|theek|kar do|confirm|proceed|nahi|na|no|n|cancel|rehne do|mat karo|stop|\d+)$/i.test(q)){pending=null;pendingExpiresAt=0;}if(pending){const p=pending;if(p.choose){const n=Number(q);if(!Number.isInteger(n)||n<1||n>p.choose.length)return answer('Reply with a number from the list, such as 1 or 2.');const item=p.choose[n-1];pending=null;if(p.action==='delete'){pending={apply:()=>{const before=(data[p.collection]||[]).slice();data[p.collection]=(data[p.collection]||[]).filter(x=>x.id!==item.id);persist();window.OneCommandsUndo=()=>{data[p.collection]=before;persist();render()};window.OneCommandsShowUndo?.();render()},done:'Deleted '+(item.title||item.name||item.description)};return answer('Delete this item: "'+(item.title||item.name||item.description)+'"? Reply YES or NO.')}if(p.action==='complete'&&p.collection==='tasks'){pending={apply:()=>{const before={...item};item.done=true;item.completedAt=Date.now();item.updated=Date.now();persist();window.OneCommandsUndo=()=>{for(const key of Object.keys(item))if(!(key in before))delete item[key];Object.assign(item,before);persist();render()};window.OneCommandsShowUndo?.();render()},done:'Completed '+item.title};return answer('Mark "'+item.title+'" complete? Reply YES or NO.')}return answer(item.title||item.name||item.description||'Selected item')}pending=null;if(/^(haan|ha|yes|y|ok|okay|theek hai|theek|confirm|kar do|proceed)$/.test(q)){p.apply();return answer(p.done,'Ask One')}if(/^(nahi|na|no|n|cancel|rehne do|mat karo|stop)$/.test(q))return answer('Cancelled. No changes were made.');pending=p;return answer('Reply YES or NO to confirm the pending action.')}
  if(/\b(?:delete|remove|hatao|hata\s+do|mita\s+do|clear|saaf\s+(?:karo|kar\s+do))\b/i.test(q)&&/\b(?:completed|complete|done|finished|ho\s+gaye|ho\s+chuke)\b/i.test(q)&&/\b(?:tasks?|kaam)\b/i.test(q)){
   const isCompleted=item=>!!item&&(item.done===true||item.completed===true||String(item.status||'').toLowerCase()==='completed');
   const completed=(data.tasks||[]).filter(isCompleted);
