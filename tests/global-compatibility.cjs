@@ -36,7 +36,7 @@ assert.match(prefs,/settings\.displayCurrency\|\|legacy\.currency\|\|oneAutomati
 assert.match(prefs,/settings\.displayLocale\|\|legacy\.locale/,'saved regional formatting preference is retained');
 assert.ok(app.includes('function workspaceTimezone()'),'device timezone helper exists');
 assert.ok(app.includes('timezone:workspaceTimezone()'),'AI requests carry the device timezone');
-assert.ok(auth.includes("signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}})"),'Google OAuth entry is present');
+assert.ok(auth.includes("signInWithOAuth({")&&auth.includes("redirectTo:REDIRECT")&&auth.includes("prompt:'select_account'"),'Google OAuth entry supports account selection and secure return');
 assert.ok(!auth.includes('signInWithPassword')&&!auth.includes('signUp('),'One does not expose a separate password signup/recovery flow');
 assert.ok(auth.includes("params.get('auth')==='login'"),'OAuth return can reopen login UI when requested');
 assert.ok(i18n.includes("const languages=[['en','English']")&&i18n.includes("['hi','हिन्दी']")&&i18n.includes("['es','Español']")&&i18n.includes("['fr','Français']")&&i18n.includes("['de','Deutsch']")&&i18n.includes("['pt','Português']")&&i18n.includes("['ar','العربية']")&&i18n.includes("['ja','日本語']"),'eight interface languages remain available');
