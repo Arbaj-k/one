@@ -284,7 +284,7 @@ assert.ok(source.includes('const asksDocumentField='), 'Generic document field q
 assert.ok(source.includes('if(isSpendingAmountQuestion(query)&&!targetDocId&&!explicitMoneyWriteIntent)'), 'Money summary shortcut must not intercept explicit expense/income writes or selected document questions');
 // Authentication input normalization and request-scoped destructive endpoint responses.
 const deleteSource=fs.readFileSync('supabase/functions/account-delete/index.ts','utf8');
-assert.ok(authSource.includes("signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}})"), 'Google-only auth must retain the Supabase OAuth redirect');
+assert.ok(authSource.includes("signInWithOAuth({")&&authSource.includes("redirectTo:REDIRECT")&&authSource.includes("prompt:'select_account'"), 'Google-only auth must retain the Supabase OAuth redirect and account-selection prompt');
 assert.ok(!authSource.includes('signInWithPassword')&&!authSource.includes('signUp('), 'Google-only auth must not expose email/password login or signup');
 assert.ok(!authSource.includes('one-auth-form'), 'Google-only auth must not render email/password inputs');
 assert.ok(!deleteSource.includes('activeRequest'), 'Account deletion must not share mutable request state across concurrent invocations');
