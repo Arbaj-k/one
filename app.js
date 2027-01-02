@@ -71,7 +71,7 @@ const oneRouteModuleAssets={
  collaboration:[['collaboration.js?v=20261229-shared-checkin1','__oneCollaborationLoaded']],
  profile:[['profile.js','__oneProfileLoaded']],
  analytics:[['analytics.js','__oneAnalyticsLoaded']],
- expenses:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
+ expenses:[['loan-sharing.js?v=20270102-english-loans2','__oneLoanSharingLoaded']],
  spending:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
  income:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
  udhaar:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
