@@ -37,6 +37,9 @@ assert.ok(widgets.includes('"task_complete" ->'), 'Pending recurring task comple
 assert.ok(widgets.includes('op.optString("type") == "task_toggle" || op.optString("type") == "task_complete"'), 'A task completion queued during another sync must remain visible in the encrypted cache');
 assert.ok(widgets.includes('widget_pending_ops'), 'Offline widget actions must be queued for replay');
 assert.ok(widgets.includes('"note_add"') && widgets.includes('"expense_add"'), 'Queued note and expense mutations must be replayable');
+assert.ok(widgets.includes('private suspend fun saveLocalFirst('), 'Android notes and expenses must save to encrypted local storage before network sync');
+assert.ok(widgets.includes('"type", "note_add"') && widgets.includes('"type", "expense_add"'), 'Notes and expenses must be queued with replayable operation types');
+assert.ok(api.includes('WidgetData.addNote(context, title, content)'), 'Quick Capture must use the offline-first encrypted note queue');
 assert.ok(widgets.includes('setChronometerCountDown(R.id.widget_chronometer, true)'), 'Focus widget must use a native countdown chronometer');
 assert.ok(widgets.includes('onAppWidgetOptionsChanged'), 'Widget layouts must respond when the launcher resizes them');
 assert.ok(layout.includes('@+id/widget_action') && layout.includes('@+id/widget_secondary'), 'Widget actions must have visible controls');
