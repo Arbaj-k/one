@@ -143,3 +143,9 @@ body.kuro #page-content .quick-list-flat-items>li:has(input:checked)>label span 
 @media(prefers-reduced-motion:reduce){.quick-list-spinner,.quick-list-skeleton i{animation:none}}
 body.kuro #page-content .quick-list-loading{background:#fff;color:#172033;border-color:#d9e0e8}
 body.kuro #page-content .quick-list-loading p{color:#667085}
+
+/* Quick Lists: destructive action is clearly separated from sharing controls. */
+.quick-list-owner-actions .quick-list-delete-list{border-color:#d92d20;color:#b42318;background:transparent}
+.quick-list-owner-actions .quick-list-delete-list:hover{background:#fff1f0;border-color:#b42318}
+.quick-list-owner-actions .quick-list-delete-list:disabled{opacity:.6;cursor:wait}
+body.kuro #page-content .quick-list-owner-actions .quick-list-delete-list{color:#b42318!important;-webkit-text-fill-color:#b42318!important;border-color:#d92d20!important}
