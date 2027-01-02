@@ -181,7 +181,7 @@ if(!det.intent&&recurrence.repeatRule!=='none'&&explicitRecurringCommand)det.int
   function buildAtomicAction(part){
    const raw=String(part||'').trim(),q=norm(raw),p=parseCommand(raw);
    const moneyAmount=parseAmount(raw),personMatch=raw.match(/(?:^|[^\p{L}\p{N}])([\p{L}][\p{L}\p{M}'-]*)\s+ko\b/iu)||raw.match(/\b(?:to|from|lent|borrowed|paid|returned)\s+([\p{L}][\p{L}\p{M}'-]*)/iu);
-   const person=String(p.person||personMatch?.[1]||'').trim();
+   const person=String(p.person||personMatch?.[1]||'').trim().replace(/^./,ch=>ch.toUpperCase());
    const hasReminder=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena)|set\s+(?:a\s+)?reminder|briefing)\b/i.test(q);
    const lending=/\b(?:udhaar|lent|lend|gave|given|diye|diya)\b/i.test(q)&&moneyAmount>0&&!!person;
    const income=/\b(?:income|salary|received|credited|earned|kamai|mila|mili)\b/i.test(q)&&moneyAmount>0;
