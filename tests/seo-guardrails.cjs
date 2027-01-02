@@ -120,7 +120,7 @@ for (const [urlPath, filePath] of publicPages) {
   assert.match(page, /<meta[^>]+name=["']robots["'][^>]*content=["']index[, ]*follow/i, filePath + ' must be indexable');
   assert.ok(page.includes('rel="canonical" href="' + canonical + '"'), filePath + ' self canonical');
   assert.ok(xmlUrls.includes(canonical), 'missing public URL in XML sitemap: ' + canonical);
-  const relativeLink = urlPath === '' ? 'href="./"' : 'href="' + urlPath + '"';
+  const relativeLink = urlPath === '' ? 'href="/"' : 'href="' + urlPath + '"';
   assert.ok(files.sitemapHtml.includes(relativeLink), 'missing public URL in HTML sitemap: ' + canonical);
 }
 assert.ok(!xmlUrls.some(url => /google[0-9a-f]+\.html|404\.html/i.test(url)), 'verification and error pages must not be in sitemap');
