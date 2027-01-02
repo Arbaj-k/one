@@ -276,3 +276,18 @@ html body #page-content .daily-planner-reference .daily-empty-add-task{display:i
  .topbar-locale-menu{position:static}
  .topbar-locale-popover{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);right:12px;left:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 88px);z-index:9999}
 }
+
+
+/* First-run home guidance: compact, responsive and quiet beside daily work. */
+.home-start-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1.05fr);gap:22px;align-items:center;margin:2px 0 4px;padding:clamp(18px,2.5vw,26px);background:linear-gradient(135deg,var(--surface,#fff),var(--surface-2,rgba(120,130,150,.06)))}
+.home-start-eyebrow{display:block;margin-bottom:8px;color:var(--muted,#777);font-size:10px;font-weight:750;letter-spacing:.12em}
+.home-start-copy h2{margin:0;font-size:clamp(19px,2.2vw,25px);letter-spacing:-.035em}
+.home-start-copy p{max-width:440px;margin:8px 0 0;color:var(--muted,#777);font-size:13px;line-height:1.55}
+.home-start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.home-start-grid button{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:6px;padding:13px 11px;border:1px solid var(--line,var(--border,#ddd));border-radius:13px;background:var(--surface,#fff);color:var(--ink,inherit);text-align:left;cursor:pointer}
+.home-start-grid button:hover{border-color:var(--blue,#526fe8);background:var(--surface-2,rgba(100,120,180,.06))}
+.home-start-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:var(--surface-2,rgba(100,120,180,.09));font-size:15px}
+.home-start-grid b{font-size:12px}
+.home-start-grid small{color:var(--muted,#777);font-size:10px;line-height:1.35}
+@media(max-width:760px){.home-start-card{grid-template-columns:1fr;gap:15px}.home-start-grid{gap:7px}.home-start-grid button{padding:11px 8px}.home-start-grid small{font-size:9px}}
+@media(max-width:420px){.home-start-grid{grid-template-columns:1fr}.home-start-grid button{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:9px}.home-start-grid .home-start-icon{grid-row:span 2}.home-start-grid small{grid-column:2}}
