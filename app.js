@@ -1687,7 +1687,7 @@ function createNextMonthlySplitBill(id){
  const userName=String(cloudUser?.user_metadata?.full_name||cloudUser?.user_metadata?.name||cloudUser?.email?.split('@')[0]||'You').trim();
  const payerIsUser=normalizeLoanPerson(bill.payer)===normalizeLoanPerson(userName)||normalizeLoanPerson(bill.payer)==='you';
  if(payerIsUser){bill.participants.filter(p=>normalizeLoanPerson(p.name)!==normalizeLoanPerson(userName)&&Number(p.share)>0).forEach(p=>data.expenses.push({id:uid(),description:'Split bill · '+bill.title,amount:p.share,category:'Udhaar',date,kind:'lent',person:p.name,splitBillId:billId,source:'split-bill',updated:now,created:now}))}
- else{const own=bill.participants.find(p=>normalizeLoanPerson(p.name)===normalizeLoanPerson(userName)||normalizeLoanPerson(p.name)==='you');if(own?.share>0)data.expenses.push({id:uid(),description:'Split bill · '+bill.title,amount:own.share,category:'Udhaar',date,kind:'borrowed',person:bill.payer,splitBillId:billId,source:'split-bill',updated:now,created:now}))}
+ else{const own=bill.participants.find(p=>normalizeLoanPerson(p.name)===normalizeLoanPerson(userName)||normalizeLoanPerson(p.name)==='you');if(own?.share>0)data.expenses.push({id:uid(),description:'Split bill · '+bill.title,amount:own.share,category:'Udhaar',date,kind:'borrowed',person:bill.payer,splitBillId:billId,source:'split-bill',updated:now,created:now})}
  persist();render();toast('Next month’s shared bill created and added to Money & Udhaar');
 }
 function saveSplitBill(form){
