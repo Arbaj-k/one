@@ -490,7 +490,8 @@ assert.ok(engagementSource.includes('Your planned work is complete for today.'),
 assert.ok(engagementSource.includes('Is this focus useful?'), 'Personalization should include relevance feedback');
 assert.ok(engagementSource.includes(' tasks completed · '), 'Progress should reflect completed work, not app opens');
 assert.ok(engagementSource.includes('window.OneEngagement={mount}'), 'Engagement module should expose its dashboard mount');
-assert.ok(engagementWorker.includes('"./engagement.js"')&&engagementWorker.includes('"./engagement.css"'), 'Engagement assets should be precached for PWA use');
+assert.ok(!engagementWorker.includes('"./engagement.js"')&&!engagementWorker.includes('"./engagement.css"'), 'On-demand engagement assets should not be downloaded during initial service-worker precache');
+assert.ok(engagementWorker.includes('c.put(r,response.clone())') && engagementWorker.includes('c.match(r,{ignoreSearch:true})'), 'On-demand engagement assets should remain available through runtime offline caching');
 assert.ok(engagementCss.includes('.one-momentum-goals'), 'Personalized goal choices should be styled');
 
 // Multilingual interface engine: explicit language selection, fallback, RTL and offline asset coverage.
