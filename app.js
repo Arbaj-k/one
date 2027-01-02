@@ -209,7 +209,7 @@ async function purgeUserLocalData(userId){
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
   });db.close();
  }catch(error){console.warn("Operation failed; diagnostic details redacted.");throw error}
- for(const suffix of ['', '-last-good','-pending-cloud','-idb-migrated-at','-sync-meta','-sync-meta-'+userId]){try{localStorage.removeItem(key+suffix)}catch(_){}}
+ for(const suffix of ['', '-last-good','-pending-cloud','-local-saved-at','-idb-migrated-at','-sync-meta','-sync-meta-'+userId]){try{localStorage.removeItem(key+suffix)}catch(_){}}
  return true;
 }
 function openAIFileDB(){
@@ -395,8 +395,14 @@ async function restoreWorkspaceFromIndexedDB(){
   const restored=migrateData(saved.data),serialized=JSON.stringify(restored);
   // Recover only when the active localStorage copy is missing or unreadable.
   // The IndexedDB snapshot is a safety copy, not a replacement for a newer readable copy.
-  localStorage.setItem(workspaceStorageKey(),serialized);
-  localStorage.setItem(workspaceStorageKey()+'-last-good',serialized);
+  try{
+   localStorage.setItem(workspaceStorageKey(),serialized);
+   localStorage.setItem(workspaceStorageKey()+'-last-good',serialized);
+   localStorage.setItem(workspaceStorageKey()+'-local-saved-at',String(saved.savedAt||Date.now()));
+  }catch(storageError){
+   window.studentBrainStorageHealth={state:'recovered',message:'Workspace recovered from encrypted local storage; browser storage is full.'};
+   return restored;
+  }
   window.studentBrainStorageHealth={state:'recovered',message:'Workspace recovered from its local safety copy'};
   return restored;
  }catch(err){
@@ -456,8 +462,13 @@ function cloudStatus(message){
 function setCloudMode(mode,error=''){cloudMode=mode;cloudLastError=error;cloudStatus();saveSyncMeta()}
 function writeLocalWorkspace(snapshot){
  const serialized=JSON.stringify(migrateData(snapshot));
- localStorage.setItem(workspaceStorageKey(),serialized);
- localStorage.setItem(workspaceStorageKey()+'-last-good',serialized);
+ try{
+  localStorage.setItem(workspaceStorageKey(),serialized);
+  localStorage.setItem(workspaceStorageKey()+'-last-good',serialized);
+  localStorage.setItem(workspaceStorageKey()+'-local-saved-at',String(Date.now()));
+ }catch(storageError){
+  window.studentBrainStorageHealth={state:'warning',message:'Browser storage is full; using the encrypted IndexedDB workspace copy.'};
+ }
  return saveWorkspaceSnapshot(JSON.parse(serialized));
 }
 function workspaceTimestamp(value){
@@ -572,6 +583,7 @@ function persist(){
   let localSaved=false,storageError=null;
   try{
    localStorage.setItem(workspaceStorageKey(),snapshot);
+   localStorage.setItem(workspaceStorageKey()+'-local-saved-at',String(Date.now()));
    localSaved=true;
    try{localStorage.setItem(workspaceStorageKey()+'-last-good',snapshot)}catch(_){try{localStorage.removeItem(workspaceStorageKey()+'-last-good')}catch(__){}}
   }catch(firstError){
@@ -579,16 +591,13 @@ function persist(){
    try{
     localStorage.removeItem(workspaceStorageKey()+'-last-good');
     localStorage.setItem(workspaceStorageKey(),snapshot);
+    localStorage.setItem(workspaceStorageKey()+'-local-saved-at',String(Date.now()));
     localSaved=true;storageError=null;
    }catch(retryError){storageError=retryError}
   }
   if(localSaved){
    if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
    else setCloudMode('offline','Saved on this device. Recovery copy may need refreshing.');
-  }else{
-   console.warn("Operation failed; diagnostic details redacted.");
-   setCloudMode('error',storageError&&storageError.message||'Browser storage is unavailable.');
-   toast('Browser storage is full or unavailable. Your note was not saved; export a backup or free site storage, then try again.');
   }
   const indexedDbSave=scheduleWorkspaceSnapshot(data).then(()=>true).catch(err=>{
    console.warn("Operation failed; diagnostic details redacted.");
@@ -596,7 +605,21 @@ function persist(){
    return false;
   });
   if(cloudReady&&cloudUser)queueCloudSave();
-  return indexedDbSave.then(indexedDbSaved=>({localSaved,indexedDbSaved}));
+  return indexedDbSave.then(indexedDbSaved=>{
+   if(localSaved){
+    if(cloudReady&&cloudUser)setCloudMode(navigator.onLine?'syncing':'offline');
+    else setCloudMode('offline','Saved on this device.');
+   }else if(indexedDbSaved){
+    window.studentBrainStorageHealth={state:'recovered',message:'Saved to encrypted local workspace storage; browser storage is full.'};
+    setCloudMode('offline','Saved locally. Browser storage is full; encrypted local storage is active.');
+    toast('Saved on this device. Browser storage is full, so One used its encrypted local backup.');
+   }else{
+    console.warn("Operation failed; diagnostic details redacted.");
+    setCloudMode('error',storageError&&storageError.message||'Browser storage is unavailable.');
+    toast('Could not save this change locally. Export a backup or free site storage, then try again.');
+   }
+   return {localSaved,indexedDbSaved};
+  });
 }
 let cloudSaveDebounceTimer=null,cloudSavePending=null,cloudSaveWaiters=[];
 function queueCloudSave(){
@@ -4474,7 +4497,17 @@ function switchAccountWorkspace(user){
   lastSyncedAt=null;restoreSyncMeta(nextUserId);
   let saved=localStorage.getItem(activeWorkspaceKey);
   let recoveredFromIndexedDB=null;
-  if(!saved)recoveredFromIndexedDB=await restoreWorkspaceFromIndexedDB();
+  if(saved){
+   try{
+    const indexedCopy=await readWorkspaceSnapshot();
+    const localSavedAt=Number(localStorage.getItem(activeWorkspaceKey+'-local-saved-at')||0);
+    if(indexedCopy?.data&&localSavedAt>0&&Number(indexedCopy.savedAt||0)>localSavedAt){
+     recoveredFromIndexedDB=migrateData(indexedCopy.data);
+     saved=null;
+    }
+   }catch(storageReadError){console.warn("Operation failed; diagnostic details redacted.");}
+  }
+  if(!saved&&!recoveredFromIndexedDB)recoveredFromIndexedDB=await restoreWorkspaceFromIndexedDB();
   if(nextUserId&&!saved&&!recoveredFromIndexedDB){
    let claimedBy=null;try{claimedBy=localStorage.getItem(LEGACY_OWNER_KEY)}catch(_){}
    const legacy=localStorage.getItem(KEY+'-guest')||localStorage.getItem(KEY);
