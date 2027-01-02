@@ -84,7 +84,21 @@
   const conversationalQuestion=/\b(?:ky|kya|kaisa|kaisi|kaise|kaunsa|kaunsi)\b/i.test(q)&&/\b(?:hai|hain|hoga|hogi|batao|dikhao)\b/i.test(q);
   const explicitCommand=/^\s*(?:(?:please|kindly)\s+)?(?:add|create|make|save|record|log|schedule|set|remind|delete|remove|complete|finish|mark|update|change|pause|resume|task\s+add|todo\s+add)\b/i.test(q);
   if(conversationalQuestion&&!explicitCommand&&!/\b(?:batao|dikhao|show|list|display|saved|scheduled)\b/i.test(q))return {action:'question',section:null,domainIntent:null,ambiguous:false,matched:[],amount:parseAmount(query),date:null,time:null,title:'',projectName:'',query,summary:null,udhaarType:'',person:'',bulkDeleteCompletedTasks:false,repeatRule:'none',repeatDay:null};
-  const reminderCue=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena|rakhna)|set\s+(?:a\s+)?reminder|reminder\s+(?:set|laga)|briefing)\b/i.test(q);
+  // Split a combined lending + reminder sentence into two atomic actions.
+ // Both records are previewed together and committed only after one confirmation.
+ const compoundLoanReminder=norm(query).match(/^\\s*([\\p{L}][\\p{L}\\p{M}'-]*)\\s+ko\\s+(?:₹\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:rupees?|rupaye|rupay|rs\\.?)\\s+(?:diye|diya)\\b.*\\b(?:yaad\\s+dilana|yaad\\s+dila\\s+do|remind(?:\\s+me)?|set\\s+(?:a\\s+)?reminder)\\b/iu);
+ if(compoundLoanReminder){
+  const person=compoundLoanReminder[1].replace(/^./,c=>c.toUpperCase()),amount=Number(compoundLoanReminder[2].replace(/,/g,'')),due=parseDate(query);
+  if(!Number.isFinite(amount)||amount<=0)return answer('Amount samajh nahi aaya. Example: Rahul ko 500 rupee diye Friday ko yaad dilana.','Ask One');
+  if(!due)return answer('Money record ke liye person aur amount mil gaya. Reminder kis din chahiye? Example: Friday. Abhi kuch save nahi hua.','Ask One');
+  const moneyRecord={id:uid(),amount,kind:'lent',person,description:'Lent · '+person,date:today(),created:Date.now(),updated:Date.now()};
+  const reminderTitle=person+' ko ₹'+amount.toLocaleString('en-IN')+' diye';
+  const reminderRecord={id:uid(),title:reminderTitle,due,reminderTime:parseTime(query)||'09:00',priority:'Medium',category:'Briefing',taskType:'reminder',isReminder:true,repeatRule:'none',repeatDay:null,done:false,created:Date.now(),updated:Date.now(),notes:'Follow-up reminder created together with a lending record through Ask One.'};
+  pending={apply:()=>{data.expenses=Array.isArray(data.expenses)?data.expenses:[];data.tasks=Array.isArray(data.tasks)?data.tasks:[];data.expenses.push(moneyRecord);data.tasks.push(reminderRecord);persist();window.OneCommandsUndo=()=>{data.expenses=(data.expenses||[]).filter(x=>x.id!==moneyRecord.id);data.tasks=(data.tasks||[]).filter(x=>x.id!==reminderRecord.id);persist();render()};window.OneCommandsShowUndo?.();render()},done:'Saved ₹'+amount.toLocaleString('en-IN')+' lent to '+person+' and reminder for '+dateFmt(due)};
+  pendingExpiresAt=Date.now()+120000;
+  return answer('I found 2 actions:\\n1. Money · Lent ₹'+amount.toLocaleString('en-IN')+' to '+person+' · '+dateFmt(today())+'\\n2. Reminder · '+reminderTitle+' · '+dateFmt(due)+' at '+reminderRecord.reminderTime+'\\n\\nReply YES to save both or NO to cancel both. Nothing has been saved yet.','Ask One');
+ }
+ const reminderCue=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena|rakhna)|set\s+(?:a\s+)?reminder|reminder\s+(?:set|laga)|briefing)\b/i.test(q);
   const bulkDeleteCompletedTasks=/\b(?:delete|remove|hatao|hata\s+do|mita\s+do|clear|saaf\s+(?:karo|kar\s+do))\b/i.test(q)&&/\b(?:completed|complete|done|finished|ho\s+gaye|ho\s+chuke)\b/i.test(q)&&/\b(?:tasks?|kaam)\b/i.test(q);
   const recurrence=parseRecurrence(q);
   const workTaskAdd=/\b(?:assignment|assignments|homework|exam|exams)\b/i.test(q)&&/\b(?:add|create|make|banao|bana|jodo|daalo|dalo|set|likho|save)\b/i.test(q);
