@@ -37,4 +37,8 @@ assert.ok(!/user_workspaces|one_user_documents|vault|money/i.test(migration), 'Q
 const publicPage=fs.readFileSync('shared-list/index.html','utf8');
 const publicScript=fs.readFileSync('shared-list/shared-list-view.js','utf8');
 assert.ok(publicPage.includes('noindex,nofollow') && publicPage.includes('shared-list-view.js'), 'Public shared list page must be noindex and load its view');
-assert.ok(publicScript.includes("one_get_shared_quick_list_by_token") && publicScript.includes("signInWithOAuth") && publicScript.includes("postgres_changes"), 'Shared link must be viewable without login and support sign-in plus live editing');
+assert.ok(publicScript.includes("functions.invoke('shared-quick-list-view'") && publicScript.includes("signInWithOAuth") && publicScript.includes("postgres_changes"), 'Shared link must be viewable without login and support sign-in plus live editing');
+const edgeView=fs.readFileSync('supabase/functions/shared-quick-list-view/index.ts','utf8');
+assert.ok(edgeView.includes('SUPABASE_SERVICE_ROLE_KEY') && edgeView.includes('one_shared_quick_list_links') && edgeView.includes('one_shared_quick_list_items'), 'Public link viewer must return only token-authorized list data server-side');
+const lockDown=fs.readFileSync('supabase/migrations/20270102182000_move_public_quick_list_read_to_edge_function.sql','utf8');
+assert.ok(lockDown.includes('drop function if exists public.one_get_shared_quick_list_by_token'), 'Do not expose a public SECURITY DEFINER list-read RPC');
