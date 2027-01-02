@@ -621,6 +621,21 @@ function persist(){
    return {localSaved,indexedDbSaved};
   });
 }
+window.OneAddExpenseFromSharedList = async function({itemId,title,amount,category='Groceries',date}={}){
+ const cleanTitle=String(title||'').trim();
+ const value=Number(amount);
+ if(!cleanTitle||!Number.isFinite(value)||value<=0||value>10000000)throw new Error('Enter a valid expense amount.');
+ if(!Array.isArray(data.expenses))data.expenses=[];
+ if(data.expenses.some(entry=>entry.source==='shared_quick_list'&&entry.sharedQuickListItemId===String(itemId)))throw new Error('This item has already been added to Money.');
+ const now=Date.now();
+ const expense={id:typeof uid==='function'?uid():crypto.randomUUID(),description:'Shared list · '+cleanTitle,amount:Number(value.toFixed(2)),kind:'expense',category:String(category||'Groceries').trim().slice(0,60)||'Groceries',date:String(date||today()),source:'shared_quick_list',sharedQuickListItemId:String(itemId),created:now,updated:now};
+ data.expenses.unshift(expense);
+ const saved=await persist();
+ if(!saved?.localSaved&&!saved?.indexedDbSaved){data.expenses=data.expenses.filter(entry=>entry.id!==expense.id);throw new Error('Could not save this expense on this device.');}
+ render();
+ toast('Added to Money.');
+ return expense;
+};
 let cloudSaveDebounceTimer=null,cloudSavePending=null,cloudSaveWaiters=[];
 function queueCloudSave(){
  if(!cloudReady||!cloudUser||!cloudClient)return Promise.resolve();
