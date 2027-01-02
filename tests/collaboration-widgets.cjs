@@ -20,5 +20,6 @@ assert.ok(collab.includes("client.rpc('one_delete_shared_space'"), 'Space deleti
 assert.ok(collab.includes('This cannot be undone.'), 'Space deletion should warn before removing shared data');
 assert.ok(app.includes("collaboration:[['collaboration.js"), 'Collaboration script should be loaded on demand by its route');
 assert.ok(/route==='collaboration'\?ensureOneStylesheet\(['"]collaboration\.css(?:\?v=[^'"]+)?['"],['"]collaboration['"]\)/.test(app), 'Collaboration stylesheet should load with its route');
-assert.ok(fs.readFileSync('service-worker.js','utf8').includes('./collaboration.css'), 'Collaboration stylesheet should remain in the offline cache');
+const serviceWorker = fs.readFileSync('service-worker.js','utf8');
+assert.ok(/c\.put\(r,response\.clone\(\)\)/.test(serviceWorker) && /c\.match\(r,\{ignoreSearch:true\}\)/.test(serviceWorker), 'Collaboration stylesheet should be runtime-cached after its route is opened');
 console.log('Collaboration hub and dashboard widget guardrails passed.');
