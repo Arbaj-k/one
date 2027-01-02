@@ -25,6 +25,7 @@ assert.ok(/c\.put\(r,response\.clone\(\)\)/.test(serviceWorker) && /c\.match\(r,
 console.log('Collaboration hub and dashboard widget guardrails passed.');
 
 const quickLists=fs.readFileSync('shared-quick-lists.js','utf8');
+new vm.Script(quickLists, { filename: 'shared-quick-lists.js' });
 assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists2"), 'Quick Lists module must load only on the Shared route');
 assert.ok(quickLists.includes("one_shared_quick_lists") && quickLists.includes("one_shared_quick_list_links"), 'Quick Lists must support RLS-scoped list and link creation');
 assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
@@ -39,6 +40,7 @@ assert.ok(migration.includes("enable row level security") && migration.includes(
 assert.ok(!/from\\s+public\\.(user_workspaces|one_user_documents|one_money|one_vault)|join\\s+public\\.(user_workspaces|one_user_documents|one_money|one_vault)/i.test(migration), 'Quick Lists must not query personal workspace, Vault or Money tables');
 const publicPage=fs.readFileSync('shared-list/index.html','utf8');
 const publicScript=fs.readFileSync('shared-list/shared-list-view.js','utf8');
+new vm.Script(publicScript, { filename: 'shared-list/shared-list-view.js' });
 assert.ok(publicPage.includes('noindex,nofollow') && publicPage.includes('shared-list-view.js'), 'Public shared list page must be noindex and load its view');
 assert.ok(publicScript.includes("functions.invoke('shared-quick-list-view'") && publicScript.includes("functions.invoke('shared-quick-list-join'") && publicScript.includes("signInWithOAuth") && publicScript.includes("postgres_changes"), 'Shared link must be viewable without login and support sign-in plus live editing');
 const edgeView=fs.readFileSync('supabase/functions/shared-quick-list-view/index.ts','utf8');
