@@ -41,3 +41,78 @@
 .quick-list-category-tag{flex:0 0 auto;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--muted);font-size:10px;font-weight:700}
 .quick-list-flat-items>li.is-done>label span{text-decoration:line-through;color:var(--muted)}
 @media(max-width:430px){.quick-list-flat-items>li{gap:6px;padding:6px}.quick-list-category-tag{max-width:78px}.quick-list-flat-items>li>label{gap:6px;font-size:12px}}
+
+
+/* 2027-01-03: restore readable contrast in Quick Lists and workspace cards */
+body.kuro #page-content .one-quick-lists,
+body.kuro #page-content .quick-list-card,
+body.kuro #page-content .quick-list-flat-items>li,
+body.kuro #page-content .quick-list-share-result,
+body.kuro #page-content .collab-start-card,
+body.kuro #page-content .collab-space-card {
+  color:#172033!important;
+}
+body.kuro #page-content .one-quick-lists,
+body.kuro #page-content .quick-list-card,
+body.kuro #page-content .quick-list-flat-items>li,
+body.kuro #page-content .quick-list-share-result,
+body.kuro #page-content .collab-start-card,
+body.kuro #page-content .collab-space-card {
+  background:#fff!important;
+  border-color:#d9e0e8!important;
+}
+body.kuro #page-content .quick-list-flat-items>li>label,
+body.kuro #page-content .quick-list-flat-items>li>label span,
+body.kuro #page-content .quick-list-group li label,
+body.kuro #page-content .quick-list-group li label span,
+body.kuro #page-content .quick-list-card h3,
+body.kuro #page-content .quick-list-history summary,
+body.kuro #page-content .quick-list-history li,
+body.kuro #page-content .quick-list-expense,
+body.kuro #page-content .quick-list-reset,
+body.kuro #page-content .collab-start-card h2,
+body.kuro #page-content .collab-start-card p,
+body.kuro #page-content .collab-space-card h2,
+body.kuro #page-content .collab-space-card h3,
+body.kuro #page-content .collab-space-card p,
+body.kuro #page-content .collab-space-card label {
+  color:#172033!important;
+  -webkit-text-fill-color:#172033!important;
+  opacity:1!important;
+}
+body.kuro #page-content .quick-list-add input,
+body.kuro #page-content .one-quick-lists #one-quick-list-create input,
+body.kuro #page-content .quick-list-share-result input {
+  background:#fff!important;
+  color:#172033!important;
+  -webkit-text-fill-color:#172033!important;
+  border-color:#b8c2cf!important;
+}
+body.kuro #page-content .quick-list-add input::placeholder,
+body.kuro #page-content .one-quick-lists #one-quick-list-create input::placeholder {
+  color:#667085!important;
+  -webkit-text-fill-color:#667085!important;
+  opacity:1!important;
+}
+body.kuro #page-content .quick-list-category-tag {
+  background:#f1f4f8!important;
+  color:#344054!important;
+  -webkit-text-fill-color:#344054!important;
+  border-color:#d0d7e2!important;
+}
+body.kuro #page-content .collab-workspace-count,
+body.kuro #page-content .collab-space-actions .btn,
+body.kuro #page-content .collab-start-card .btn,
+body.kuro #page-content .collab-space-card .btn {
+  color:#172033!important;
+  -webkit-text-fill-color:#172033!important;
+  opacity:1!important;
+}
+body.kuro #page-content .collab-workspace-count {
+  background:#fff!important;
+  border-color:#d9e0e8!important;
+}
+body.kuro #page-content .quick-list-flat-items>li:has(input:checked)>label span {
+  color:#667085!important;
+  -webkit-text-fill-color:#667085!important;
+}
