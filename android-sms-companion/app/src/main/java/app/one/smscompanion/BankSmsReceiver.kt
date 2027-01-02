@@ -3,10 +3,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 class BankSmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -17,11 +13,7 @@ class BankSmsReceiver : BroadcastReceiver() {
             TransactionParser.parse(sms.originatingAddress.orEmpty(), sms.messageBody.orEmpty(), sms.timestampMillis)
         }
         if (parsed.isEmpty()) return
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { OneApi.sync(context, parsed) }
-            catch (error: Exception) { android.util.Log.w("OneSmsSync", "Transaction sync failed; personal message content omitted.") }
-            finally { pending.finish() }
-        }
+        try { OneApi.enqueueSync(context, parsed) }
+        catch (_: Exception) { android.util.Log.w("OneSmsSync", "Could not queue transaction sync; message content omitted.") }
     }
 }
