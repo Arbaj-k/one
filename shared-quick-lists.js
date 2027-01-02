@@ -9,7 +9,7 @@
   const feedback = root.querySelector('#one-quick-list-feedback');
   const createForm = root.querySelector('#one-quick-list-create');
   if (!client) { cards.innerHTML = '<p class="collab-error">Quick Lists could not connect. Refresh and try again.</p>'; return; }
-  let user = null, channels = [], timer = null, loading = false, rerun = false;
+  let user = null, channels = [], timer = null, loading = false, rerun = false, channelSequence = 0;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const say = (message, error = false) => { feedback.textContent = message; feedback.classList.toggle('is-error', error); };
   const requireUser = () => { if (user) return true; say('Sign in with your One account to create or edit Quick Lists.', true); document.querySelector('#one-signin')?.click(); return false; };
@@ -73,7 +73,10 @@
         const grouped = new Map();
         items.forEach(item => { const key = item.category || 'General'; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(item); });
         const groups = [...grouped.entries()].map(([category, rows]) => '<section class="quick-list-group"><h4>' + esc(category) + '</h4><ul>' + rows.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label>' + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul></section>').join('');
-        const channel = client.channel('one-quick-list-' + list.id + '-' + user.id)
+        // Supabase reuses channels by topic. A reload can race channel removal and
+        // return an already-subscribed channel; adding postgres_changes handlers
+        // to that channel throws. Give each subscription a fresh topic instead.
+        const channel = client.channel('one-quick-list-' + list.id + '-' + user.id + '-' + (++channelSequence))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_list_items', filter: 'list_id=eq.' + list.id }, schedule)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_lists', filter: 'id=eq.' + list.id }, schedule);
         channel.subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') say('Live sync is reconnecting. Your changes are still saved.', true); });
