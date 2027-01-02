@@ -26,7 +26,7 @@ console.log('Collaboration hub and dashboard widget guardrails passed.');
 
 const quickLists=fs.readFileSync('shared-quick-lists.js','utf8');
 new vm.Script(quickLists, { filename: 'shared-quick-lists.js' });
-assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists5"), 'Quick Lists module must load only on the Shared route');
+assert.ok(/shared-quick-lists\.js\?v=[^'"]+/.test(app) && app.includes("collaboration:[['collaboration.js"), 'Quick Lists module must be versioned and loaded with the Shared route');
 assert.ok(quickLists.includes("one_shared_quick_lists") && quickLists.includes("one_shared_quick_list_links"), 'Quick Lists must support RLS-scoped list and link creation');
 assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
 assert.ok(quickLists.includes("one_shared_quick_list_activity") && quickLists.includes("Activity history"), 'Quick Lists must show recent member activity');
