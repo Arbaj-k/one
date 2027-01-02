@@ -14,8 +14,8 @@ assert.ok(client.includes("autoRefreshToken:true"), 'Auth token refresh must rem
 assert.ok(client.includes("detectSessionInUrl:true"), 'OAuth/recovery callback detection must remain enabled');
 assert.ok(client.includes("storageKey:'one-auth-session-v1'"), 'Auth must use the shared stable session storage key');
 
-assert.ok(auth.includes("signInWithOAuth({provider:'google',options:{redirectTo:REDIRECT}})"),
-  'Google OAuth must return to the app route');
+assert.match(auth, /signInWithOAuth\(\{\s*provider:'google',\s*options:\{redirectTo:REDIRECT,queryParams:\{prompt:'select_account'\}\}\s*\}\)/,
+  'Google OAuth must use the stable root callback and let new users select their account');
 assert.ok(!auth.includes('signInWithPassword'), 'Email/password login must not be exposed in Google-only mode');
 assert.ok(!auth.includes('signUp('), 'Email/password signup must not be exposed in Google-only mode');
 assert.ok(!auth.includes('one-auth-form'), 'Google-only auth UI must not render an email/password form');
