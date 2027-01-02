@@ -11,7 +11,15 @@
   // Do not mark the module mounted until a usable client exists; a later render
   // or explicit retry must be able to initialise it.
   if (!client || !cards || !createForm) {
-    if (cards) cards.innerHTML = '<p class="collab-loading">Connecting Quick Lists…</p>';
+    if (cards) cards.innerHTML = '<div class="quick-list-empty"><p>Connecting to your One account…</p><button type="button" class="btn small" data-quick-init-retry>Try again</button></div>';
+    if (root && root.dataset.initRetryBound !== '1') {
+      root.dataset.initRetryBound = '1';
+      root.addEventListener('click', event => {
+        if (!event.target.closest('[data-quick-init-retry]')) return;
+        event.target.closest('[data-quick-init-retry]').disabled = true;
+        mount();
+      });
+    }
     return;
   }
   root.dataset.ready = '1';
