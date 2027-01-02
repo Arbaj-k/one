@@ -68,7 +68,7 @@ function loadAskScript(src,flag){
 const oneRouteModuleLoads=new Map();
 const oneRouteModuleAssets={
  integrations:[['integrations.js?v=20261229-whatsapp-connect1','__oneIntegrationsLoaded'],['google-integrations.js','__oneGoogleIntegrationsLoaded']],
- collaboration:[['collaboration.js?v=20270102-quick-lists1','__oneCollaborationLoaded'],['shared-quick-lists.js?v=20270102-live-lists2','__oneSharedQuickListsLoaded']],
+ collaboration:[['collaboration.js?v=20270102-quick-lists1','__oneCollaborationLoaded'],['shared-quick-lists.js?v=20270102-live-lists3','__oneSharedQuickListsLoaded']],
  profile:[['profile.js','__oneProfileLoaded']],
  analytics:[['analytics.js','__oneAnalyticsLoaded']],
  expenses:[['loan-sharing.js?v=20270102-english-loans2','__oneLoanSharingLoaded']],
@@ -86,7 +86,7 @@ function ensureOneStylesheet(href,marker){
  return new Promise(resolve=>{link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.oneStyle=marker;link.onload=()=>resolve(true);link.onerror=()=>{link.remove();resolve(false)};document.head.appendChild(link)});
 }
 function ensureOneRouteModules(route){
- const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css?v=20261229-whatsapp-connect1','integrations'):route==='collaboration'?ensureOneStylesheet('collaboration.css?v=20270102-quick-lists1','collaboration'):route==='profile'?ensureOneStylesheet('profile.css','profile'):route==='engagement'?ensureOneStylesheet('engagement.css?v=20261229-focus-overdue1','engagement'):route==='search'?ensureOneStylesheet('universal-search.css?v=20270102-search-route-lazy1','universal-search'):Promise.resolve(true);
+ const styleLoad=route==='integrations'?ensureOneStylesheet('integrations.css?v=20261229-whatsapp-connect1','integrations'):route==='collaboration'?ensureOneStylesheet('collaboration.css?v=20270102-quick-lists2','collaboration'):route==='profile'?ensureOneStylesheet('profile.css','profile'):route==='engagement'?ensureOneStylesheet('engagement.css?v=20261229-focus-overdue1','engagement'):route==='search'?ensureOneStylesheet('universal-search.css?v=20270102-search-route-lazy1','universal-search'):Promise.resolve(true);
  const assets=oneRouteModuleAssets[route]||[];
  if(!assets.length&&route!=='search')return Promise.resolve(true);
  if(!oneRouteModuleLoads.has(route)){
