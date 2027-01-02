@@ -1640,7 +1640,7 @@ function splitBillsPage(){
  if(!window.OneGroupTrips&&!window._oneGroupTripsLoading){
   window._oneGroupTripsLoading=new Promise(resolve=>{
    const script=document.createElement('script');
-   script.src='group-trip.js';
+   script.src='group-trip.js?v=20270102-group-split3';
    script.onload=()=>{window._oneGroupTripsLoading=null;resolve();window.render?.()};
    script.onerror=()=>{window._oneGroupTripsLoading=null;resolve()};
    document.head.appendChild(script);
