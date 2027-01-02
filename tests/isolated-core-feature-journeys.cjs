@@ -19,8 +19,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
       const welcome = page.locator('#onebuddy-welcome');
       if (await welcome.count()) await welcome.locator('button').click();
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       if (route) {
         await page.locator('.kuro-nav button[data-page="' + route + '"]').first().click();
@@ -91,8 +90,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.waitFor({ state: 'detached' });
       await persisted(page, 'tasks', t => t.id === task.id && t.title === 'Isolation task edited', 'Task edit did not persist.');
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       await page.locator('.kuro-nav button[data-page="tasks"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
@@ -115,8 +113,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.locator('button[type="submit"]').click();
       await form.waitFor({ state: 'detached' });
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok(data.tasks.some(t => t.title === 'Isolation offline task'), 'Offline task did not survive reload.');
@@ -146,8 +143,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.waitFor({ state: 'detached' });
       await persisted(page, 'notes', n => n.id === note.id && n.content === 'Private note body updated.', 'Note edit did not persist.');
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       await page.locator('.kuro-nav button[data-page="notes"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
@@ -163,8 +159,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.locator('button[type="submit"]').click();
       await form.waitFor({ state: 'detached' });
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok(data.notes.some(n => n.title === 'Isolation offline note'), 'Offline note did not survive reload.');
@@ -196,8 +191,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.waitFor({ state: 'detached' });
       await persisted(page, 'expenses', e => e.id === expense.id && e.description === 'Isolation money edited' && Number(e.amount) === 84, 'Money edit did not persist.');
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       await page.locator('.kuro-nav button[data-page="expenses"]').first().click();
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
@@ -226,8 +220,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await form.locator('button[type="submit"]').click();
       await form.waitFor({ state: 'detached' });
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok(data.expenses.some(e => e.description === 'Isolation offline money'), 'Offline Money record did not survive reload.');
@@ -261,8 +254,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       });
       await page.locator('[data-action="delete-money-budget-extra"]').waitFor({ state: 'visible' });
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       await page.locator('.kuro-nav button[data-page="expenses"]').first().click();
       await page.locator('[data-money-page="budget"]').click();
@@ -277,8 +269,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
         return Number(d.moneySettings?.baseMonthlyBudget) === 7200 || (d.moneyBudgets || []).some(b => Number(b.baseLimit) === 7200);
       });
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       data = await page.evaluate(() => JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}'));
       assert.ok(Number(data.moneySettings?.baseMonthlyBudget) === 7200 || (data.moneyBudgets || []).some(b => Number(b.baseLimit) === 7200), 'Offline budget edit did not survive reload.');
@@ -298,8 +289,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
         window.OneLifeTools.enhance(ctx); await window.OneLifeTools.saveCapture(item);
       }, capture);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       await page.waitForFunction(() => !!window.OneLifeTools?.enhance && !!window.OneLifeTools?.loadCaptures);
       const recovered = await page.evaluate(async id => {
@@ -313,8 +303,7 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       const offline = { id: 'isolated-quick-capture-offline', content: 'Offline capture persists.', created: Date.now() };
       await page.evaluate(async item => window.OneLifeTools.saveCapture(item), offline);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      const welcomeAfterLoad = page.locator('#onebuddy-welcome');
-      if (await welcomeAfterLoad.count() && await welcomeAfterLoad.isVisible()) await welcomeAfterLoad.locator('button').first().click();
+      if (await page.locator('#onebuddy-welcome').count() && await page.locator('#onebuddy-welcome').isVisible()) await page.locator('#onebuddy-welcome button').first().click();
       await page.waitForSelector('#page-content');
       const offlineRecovered = await page.evaluate(async id => (await window.OneLifeTools.loadCaptures()).find(item => item.id === id) || null, offline.id);
       assert.equal(offlineRecovered?.content, offline.content, 'Offline Quick Capture did not survive reload.');
