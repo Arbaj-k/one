@@ -125,3 +125,21 @@ body.kuro #page-content .quick-list-flat-items>li:has(input:checked)>label span 
 [data-quick-enable-notifications]{margin:0 0 2px}
 @media(max-width:900px){.quick-list-add{grid-template-columns:minmax(0,1fr) minmax(100px,130px)}.quick-list-add input[name="title"]{grid-column:1/-1}.quick-list-add input[type="datetime-local"]{grid-column:1}.quick-list-add select[name="remind_repeat"]{grid-column:2}}
 @media(max-width:600px){.quick-list-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quick-list-add input[name="title"]{grid-column:1/-1;flex-basis:auto}.quick-list-add input[name="category"]{grid-column:1/-1;max-width:none}.quick-list-add input[type="datetime-local"],.quick-list-add select[name="remind_repeat"]{grid-column:auto}.quick-list-add button{grid-column:1/-1;width:100%;min-height:40px}}
+
+
+/* Quick Lists: calm, informative loading state */
+.quick-list-loading{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px;padding:16px;border:1px solid var(--line,#e3e7ed);border-radius:14px;background:var(--card,#fff);color:var(--text,#182230);min-height:112px}
+.quick-list-loading b{display:block;font-size:13px;font-weight:750;letter-spacing:-.01em}
+.quick-list-loading p{margin:4px 0 0;color:var(--muted,#697586);font-size:12px;line-height:1.45}
+.quick-list-spinner{width:25px;height:25px;border:3px solid #dce3ec;border-top-color:#46566d;border-radius:50%;animation:quick-list-spin .8s linear infinite}
+.quick-list-skeleton{grid-column:1/-1;display:grid;gap:7px;margin-top:3px}
+.quick-list-skeleton i{display:block;height:10px;border-radius:8px;background:linear-gradient(90deg,#edf0f4 20%,#f8f9fb 40%,#edf0f4 60%);background-size:220% 100%;animation:quick-list-shimmer 1.35s ease-in-out infinite}
+.quick-list-skeleton i:nth-child(1){width:100%}
+.quick-list-skeleton i:nth-child(2){width:82%}
+.quick-list-skeleton i:nth-child(3){width:62%}
+#one-quick-list-cards[aria-busy="true"]{min-height:112px}
+@keyframes quick-list-spin{to{transform:rotate(360deg)}}
+@keyframes quick-list-shimmer{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){.quick-list-spinner,.quick-list-skeleton i{animation:none}}
+body.kuro #page-content .quick-list-loading{background:#fff;color:#172033;border-color:#d9e0e8}
+body.kuro #page-content .quick-list-loading p{color:#667085}
