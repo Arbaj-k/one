@@ -57,7 +57,7 @@ begin
     left(coalesce(nullif(trim(p_merchant),''),'UPI transaction'),120),p_transaction_at,
     left(coalesce(p_sms_sender,''),40),v_expense_id
   )
-  on conflict(user_id,fingerprint) do nothing
+  on conflict do nothing
   returning id into v_inserted_id;
 
   if v_inserted_id is null then
@@ -92,7 +92,7 @@ begin
         else jsonb_set(coalesce(public.user_workspaces.workspace_data,'{}'::jsonb),'{expenses}','[]'::jsonb,true)
       end,
       '{expenses}',
-      coalesce(public.user_workspaces.workspace_data->'expenses','[]'::jsonb) || jsonb_build_array(v_expense),
+      (case when jsonb_typeof(public.user_workspaces.workspace_data->'expenses')='array' then public.user_workspaces.workspace_data->'expenses' else '[]'::jsonb end) || jsonb_build_array(v_expense),
       true
     ),
     revision = public.user_workspaces.revision + 1,
