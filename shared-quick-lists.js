@@ -30,7 +30,7 @@
         cards.innerHTML = '<div class="quick-list-empty"><h3>Your shared lists live here</h3><p>Sign in to create a list or join one from a shared link.</p><button class="btn primary" type="button" data-quick-signin>Sign in</button></div>';
         return;
       }
-      const result = await client.from('one_shared_quick_lists').select('id,title,created_by,updated_at').order('updated_at', { ascending: false });
+      const result = await client.from('one_shared_quick_lists').select('id,title,created_by,updated_at,reset_frequency,reset_next_at').order('updated_at', { ascending: false });
       if (result.error) throw result.error;
       const lists = result.data || [];
       if (!lists.length) {
@@ -38,6 +38,30 @@
         return;
       }
       const rendered = await Promise.all(lists.map(async list => {
+        const isOwner = list.created_by === user.id;
+        if (isOwner && list.reset_frequency && list.reset_frequency !== 'never' && list.reset_next_at && new Date(list.reset_next_at).getTime() <= Date.now()) {
+          const now = new Date();
+          const next = new Date(now);
+          if (list.reset_frequency === 'daily') next.setUTCDate(next.getUTCDate() + 1);
+          else if (list.reset_frequency === 'weekly') next.setUTCDate(next.getUTCDate() + 7);
+          else if (list.reset_frequency === 'monthly') {
+            const day = next.getUTCDate();
+            next.setUTCDate(1); next.setUTCMonth(next.getUTCMonth() + 1);
+            const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+            next.setUTCDate(Math.min(day, lastDay));
+          }
+          const claimed = await client.from('one_shared_quick_lists').update({ reset_next_at: next.toISOString() }).eq('id', list.id).eq('reset_next_at', list.reset_next_at).select('id').maybeSingle();
+          if (claimed.error) throw claimed.error;
+          if (claimed.data) {
+            const reset = await client.from('one_shared_quick_list_items').update({ is_done: false, updated_by: user.id, updated_at: now.toISOString() }).eq('list_id', list.id).eq('is_done', true);
+            if (reset.error) {
+              await client.from('one_shared_quick_lists').update({ reset_next_at: list.reset_next_at }).eq('id', list.id).eq('reset_next_at', next.toISOString());
+              throw reset.error;
+            }
+            say('Your ' + list.reset_frequency + ' list has been reset.');
+            list.reset_next_at = next.toISOString();
+          }
+        }
         const itemsResult = await client.from('one_shared_quick_list_items').select('id,title,category,is_done,sort_order,created_at').eq('list_id', list.id).order('sort_order').order('created_at');
         if (itemsResult.error) throw itemsResult.error;
         const items = itemsResult.data || [];
@@ -46,7 +70,6 @@
         const activity = activityResult.data || [];
         const activityLabel = entry => ({ item_added: 'added', item_checked: 'ticked', item_unchecked: 'unticked', item_removed: 'removed', item_edited: 'edited' }[entry.action] || 'updated');
         const activityHtml = activity.length ? activity.map(entry => '<li><span><b>' + (entry.actor_id === user.id ? 'You' : 'A member') + '</b> ' + activityLabel(entry) + ' “' + esc(entry.item_title) + '”</span><time datetime="' + esc(entry.created_at) + '">' + esc(new Date(entry.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</time></li>').join('') : '<li class="quick-list-history-empty">No activity yet.</li>';
-        const isOwner = list.created_by === user.id;
         const grouped = new Map();
         items.forEach(item => { const key = item.category || 'General'; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(item); });
         const groups = [...grouped.entries()].map(([category, rows]) => '<section class="quick-list-group"><h4>' + esc(category) + '</h4><ul>' + rows.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label>' + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul></section>').join('');
@@ -55,7 +78,7 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'one_shared_quick_lists', filter: 'id=eq.' + list.id }, schedule);
         channel.subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') say('Live sync is reconnecting. Your changes are still saved.', true); });
         channels.push(channel);
-        return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header><form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><details class="quick-list-history"><summary>Activity history</summary><ul>' + activityHtml + '</ul></details><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
+        return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header>' + (isOwner ? '<label class="quick-list-reset">Auto-reset <select data-quick-reset="' + list.id + '" aria-label="Automatic reset schedule"><option value="never"' + ((list.reset_frequency || 'never') === 'never' ? ' selected' : '') + '>Off</option><option value="daily"' + (list.reset_frequency === 'daily' ? ' selected' : '') + '>Daily</option><option value="weekly"' + (list.reset_frequency === 'weekly' ? ' selected' : '') + '>Weekly</option><option value="monthly"' + (list.reset_frequency === 'monthly' ? ' selected' : '') + '>Monthly</option></select></label>' : '') + '<form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><details class="quick-list-history"><summary>Activity history</summary><ul>' + activityHtml + '</ul></details><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
       }));
       cards.innerHTML = rendered.join('');
     } catch (error) {
@@ -150,6 +173,30 @@
     }
   });
   root.addEventListener('change', async event => {
+    const resetSelect = event.target.closest('[data-quick-reset]');
+    if (resetSelect) {
+      if (!requireUser()) { resetSelect.value = 'never'; return; }
+      const frequency = resetSelect.value;
+      let nextAt = null;
+      if (frequency !== 'never') {
+        const next = new Date();
+        if (frequency === 'daily') next.setUTCDate(next.getUTCDate() + 1);
+        else if (frequency === 'weekly') next.setUTCDate(next.getUTCDate() + 7);
+        else if (frequency === 'monthly') {
+          const day = next.getUTCDate(); next.setUTCDate(1); next.setUTCMonth(next.getUTCMonth() + 1);
+          next.setUTCDate(Math.min(day, new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate()));
+        }
+        nextAt = next.toISOString();
+      }
+      resetSelect.disabled = true;
+      try {
+        const saved = await client.from('one_shared_quick_lists').update({ reset_frequency: frequency, reset_next_at: nextAt }).eq('id', resetSelect.dataset.quickReset).eq('created_by', user.id);
+        if (saved.error) throw saved.error;
+        say(frequency === 'never' ? 'Automatic reset turned off.' : 'List will reset ' + frequency + '.');
+      } catch (error) { say(error?.message || 'Could not update reset schedule.', true); await load(); }
+      finally { resetSelect.disabled = false; }
+      return;
+    }
     const toggle = event.target.closest('[data-quick-toggle]');
     if (!toggle) return;
     if (!requireUser()) { toggle.checked = !toggle.checked; return; }
