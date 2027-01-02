@@ -84,20 +84,99 @@
   const conversationalQuestion=/\b(?:ky|kya|kaisa|kaisi|kaise|kaunsa|kaunsi)\b/i.test(q)&&/\b(?:hai|hain|hoga|hogi|batao|dikhao)\b/i.test(q);
   const explicitCommand=/^\s*(?:(?:please|kindly)\s+)?(?:add|create|make|save|record|log|schedule|set|remind|delete|remove|complete|finish|mark|update|change|pause|resume|task\s+add|todo\s+add)\b/i.test(q);
   if(conversationalQuestion&&!explicitCommand&&!/\b(?:batao|dikhao|show|list|display|saved|scheduled)\b/i.test(q))return {action:'question',section:null,domainIntent:null,ambiguous:false,matched:[],amount:parseAmount(query),date:null,time:null,title:'',projectName:'',query,summary:null,udhaarType:'',person:'',bulkDeleteCompletedTasks:false,repeatRule:'none',repeatDay:null};
-  // Split a combined lending + reminder sentence into two atomic actions.
- // Both records are previewed together and committed only after one confirmation.
- const compoundLoanReminder=norm(query).match(/^\\s*([\\p{L}][\\p{L}\\p{M}'-]*)\\s+ko\\s+(?:₹\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:rupees?|rupaye|rupay|rs\\.?)\\s+(?:diye|diya)\\b.*\\b(?:yaad\\s+dilana|yaad\\s+dila\\s+do|remind(?:\\s+me)?|set\\s+(?:a\\s+)?reminder)\\b/iu);
- if(compoundLoanReminder){
-  const person=compoundLoanReminder[1].replace(/^./,c=>c.toUpperCase()),amount=Number(compoundLoanReminder[2].replace(/,/g,'')),due=parseDate(query);
-  if(!Number.isFinite(amount)||amount<=0)return answer('Amount samajh nahi aaya. Example: Rahul ko 500 rupee diye Friday ko yaad dilana.','Ask One');
-  if(!due)return answer('Money record ke liye person aur amount mil gaya. Reminder kis din chahiye? Example: Friday. Abhi kuch save nahi hua.','Ask One');
-  const moneyRecord={id:uid(),amount,kind:'lent',person,description:'Lent · '+person,date:today(),created:Date.now(),updated:Date.now()};
-  const reminderTitle=person+' ko ₹'+amount.toLocaleString('en-IN')+' diye';
-  const reminderRecord={id:uid(),title:reminderTitle,due,reminderTime:parseTime(query)||'09:00',priority:'Medium',category:'Briefing',taskType:'reminder',isReminder:true,repeatRule:'none',repeatDay:null,done:false,created:Date.now(),updated:Date.now(),notes:'Follow-up reminder created together with a lending record through Ask One.'};
-  pending={apply:()=>{data.expenses=Array.isArray(data.expenses)?data.expenses:[];data.tasks=Array.isArray(data.tasks)?data.tasks:[];data.expenses.push(moneyRecord);data.tasks.push(reminderRecord);persist();window.OneCommandsUndo=()=>{data.expenses=(data.expenses||[]).filter(x=>x.id!==moneyRecord.id);data.tasks=(data.tasks||[]).filter(x=>x.id!==reminderRecord.id);persist();render()};window.OneCommandsShowUndo?.();render()},done:'Saved ₹'+amount.toLocaleString('en-IN')+' lent to '+person+' and reminder for '+dateFmt(due)};
-  pendingExpiresAt=Date.now()+120000;
-  return answer('I found 2 actions:\\n1. Money · Lent ₹'+amount.toLocaleString('en-IN')+' to '+person+' · '+dateFmt(today())+'\\n2. Reminder · '+reminderTitle+' · '+dateFmt(due)+' at '+reminderRecord.reminderTime+'\\n\\nReply YES to save both or NO to cancel both. Nothing has been saved yet.','Ask One');
- }
+  // General multi-action planner: split a natural-language request into atomic,
+  // independently validated workspace actions, then apply all of them together.
+  function splitActionParts(input){
+   const raw=String(input||'').replace(/\r/g,'\n').trim();
+   if(!raw)return [];
+   const parts=raw.split(/\s*(?:;|\n+|\b(?:and then|then|aur phir|phir)\b)\s*/i).map(x=>x.trim()).filter(Boolean);
+   const expanded=[];
+   for(const part of parts){
+    const chunks=part.split(/\s+\b(?:aur|and)\b\s+/i);
+    if(chunks.length===1){expanded.push(part);continue;}
+    let current=chunks[0];
+    for(const chunk of chunks.slice(1)){
+     if(/^(?:(?:please\s+)?(?:add|create|make|save|record|log|set|schedule|remind|delete|remove|complete|finish|mark|update|change|rename|note|project|task|todo|reminder|routine)\b|(?:[A-Z][\p{L}\p{M}'-]*\s+ko\b))/iu.test(chunk.trim())){
+      expanded.push(current.trim());current=chunk.trim();
+     }else current+=' and '+chunk;
+    }
+    if(current.trim())expanded.push(current.trim());
+   }
+   return expanded.flatMap(part=>{
+    const chunks=part.split(/\s*,\s*(?=(?:(?:please\s+)?(?:add|create|make|save|record|log|set|schedule|remind|delete|remove|complete|finish|mark|update|change|rename|note|project|task|todo|reminder)\b))/i);
+    return chunks.map(x=>x.trim()).filter(Boolean);
+   });
+  }
+  function buildAtomicAction(part){
+   const raw=String(part||'').trim(),q=norm(raw),p=parseCommand(raw);
+   const moneyAmount=parseAmount(raw),personMatch=raw.match(/(?:^|[^\p{L}\p{N}])([\p{L}][\p{L}\p{M}'-]*)\s+ko\b/iu)||raw.match(/\b(?:to|from|lent|borrowed|paid|returned)\s+([\p{L}][\p{L}\p{M}'-]*)/iu);
+   const person=String(p.person||personMatch?.[1]||'').trim();
+   const hasReminder=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena)|set\s+(?:a\s+)?reminder|briefing)\b/i.test(q);
+   const lending=/\b(?:udhaar|lent|lend|gave|given|diye|diya)\b/i.test(q)&&moneyAmount>0&&!!person;
+   const income=/\b(?:income|salary|received|credited|earned|kamai|mila|mili)\b/i.test(q)&&moneyAmount>0;
+   const expense=/\b(?:expense|expenses|spent|spend|kharcha|kharch|bought|purchase|paid\s+for)\b/i.test(q)&&moneyAmount>0;
+   const actions=[];
+   if(lending){
+    actions.push({kind:'money',label:'Lent '+money(moneyAmount)+' to '+person,apply:()=>{data.expenses=data.expenses||[];data.expenses.push({id:uid(),amount:moneyAmount,kind:'lent',person,description:'Lent · '+person,date:today(),created:Date.now(),updated:Date.now()})}});
+   }else if(income||expense){
+    const category=income?'Salary':autoExpenseCategory(q);
+    const description=income?'Salary':q.replace(/\b(?:add|create|save|record|log|expense|expenses|income|salary|spent|spend|kharcha|kharch|kiya|kiye|hua|hue|rupees?|rupaye|rupay|rs\.?|today|aaj|tomorrow|kal|on|at|for|paid|bought)\b/gi,' ').replace(/\b\d[\d,]*(?:\.\d+)?\b/g,' ').replace(/\s+/g,' ').trim()||'Expense';
+    actions.push({kind:'money',label:(income?'Income ':'Expense ')+money(moneyAmount)+' · '+description,apply:()=>{data.expenses=data.expenses||[];data.expenses.push({id:uid(),amount:moneyAmount,kind:income?'income':'expense',description,category,date:p.date||today(),created:Date.now(),updated:Date.now()})}});
+   }
+   if(hasReminder){
+    const due=parseDate(raw);
+    if(!due)return {error:'Reminder date missing in: “'+raw+'”. Add a day such as tomorrow or Friday.'};
+    const reminderTitle=lending?person+' ko '+money(moneyAmount)+' diye':p.title;
+    if(!reminderTitle)return {error:'Reminder subject missing in: “'+raw+'”.'};
+    const time=parseTime(raw)||'09:00';
+    actions.push({kind:'reminder',label:'Reminder · '+reminderTitle+' · '+dateFmt(due)+' at '+time,apply:()=>{data.tasks=data.tasks||[];data.tasks.push({id:uid(),title:reminderTitle,due,reminderTime:time,priority:'Medium',category:'Briefing',taskType:'reminder',isReminder:true,repeatRule:parseRecurrence(raw).repeatRule,repeatDay:parseRecurrence(raw).repeatDay,done:false,created:Date.now(),updated:Date.now(),notes:'Created through Ask One multi-action planner.'})}});
+   }
+   if(actions.length)return {actions};
+   if((p.section==='tasks'||p.section==='reminders')&&p.action==='add'&&p.title){
+    const reminder=p.section==='reminders',due=p.date||(p.repeatRule!=='none'?today():'');
+    if(reminder&&!due)return {error:'Reminder date missing in: “'+raw+'”.'};
+    actions.push({kind:reminder?'reminder':'task',label:(reminder?'Reminder · ':'Task · ')+p.title+(due?' · '+dateFmt(due):''),apply:()=>{data.tasks=data.tasks||[];data.tasks.push({id:uid(),title:p.title,due,reminderTime:reminder?(p.time||'09:00'):(p.time||''),priority:'Medium',category:reminder?'Briefing':'Task',taskType:reminder?'reminder':'task',isReminder:reminder,repeatRule:p.repeatRule||'none',repeatDay:p.repeatDay,done:false,created:Date.now(),updated:Date.now()})}});
+    return {actions};
+   }
+   if(p.section==='notes'&&p.action==='add'&&p.title){
+    actions.push({kind:'note',label:'Note · '+p.title,apply:()=>{data.notes=data.notes||[];data.notes.unshift({id:uid(),title:'Quick note',content:p.title,subject:'Quick capture',tags:'ask one',created:Date.now(),updated:Date.now()})}});
+    return {actions};
+   }
+   if(p.section==='projects'&&p.action==='add'&&p.title){
+    actions.push({kind:'project',label:'Project · '+p.title,apply:()=>{data.projects=data.projects||[];data.projects.push({id:uid(),name:p.title,description:'',milestones:[],created:Date.now(),updated:Date.now()})}});
+    return {actions};
+   }
+   if(p.section==='tasks'&&p.action==='complete'){
+    const tokens=q.split(/\s+/).filter(t=>t.length>2&&!['complete','completed','finish','finished','mark','done','task','the','my','please','kal','aaj'].includes(t));
+    const matches=(data.tasks||[]).filter(x=>!x.done&&!x.completed&&!x.isReminder&&tokens.some(t=>norm(x.title).includes(t)));
+    if(matches.length!==1)return {error:matches.length?'Task is ambiguous in: “'+raw+'”. Specify its exact title.':'No existing task matched: “'+raw+'”.'};
+    const item=matches[0];
+    actions.push({kind:'task',label:'Complete task · '+item.title,apply:()=>{item.done=true;item.completedAt=Date.now();item.updated=Date.now()}});
+    return {actions};
+   }
+   return {error:'I could not safely identify an action in: “'+raw+'”. Nothing will be saved. Please split it into a clearer command.'};
+  }
+  function buildMultiActionPlan(input){
+   const parts=splitActionParts(input);
+   if(parts.length<2&&!(/\b(?:rupees?|rupaye|rupay|rs\.?)\b/i.test(input)&&/\b(?:yaad\s+dilana|remind(?:\s+me)?|set\s+(?:a\s+)?reminder)\b/i.test(input)))return null;
+   const actions=[];
+   for(const part of parts){
+    const built=buildAtomicAction(part);
+    if(built.error)return {error:built.error,parts};
+    actions.push(...built.actions);
+   }
+   if(actions.length<2)return null;
+   return {parts,actions};
+  }
+  const multiPlan=buildMultiActionPlan(query);
+  if(multiPlan){
+   if(multiPlan.error)return answer(multiPlan.error+' No changes have been made.','Ask One');
+   const snapshots={tasks:(data.tasks||[]).slice(),notes:(data.notes||[]).slice(),projects:(data.projects||[]).slice(),expenses:(data.expenses||[]).slice()};
+   const lines=multiPlan.actions.map((item,index)=>(index+1)+'. '+item.label).join('\n');
+   pending={apply:()=>{for(const item of multiPlan.actions)item.apply();persist();window.OneCommandsUndo=()=>{data.tasks=snapshots.tasks;data.notes=snapshots.notes;data.projects=snapshots.projects;data.expenses=snapshots.expenses;persist();render()};window.OneCommandsShowUndo?.();render()},done:multiPlan.actions.length+' actions completed successfully.'};
+   pendingExpiresAt=Date.now()+120000;
+   return answer('I found '+multiPlan.actions.length+' actions:\n'+lines+'\n\nReply YES to execute all or NO to cancel all. Nothing has been saved yet.','Ask One');
+  }
  const reminderCue=/\b(?:remind(?:er)?|yaad\s+(?:dila|dilana|dila do|dila dena|rakhna)|set\s+(?:a\s+)?reminder|reminder\s+(?:set|laga)|briefing)\b/i.test(q);
   const bulkDeleteCompletedTasks=/\b(?:delete|remove|hatao|hata\s+do|mita\s+do|clear|saaf\s+(?:karo|kar\s+do))\b/i.test(q)&&/\b(?:completed|complete|done|finished|ho\s+gaye|ho\s+chuke)\b/i.test(q)&&/\b(?:tasks?|kaam)\b/i.test(q);
   const recurrence=parseRecurrence(q);
