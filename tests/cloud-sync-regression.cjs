@@ -219,6 +219,10 @@ const cloudRefresh=activationSource.indexOf('await refreshCloudWorkspace(userId)
 assert.ok(pendingRecovery>=0&&cloudRefresh>pendingRecovery,'Sign-in must restore matching pending local snapshot before refreshing from cloud');
 assert.ok(activationSource.includes('pending?.ownerId===userId'),'Pending snapshot recovery must be scoped to the signed-in account');
 assert.ok(app.includes('async function restoreWorkspaceFromIndexedDB()'), 'Missing/corrupt localStorage must recover from the IndexedDB workspace safety copy');
+assert.ok(app.includes("workspaceStorageKey()+'-local-saved-at'"), 'Successful browser-local writes must record a timestamp for stale-copy detection');
+assert.ok(app.includes("Number(indexedCopy.savedAt||0)>localSavedAt"), 'A newer encrypted IndexedDB snapshot must recover over a stale localStorage copy after quota failures');
+assert.ok(app.includes("Saved to encrypted local workspace storage; browser storage is full."), 'A successful IndexedDB save must not be reported as a failed save when localStorage is full');
+assert.ok(app.includes("if(!saved&&!recoveredFromIndexedDB)recoveredFromIndexedDB=await restoreWorkspaceFromIndexedDB()"), 'Account startup must attempt IndexedDB recovery when no usable local copy exists');
 assert.ok(app.includes('data=await restoreWorkspaceFromIndexedDB()||starter()'), 'Corrupt local workspace data must attempt IndexedDB recovery before starting empty');
 
 assert.ok(app.includes("window.addEventListener('online'"), 'Workspace sync must retry when connectivity returns');
