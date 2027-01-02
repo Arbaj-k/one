@@ -13,7 +13,7 @@ Download `One-SMS-Sync-1.0.1.apk` from the latest **One SMS Sync** GitHub Releas
 - No inbox scan or SMS body upload/storage.
 - Only incoming messages containing UPI, an explicit debit/credit signal and a currency amount are considered.
 - OTPs and unrelated messages are ignored.
-- SHA-256 fingerprints and UPI references prevent duplicate Money entries.
+- SHA-256 fingerprints and UPI references prevent duplicate Money entries.\n- Parsed transactions are kept in encrypted app storage while offline and retried in the background when connectivity returns.
 - Capture can be turned off or disconnected at any time.
 - The app sends parsed transaction fields only over HTTPS to One's authenticated Supabase Edge Function.
 - This is a personal sideload build. Google Play restricts SMS permissions and may require declaration/approval.
