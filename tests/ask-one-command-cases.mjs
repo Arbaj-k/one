@@ -159,7 +159,8 @@ assert.match(naturalReminderQuery.answer,/saved reminders/i,'natural Hinglish re
 const hinglishMoneyReminder=commandWindow.OneCommands.executeCommand('Rahul ko 500 rupee diye Friday ko yaad dilana');
 assert.match(hinglishMoneyReminder.answer,/Reminder set: Rahul ko ₹500 diye/i,'Hinglish money follow-up should create a clear reminder title');
 assert.equal(commandData.tasks.at(-1).due,'2026-11-20','Friday follow-up should resolve to the next Friday');
-assert.equal(commandData.tasks.at(-1).reminderTime,'09:00','date-only reminder should use the existing default reminder time');\ncommandData.tasks.length=0;
+assert.equal(commandData.tasks.at(-1).reminderTime,'09:00','date-only reminder should use the existing default reminder time');
+commandData.tasks.length=0;
 const reminderQuery=commandWindow.OneCommands.executeCommand('reminder mai ky set hai batao');
 assert.match(reminderQuery.answer,/saved reminders \(0\)/i,'read-only reminder query must list the saved reminder collection without creating a reminder');
 assert.equal(commandData.tasks.length,0,'read-only reminder lookup must not create a task');
