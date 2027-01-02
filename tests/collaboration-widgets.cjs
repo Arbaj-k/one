@@ -26,7 +26,7 @@ console.log('Collaboration hub and dashboard widget guardrails passed.');
 
 const quickLists=fs.readFileSync('shared-quick-lists.js','utf8');
 assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists1"), 'Quick Lists module must load only on the Shared route');
-assert.ok(quickLists.includes("one_shared_quick_lists").includes ? false : quickLists.includes("one_shared_quick_lists") && quickLists.includes("one_shared_quick_list_links"), 'Quick Lists must support RLS-scoped list and link creation');
+assert.ok(quickLists.includes("one_shared_quick_lists") && quickLists.includes("one_shared_quick_list_links"), 'Quick Lists must support RLS-scoped list and link creation');
 assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
 const migration=fs.readFileSync('supabase/migrations/20270102180000_shared_quick_lists_links_realtime.sql','utf8');
 assert.ok(migration.includes("extensions.digest") && migration.includes("token_hash"), 'Share links must store only hashed random tokens');
