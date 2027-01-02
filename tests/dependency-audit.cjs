@@ -30,6 +30,7 @@ const dynamicScripts = new Set([
   'integrations.js',
   'google-integrations.js',
   'collaboration.js',
+  'shared-quick-lists.js',
   'loan-sharing.js',
   'profile.js',
   'analytics.js',
