@@ -68,7 +68,7 @@ function loadAskScript(src,flag){
 const oneRouteModuleLoads=new Map();
 const oneRouteModuleAssets={
  integrations:[['integrations.js?v=20261229-whatsapp-connect1','__oneIntegrationsLoaded'],['google-integrations.js','__oneGoogleIntegrationsLoaded']],
- collaboration:[['collaboration.js?v=20261229-shared-checkin1','__oneCollaborationLoaded']],
+ collaboration:[['collaboration.js?v=20261229-shared-checkin1','__oneCollaborationLoaded'],['shared-quick-lists.js?v=20270102-live-lists1','__oneSharedQuickListsLoaded']],
  profile:[['profile.js','__oneProfileLoaded']],
  analytics:[['analytics.js','__oneAnalyticsLoaded']],
  expenses:[['loan-sharing.js?v=20270102-english-loans2','__oneLoanSharingLoaded']],
