@@ -15,7 +15,8 @@ assert.match(api, /if \(item\.optBoolean\("accepted", false\)\)/, 'only server-a
 assert.match(api, /results\.length\(\) != count/, 'incomplete server responses must preserve the queue');
 assert.match(receiver, /messages\.joinToString\(separator = ""\)/, 'multipart SMS segments must be joined before parsing');
 assert.match(receiver, /OneApi\.enqueueSync\(context, listOf\(parsed\)\)/, 'receiver must queue instead of doing network work');
-assert.doesNotMatch(receiver, /messageBody.*Log|Log.*messageBody/s, 'raw SMS content must not be logged');
+const logStatements = receiver.split(/\r?\n/).filter(line => /\bLog\./.test(line)).join('\n');
+assert.doesNotMatch(logStatements, /messageBody|\bbody\b|parsed/, 'raw SMS content and parsed transaction data must not be logged');
 assert.match(worker, /Result\.retry\(\)/, 'worker must retry failed or remaining transactions');
 assert.match(activity, /OneApi\.schedulePendingSync\(this\)/, 'existing sessions must resume pending transactions');
 assert.match(activity, /OneApi\.schedulePendingSync\(this@MainActivity\)/, 'new sign-ins must resume pending transactions');
