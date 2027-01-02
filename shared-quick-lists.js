@@ -76,7 +76,7 @@
             list.reset_next_at = next.toISOString();
           }
         }
-        const itemsResult = await client.from('one_shared_quick_list_items').select('id,title,category,is_done,sort_order,created_at').eq('list_id', list.id).order('sort_order').order('created_at');
+        const itemsResult = await client.from('one_shared_quick_list_items').select('id,title,category,is_done,sort_order,created_at,remind_at,remind_repeat').eq('list_id', list.id).order('sort_order').order('created_at');
         if (itemsResult.error) throw itemsResult.error;
         const items = itemsResult.data || [];
         // Activity history is secondary: a history-policy/table issue must not
@@ -85,7 +85,7 @@
         const activity = activityResult.error ? [] : (activityResult.data || []);
         const activityLabel = entry => ({ item_added: 'added', item_checked: 'ticked', item_unchecked: 'unticked', item_removed: 'removed', item_edited: 'edited' }[entry.action] || 'updated');
         const activityHtml = activity.length ? activity.map(entry => '<li><span><b>' + (entry.actor_id === user.id ? 'You' : 'A member') + '</b> ' + activityLabel(entry) + ' “' + esc(entry.item_title) + '”</span><time datetime="' + esc(entry.created_at) + '">' + esc(new Date(entry.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</time></li>').join('') : '<li class="quick-list-history-empty">No activity yet.</li>';
-        const groups = items.length ? '<ul class="quick-list-flat-items">' + items.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label><span class="quick-list-category-tag">' + esc(item.category || 'General') + '</span>' + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul>' : '';
+        const groups = items.length ? '<ul class="quick-list-flat-items">' + items.map(item => '<li class="' + (item.is_done ? 'is-done' : '') + '"><label><input type="checkbox" data-quick-toggle="' + item.id + '" data-list="' + list.id + '" ' + (item.is_done ? 'checked' : '') + '><span>' + esc(item.title) + '</span></label><span class="quick-list-category-tag">' + esc(item.category || 'General') + '</span>' + (item.remind_at && !item.is_done ? '<span class="quick-list-reminder-tag" title="Reminder">🔔 ' + esc(new Date(item.remind_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})) + (item.remind_repeat && item.remind_repeat !== 'never' ? ' · ' + esc(item.remind_repeat) : '') + '</span>' : '') + (item.is_done ? '<button type="button" class="quick-list-expense" data-quick-expense="' + item.id + '" data-quick-expense-title="' + esc(item.title) + '">Add to Money</button>' : '') + '<button type="button" class="quick-list-remove" data-quick-delete="' + item.id + '" aria-label="Delete ' + esc(item.title) + '">×</button></li>').join('') + '</ul>' : '';
         // Supabase reuses channels by topic. A reload can race channel removal and
         // return an already-subscribed channel; adding postgres_changes handlers
         // to that channel throws. Give each subscription a fresh topic instead.
@@ -260,17 +260,53 @@
     if (!form) return;
     event.preventDefault();
     if (!requireUser()) return;
-    const data = new FormData(form), title = String(data.get('title') || '').trim(), category = String(data.get('category') || '').trim();
+    const data = new FormData(form), title = String(data.get('title') || '').trim(), category = String(data.get('category') || '').trim(), remindRaw = String(data.get('remind_at') || '').trim(), remindRepeat = String(data.get('remind_repeat') || 'never');
     if (!title) return;
     const button = form.querySelector('button[type="submit"]'); if (button) button.disabled = true;
     try {
-      const result = await client.from('one_shared_quick_list_items').insert({ list_id: form.dataset.quickAdd, title, category, created_by: user.id, updated_by: user.id });
+      const remindAt = remindRaw ? new Date(remindRaw).toISOString() : null;
+      if (remindAt && new Date(remindAt).getTime() <= Date.now()) throw new Error('Choose a future reminder time.');
+      const result = await client.from('one_shared_quick_list_items').insert({ list_id: form.dataset.quickAdd, title, category, remind_at: remindAt, remind_repeat: remindAt ? remindRepeat : 'never', created_by: user.id, updated_by: user.id });
       if (result.error) throw result.error;
-      form.reset(); say('Added to the shared list.');
+      form.reset(); say(remindAt ? 'Item added with a reminder. Keep One open and allow notifications for an alert.' : 'Added to the shared list.');
       await load();
     } catch (error) { say(error?.message || 'Could not add this item.', true); }
     finally { if (button) button.disabled = false; }
   });
+  // Browser reminders are delivered while One is open; background delivery needs push setup.
+  const notifiedReminders = new Set();
+  async function checkQuickReminders(){
+    if (!user || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const now = Date.now();
+    const due = await client.from('one_shared_quick_list_items').select('id,title,remind_at,remind_repeat,is_done').not('remind_at','is',null).eq('is_done',false).lte('remind_at',new Date(now).toISOString()).limit(30);
+    if (due.error) return;
+    for (const item of due.data || []) {
+      if (notifiedReminders.has(item.id)) continue;
+      notifiedReminders.add(item.id);
+      try { new Notification('One · Quick List reminder', { body: item.title, tag: 'one-quick-list-' + item.id }); } catch {}
+      if (item.remind_repeat && item.remind_repeat !== 'never') {
+        const next = new Date(item.remind_at);
+        if (item.remind_repeat === 'daily') next.setDate(next.getDate()+1);
+        if (item.remind_repeat === 'weekly') next.setDate(next.getDate()+7);
+        if (item.remind_repeat === 'monthly') next.setMonth(next.getMonth()+1);
+        await client.from('one_shared_quick_list_items').update({remind_at:next.toISOString(),updated_by:user.id}).eq('id',item.id);
+      } else {
+        await client.from('one_shared_quick_list_items').update({remind_at:null,updated_by:user.id}).eq('id',item.id);
+      }
+    }
+    if ((due.data || []).length) await load();
+  }
+  root.addEventListener('click', async event => {
+    if (!event.target.closest('[data-quick-enable-notifications]')) return;
+    if (!('Notification' in window)) { say('This browser does not support notifications.', true); return; }
+    const permission = await Notification.requestPermission();
+    say(permission === 'granted' ? 'Notifications enabled on this device.' : 'Notification permission was not granted.', permission !== 'granted');
+    if (permission === 'granted') checkQuickReminders();
+  });
+  const notificationButton = document.createElement('button');
+  notificationButton.type='button'; notificationButton.className='btn small'; notificationButton.dataset.quickEnableNotifications='1'; notificationButton.textContent='Enable reminders';
+  createForm?.insertAdjacentElement('afterend', notificationButton);
+  setInterval(checkQuickReminders, 60000);
   load();
   client.auth.onAuthStateChange((event, session) => { if (['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event)) queueMicrotask(() => { user = session?.user || null; load(); }); });
   }
