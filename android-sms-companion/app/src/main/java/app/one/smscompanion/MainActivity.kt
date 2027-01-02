@@ -59,6 +59,8 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra("open_quick_note", false)) showQuickNoteDialog()
         bubbleButton.isEnabled = true
         if (!OneApi.token(this).isNullOrBlank()) {
+            // Resume any encrypted transactions left queued before a temporary sign-out.
+            OneApi.schedulePendingSync(this)
             status.text = "Connected to One. Turn on capture when ready."
             email.visibility = View.GONE; password.visibility = View.GONE; loginButton.visibility = View.GONE; capture.isEnabled = true
         }
@@ -69,6 +71,8 @@ class MainActivity : Activity() {
             scope.launch {
                 try {
                     OneApi.login(this@MainActivity, mail, pass)
+                    // A previous offline queue may be waiting for the user to sign back in.
+                    OneApi.schedulePendingSync(this@MainActivity)
                     status.text = "Connected. Allow SMS access, then enable capture."
                     capture.isEnabled = true; email.visibility = View.GONE; password.visibility = View.GONE; loginButton.visibility = View.GONE
                     requestSmsPermission()
