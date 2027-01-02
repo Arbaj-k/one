@@ -112,7 +112,10 @@ assert.ok(noteFormStart>=0&&noteFormEnd>noteFormStart,'Note form definition must
 const noteFormSource=app.slice(noteFormStart,noteFormEnd);
 assert.ok(noteFormSource.includes("field('Title (optional)','title'"),'Note title must be optional.');
 assert.ok(noteFormSource.includes("field('Content','content'"),'Note form must provide a content field.');
-assert.ok(!noteFormSource.includes("field('Subject'")&&!noteFormSource.includes("field('Tags'")&&!noteFormSource.includes("field('Attach PDF"),'Note form must contain only optional Title and Content fields.');
+assert.ok(!noteFormSource.includes("field('Subject'")&&!noteFormSource.includes("field('Attach PDF"),'Note form must not reintroduce the removed subject or attachment fields.');
+assert.ok(noteFormSource.includes("field('Tags','tags'"),'Notes must provide editable tags.');
+assert.ok(noteFormSource.includes("data-action=\"record-note-voice\""),'Note editor must provide voice dictation.');
+assert.ok(app.includes("if(e.target.id==='note-tag-filter')"),'Notes must support filtering by tag.');
 assert.ok(app.includes("v.title=String(v.title||'').trim();v.content=String(v.content||'').trim();if(!v.content){toast('Enter note content');return}"),'Notes must save content without requiring a title.');
 assert.ok(app.includes("fab?.classList.add('is-hidden')"), 'Create button must hide while a create form is open.');
 assert.ok(app.includes('class="modal-back-button"'), 'Create forms must provide one side back control.');
