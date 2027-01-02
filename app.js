@@ -1199,12 +1199,8 @@ function overview(){
  const reminders=open.filter(t=>(t.isReminder||t.taskType==='reminder')&&t.due&&t.due>=todayDate).sort((a,b)=>(a.due+' '+(a.reminderTime||'09:00')).localeCompare(b.due+' '+(b.reminderTime||'09:00'))).slice(0,3);
  const reminderMarkup=reminders.length?reminders.map(t=>'<article class="today-task-row"><span class="today-task-alert" aria-hidden="true">⏰</span><span class="today-task-copy"><b>'+esc(t.title)+'</b><small>'+dateFmt(t.due)+' · '+esc(t.reminderTime||'09:00')+'</small></span></article>').join(''):'<p class="today-empty">No upcoming reminders. Add one from Ask One or Tasks.</p>';
  const dateLabel=new Date(todayDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
- const studentAssignments=(data.tasks||[]).filter(t=>String(t.category||'').toLowerCase()==='assignment'&&!t.done);
- const studentExams=(data.tasks||[]).filter(t=>String(t.category||'').toLowerCase()==='exam'&&!t.done&&t.due).sort((a,b)=>a.due.localeCompare(b.due));
- const nextExam=studentExams.find(t=>t.due>=todayDate);
- const examDays=nextExam?Math.ceil((Date.parse(nextExam.due+'T00:00:00Z')-Date.parse(todayDate+'T00:00:00Z'))/86400000):null;
- const assignmentDueSoon=studentAssignments.filter(t=>t.due&&t.due>=todayDate&&t.due<=addDaysToDate(todayDate,7)).length;
 
+ const hasWorkspaceContent=(data.tasks||[]).length+(data.notes||[]).length+(data.documents||[]).length+(data.expenses||[]).length>0;
  const monthExpenses=(data.expenses||[]).filter(e=>(e.kind||'expense')==='expense'&&String(e.date||'').startsWith(month));
  const monthCompleted=(data.tasks||[]).filter(t=>{const stamp=t.completedAt||t.lastCompletedAt;if(!stamp)return false;const d=new Date(Number(stamp));return Number.isFinite(d.getTime())&&d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===month;}).length;
  const expenseGroups=new Map();monthExpenses.forEach(e=>{const label=String(e.category||e.title||e.description||'Other').trim()||'Other';expenseGroups.set(label,(expenseGroups.get(label)||0)+Math.max(0,Number(e.amount)||0));});
@@ -1214,7 +1210,7 @@ function overview(){
  const recapText=recapMonth+' Recap: '+monthCompleted+' Tasks Done, Top Expense: '+(topExpense?topExpense[0]+' ('+money(topExpense[1])+')':'No expenses logged')+', Longest Streak: '+longestStreak+' Days! · Made with OneBuddy';
 
  return `<div class="home-dashboard today-mobile-dashboard">
-  <section class="today-greeting"><div class="today-greeting-top"><div><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1></div><button type="button" class="today-search-launch" data-page="search" aria-label="Search everything in One"><span aria-hidden="true">⌕</span><span>Search anything</span><kbd>Ctrl K</kbd></button></div></section>
+  <section class="today-greeting"><div class="today-greeting-top"><div><p class="today-date">${esc(dateLabel)}</p><h1>${esc(greeting.heading)}${greeting.name?', '+esc(greeting.name):''}</h1></div><button type="button" class="today-search-launch" data-page="search" aria-label="Search everything in One"><span aria-hidden="true">⌕</span><span>Search anything</span><kbd>Ctrl K</kbd></button></div></section>\n  ${!hasWorkspaceContent?`<section class="today-card home-start-card" aria-label="Get started with OneBuddy"><div class="home-start-copy"><span class="home-start-eyebrow">YOUR PERSONAL WORKSPACE</span><h2>Make space for what matters.</h2><p>Keep your tasks, notes, documents and everyday money in one calm place. Start with one small step.</p></div><div class="home-start-grid"><button type="button" data-page="tasks"><span class="home-start-icon">✓</span><b>Plan your day</b><small>Add a task or reminder</small></button><button type="button" data-page="notes"><span class="home-start-icon">▤</span><b>Save an idea</b><small>Find it later with search</small></button><button type="button" data-page="ask"><span class="home-start-icon">✦</span><b>Ask One</b><small>“What should I focus on?”</small></button></div></section>`:""}
   <section class="today-card today-progress-card" aria-label="Today’s progress">
    <header><div><h2>Today’s progress</h2><p>${todayProgressMessage}</p></div><strong>${todayProgressPct}%</strong></header>
    <div class="today-progress-track" role="progressbar" aria-label="Tasks completed today" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${todayProgressPct}"><span style="width:${todayProgressPct}%"></span></div>
@@ -1251,22 +1247,11 @@ function overview(){
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
   ${followups.length?`<section class="today-card today-followups"><header><h2>Loans & repayments</h2><span>${followups.length}</span></header>${followMarkup}<button type="button" class="today-view-all" data-action="go-udhaar">Open Loans & Repayments →</button></section>`:""}
-  <section class="today-weekly-review"><div><b>Habits</b><small class="today-habits-count">· ${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length}/${(data.habits||[]).length} done</small></div><button type="button" data-page="habits">Check in →</button></section>
-  <section class="today-card today-student-tools" aria-label="Student planner">
-   <header><div><h2>Student planner</h2><p>Keep exams, assignments and pocket money in view.</p></div><span class="today-recap-spark" aria-hidden="true">✎</span></header>
-   <div class="today-recap-stats">
-    <div><strong>${nextExam?(examDays===0?'Today':examDays+' days'):'—'}</strong><span>${nextExam?'Next exam · '+esc(nextExam.title):'No upcoming exam saved'}</span></div>
-    <div><strong>${studentAssignments.length}</strong><span>Pending assignments · ${assignmentDueSoon} due in 7 days</span></div>
-    <div><strong>${limit?money(Math.max(0,limit-spend)):'Not set'}</strong><span>${limit?'Pocket money left this month':'Monthly budget not set'}</span></div>
-   </div>
-   <footer class="today-student-actions"><button type="button" class="today-view-all" data-page="tasks">Track assignments & exams ↗</button><button type="button" class="today-view-all" data-page="expenses">Manage pocket money ↗</button></footer>
-  </section>
   <section class="today-card today-monthly-recap" aria-label="Monthly recap">
    <header><div><h2>${esc(recapMonth)} recap</h2><p>Your month, in a few highlights.</p></div><span class="today-recap-spark" aria-hidden="true">✦</span></header>
    <div class="today-recap-stats"><div><strong>${monthCompleted}</strong><span>Tasks done</span></div><div><strong>${topExpense?money(topExpense[1]):'—'}</strong><span>Top expense · ${esc(topExpense?topExpense[0]:'No data')}</span></div><div><strong>${longestStreak} days</strong><span>Longest habit streak</span></div></div>
    <button type="button" class="today-view-all" data-action="share-monthly-recap" data-recap="${esc(recapText)}">Share monthly story ↗</button>
   </section>
- <section class="today-weekly-review"><div><b>Weekly review</b></div><button type="button" data-page="weekly">Open weekly review →</button></section>
  </div>`;
 }
 async function autoProcessDocumentInsights(id){
