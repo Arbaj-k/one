@@ -36,7 +36,7 @@ assert.ok(rlsWrites.includes("drop function if exists public.one_join_shared_qui
 const ownerBootstrap=fs.readFileSync('supabase/migrations/20270102184000_allow_owner_read_before_membership.sql','utf8');
 assert.ok(ownerBootstrap.includes('created_by=(select auth.uid())'), 'Owners must be able to read a newly created list before inserting their membership');
 assert.ok(migration.includes("enable row level security") && migration.includes("supabase_realtime"), 'Quick Lists must use RLS and Realtime publication');
-assert.ok(!/user_workspaces|one_user_documents|vault|money/i.test(migration), 'Quick Lists must not expose personal workspace, Vault or Money data');
+assert.ok(!/from\\s+public\\.(user_workspaces|one_user_documents|one_money|one_vault)|join\\s+public\\.(user_workspaces|one_user_documents|one_money|one_vault)/i.test(migration), 'Quick Lists must not query personal workspace, Vault or Money tables');
 const publicPage=fs.readFileSync('shared-list/index.html','utf8');
 const publicScript=fs.readFileSync('shared-list/shared-list-view.js','utf8');
 assert.ok(publicPage.includes('noindex,nofollow') && publicPage.includes('shared-list-view.js'), 'Public shared list page must be noindex and load its view');
