@@ -8,7 +8,7 @@ vm.runInNewContext(fs.readFileSync('collaboration.js','utf8'), { window, documen
 assert.equal(typeof window.OneCollab.page,'function');
 assert.equal(typeof window.OneCollab.enhanceDashboard,'function');
 const html=window.OneCollab.page();
-for(const phrase of ['Shared workspace','Team Tasks','Shared Files','Invite-only groups','Enter 4-digit code','Privacy first']) assert.ok(html.includes(phrase), 'missing '+phrase);
+for(const phrase of ['Shared workspace','Team Tasks','Shared Files','Invite-only groups','Enter 4-digit code','Privacy first','Quick Lists','Anyone can view; sign-in is required to edit']) assert.ok(html.includes(phrase), 'missing '+phrase);
 const app=fs.readFileSync('app.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
 assert.ok(app.includes("collaboration:()=>window.OneCollab?.page()"));
@@ -23,3 +23,18 @@ assert.ok(/route==='collaboration'\?ensureOneStylesheet\(['"]collaboration\.css(
 const serviceWorker = fs.readFileSync('service-worker.js','utf8');
 assert.ok(/c\.put\(r,response\.clone\(\)\)/.test(serviceWorker) && /c\.match\(r,\{ignoreSearch:true\}\)/.test(serviceWorker), 'Collaboration stylesheet should be runtime-cached after its route is opened');
 console.log('Collaboration hub and dashboard widget guardrails passed.');
+
+const quickLists=fs.readFileSync('shared-quick-lists.js','utf8');
+assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists1"), 'Quick Lists module must load only on the Shared route');
+assert.ok(quickLists.includes("one_create_shared_quick_list") && quickLists.includes("one_create_shared_quick_list_link"), 'Quick Lists must support list creation and secure link creation');
+assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
+const migration=fs.readFileSync('supabase/migrations/20270102180000_shared_quick_lists_links_realtime.sql','utf8');
+assert.ok(migration.includes("one_get_shared_quick_list_by_token") && migration.includes("extensions.digest"), 'Public list links must resolve through a hashed token RPC');
+assert.ok(migration.includes("one_join_shared_quick_list_by_token") && migration.includes("is_anonymous"), 'Editing must require a non-anonymous signed-in account');
+assert.ok(migration.includes("one_revoke_shared_quick_list_links"), 'Owners must be able to revoke all shared links');
+assert.ok(migration.includes("enable row level security") && migration.includes("supabase_realtime"), 'Quick Lists must use RLS and Realtime publication');
+assert.ok(!/user_workspaces|one_user_documents|vault|money/i.test(migration), 'Quick Lists must not expose personal workspace, Vault or Money data');
+const publicPage=fs.readFileSync('shared-list/index.html','utf8');
+const publicScript=fs.readFileSync('shared-list/shared-list-view.js','utf8');
+assert.ok(publicPage.includes('noindex,nofollow') && publicPage.includes('shared-list-view.js'), 'Public shared list page must be noindex and load its view');
+assert.ok(publicScript.includes("one_get_shared_quick_list_by_token") && publicScript.includes("signInWithOAuth") && publicScript.includes("postgres_changes"), 'Shared link must be viewable without login and support sign-in plus live editing');
