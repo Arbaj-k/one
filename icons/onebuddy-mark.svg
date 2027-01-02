@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+<title>OneBuddy</title>
+<defs>
+  <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#6D8BFF"/>
+    <stop offset="1" stop-color="#3154D8"/>
+  </linearGradient>
+</defs>
+<rect x="3" y="3" width="58" height="58" rx="18" fill="url(#g)"/>
+<path d="M32 13.5c-10.2 0-18.5 8.3-18.5 18.5S21.8 50.5 32 50.5 50.5 42.2 50.5 32 42.2 13.5 32 13.5Z" fill="none" stroke="#fff" stroke-width="5.2"/>
+<path d="m23.5 32.2 5.7 5.7L41.5 25.6" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="48.5" cy="15.5" r="4.5" fill="#A9F0E3"/>
+</svg>
