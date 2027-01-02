@@ -400,7 +400,7 @@ assert.ok(source.includes("loadAskScript('commands.js?v="), 'Legacy command pars
 assert.ok(!html.includes('<script src="commands.js"></script>'), 'Ask One parser should not block initial app entry loading');
 assert.ok(!html.includes('<script src="one-commands.js"></script>'), 'Ask One adapter should not block initial app entry loading');
 const serviceWorker=fs.readFileSync('service-worker.js','utf8');
-assert.ok(serviceWorker.includes('"./universal-search.css"'), 'Universal Search stylesheet should be available offline');
+assert.ok(/c\.put\(r,response\.clone\(\)\)/.test(serviceWorker) && /c\.match\(r,\{ignoreSearch:true\}\)/.test(serviceWorker), 'Universal Search stylesheet should be runtime-cached for offline use after first visit');
 assert.ok(serviceWorker.includes('"./commands.js"')&&serviceWorker.includes('"./one-commands.js"'), 'Lazy Ask One command scripts should remain available offline');
 
 assert.ok(source.includes('function dailyBriefingMarkup(todayDate)'), 'Today dashboard should generate a Smart Daily Briefing');
