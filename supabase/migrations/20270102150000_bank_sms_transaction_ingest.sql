@@ -65,13 +65,13 @@ begin
   end if;
 
   v_expense := jsonb_build_object(
-    'id',v_expense_id,
+    'id','bank-sms-' || v_inserted_id::text,
     'description',left(coalesce(nullif(trim(p_merchant),''),'UPI transaction'),120),
     'amount',p_amount,
     'category','Bank / UPI',
     'kind',case when p_direction='credit' then 'income' else 'expense' end,
-    'date',(p_transaction_at at time zone 'UTC')::date,
-    'source','bank-sms',
+    'date',(p_transaction_at at time zone 'Asia/Kolkata')::date::text,
+    'source','bank_sms',
     'bankSmsFingerprint',p_fingerprint,
     'upiReference',left(coalesce(p_upi_reference,''),100),
     'created',floor(extract(epoch from clock_timestamp())*1000)::bigint,
@@ -98,7 +98,7 @@ begin
     revision = public.user_workspaces.revision + 1,
     updated_at = clock_timestamp();
 
-  return jsonb_build_object('inserted',true,'duplicate',false,'expense_id',v_expense_id);
+  return jsonb_build_object('inserted',true,'duplicate',false,'transaction_id',v_inserted_id);
 end;
 $$;
 
