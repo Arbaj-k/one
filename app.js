@@ -2226,7 +2226,20 @@ async function processUploadedDocuments(files,sourceNoteId=null,existingRecordId
  try{return await processUploadedDocumentsOnce(files,sourceNoteId,existingRecordId)}
  finally{documentUploadInFlight=false}
 }
+let oneDocumentExtractorLoad=null;
+function ensureOneDocumentExtractor(){
+ if(window.StudentBrainDocumentExtractor)return Promise.resolve(true);
+ if(!oneDocumentExtractorLoad)oneDocumentExtractorLoad=new Promise(resolve=>{
+  const script=document.createElement('script');
+  script.src='document-extractor.js?v=20270102-lazy-document-extractor1';
+  script.onload=()=>resolve(!!window.StudentBrainDocumentExtractor);
+  script.onerror=()=>{script.remove();oneDocumentExtractorLoad=null;resolve(false)};
+  document.head.appendChild(script);
+ });
+ return oneDocumentExtractorLoad;
+}
 async function processUploadedDocumentsOnce(files,sourceNoteId=null,existingRecordId=null){
+ await ensureOneDocumentExtractor();
  const list=Array.from(files||[]);if(!list.length)return;
  const valid=list.filter(file=>file&&file.size>0&&file.size<=12*1024*1024);
  const needsPdf=valid.some(file=>normalizedDocumentMime(file)==='application/pdf');
