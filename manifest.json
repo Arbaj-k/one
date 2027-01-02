@@ -1,8 +1,8 @@
 {
-  "name": "One",
+  "name": "OneBuddy",
   "lang": "en",
   "dir": "ltr",
-  "short_name": "One",
+  "short_name": "OneBuddy",
   "description": "A personal workspace for organizing everyday tasks, notes, projects, documents and personal money records.",
   "start_url": "./",
   "scope": "./",
@@ -11,7 +11,7 @@
   "theme_color": "#4169e1",
   "icons": [
     {
-      "src": "icons/student-brain.svg",
+      "src": "icons/onebuddy-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
@@ -21,11 +21,11 @@
     {
       "name": "Quick note",
       "short_name": "Note",
-      "description": "Capture a note in One",
+      "description": "Capture a note in OneBuddy",
       "url": "./?quick-note=1",
       "icons": [
         {
-          "src": "icons/student-brain.svg",
+          "src": "icons/onebuddy-mark.svg",
           "sizes": "any"
         }
       ]
@@ -37,7 +37,7 @@
       "url": "./?open=loans",
       "icons": [
         {
-          "src": "icons/student-brain.svg",
+          "src": "icons/onebuddy-mark.svg",
           "sizes": "any"
         }
       ]
@@ -45,11 +45,11 @@
     {
       "name": "Ask One",
       "short_name": "Ask One",
-      "description": "Ask questions about your One workspace",
+      "description": "Ask questions about your OneBuddy workspace",
       "url": "./?page=ask",
       "icons": [
         {
-          "src": "icons/student-brain.svg",
+          "src": "icons/onebuddy-mark.svg",
           "sizes": "any"
         }
       ]
