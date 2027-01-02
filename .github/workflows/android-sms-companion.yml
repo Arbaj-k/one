@@ -29,7 +29,7 @@ jobs:
         run: |
           gradle --no-daemon clean :app:assembleDebug
           mkdir -p ../dist
-          cp app/build/outputs/apk/debug/app-debug.apk ../dist/One-SMS-Sync-1.0.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist/One-SMS-Sync-1.0.2.apk
       - name: Verify APK signature and Android package
         run: |
           APK="dist/One-SMS-Sync-1.0.1.apk"
@@ -50,11 +50,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="one-sms-sync-v1.0.1"
+          TAG="one-sms-sync-v1.0.2"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" dist/One-SMS-Sync-1.0.1.apk \
               --repo "$GITHUB_REPOSITORY" \
-              --title "One SMS Sync 1.0.1" \
+              --title "One SMS Sync 1.0.2" \
               --notes "Direct Android APK install. Requires Android 8.0 (API 26) or newer. Package: app.one.smscompanion. This build is debug-signed; installing over a copy signed with a different key requires uninstalling the old copy first. Uninstalling removes its local app data."
           else
             gh release upload "$TAG" dist/One-SMS-Sync-1.0.1.apk --repo "$GITHUB_REPOSITORY" --clobber
