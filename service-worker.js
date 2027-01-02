@@ -1,5 +1,5 @@
 /* One PWA service worker. Bump version on each release. */
-const CACHE_VERSION="one-shell-v102",ASSET_CACHE="one-assets-v102";
+const CACHE_VERSION="one-shell-v103",ASSET_CACHE="one-assets-v103";
 const PRECACHE=["./","./index.html","./404.html","./domain-redirect.js","./welcome.js","./supabase-client.js","./pwa-init.js","./analytics.js","./workspace-intelligence.js","./styles.css","./topbar-preferences.css","./one-topbar-preferences.js","./task-form-mobile.css","./ask-one-ux.css","./universal-search.css","./daily-briefing.css","./ui-ux-system.css","./theme-contrast.css","./ask-one-fullscreen-chat.css","./clean-flat-ui.css","./stitch-mobile-home.css","./quality-guardrails.css","./workspace-upgrades.css","./kuro-theme.css","./kuro-theme-init.js","./kuro-shell.js","./app.js","./one-i18n.js","./ga4.js","./privacy-consent.js","./commands.js","./one-commands.js","./auth.js","./manifest.json","./ui-visibility.css","./ask-one-page-fix.css","./icons/student-brain.svg","./sitewide-polish.css","./one-design-system.css","./one-icons.css","./one-icons.js"];
 const OFFLINE_PAGE="./index.html";
 const SHELL_PRECACHE=["./","./index.html","./404.html"];
