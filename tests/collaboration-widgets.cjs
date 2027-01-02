@@ -31,6 +31,9 @@ assert.ok(quickLists.includes("one_shared_quick_lists") && quickLists.includes("
 assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
 assert.ok(quickLists.includes("one_shared_quick_list_activity") && quickLists.includes("Activity history"), 'Quick Lists must show recent member activity');
 assert.ok(quickLists.includes("data-quick-expense") && quickLists.includes("OneAddExpenseFromSharedList"), 'Completed Quick List items must offer an explicit Money action');
+assert.ok(quickLists.includes("data-quick-reset") && quickLists.includes("reset_frequency") && quickLists.includes("reset_next_at"), 'List owners must be able to configure automatic recurring resets');
+const resetMigration=fs.readFileSync('supabase/migrations/20270102200000_shared_quick_list_reset_schedule.sql','utf8');
+assert.ok(resetMigration.includes("reset_frequency") && resetMigration.includes("'daily','weekly','monthly'"), 'Recurring reset schedule must be constrained to supported frequencies');
 assert.ok(app.includes("OneAddExpenseFromSharedList") && app.includes("sharedQuickListItemId") && app.includes("source:'shared_quick_list'"), 'Shared list expenses must be saved into the existing One Money workspace and deduplicated');
 const activityMigration=fs.readFileSync('supabase/migrations/20270102190000_shared_quick_list_activity_history.sql','utf8');
 assert.ok(activityMigration.includes('one_shared_quick_list_activity_log') && activityMigration.includes('item_checked') && activityMigration.includes('item_removed'), 'Quick List item changes must be recorded automatically');
