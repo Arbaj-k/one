@@ -13,6 +13,9 @@ const html = read('index.html');
 const app = read('app.js');
 const upgrades = read('workspace-upgrades.js');
 const pwa = read('pwa-init.js');
+const quickLists = read('shared-quick-lists.js');
+const groupTrip = read('group-trip.js');
+const shareLinks = read('one-share-links.js');
 
 const directScripts = new Set(
   [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
@@ -39,6 +42,9 @@ const dynamicScripts = new Set([
   'document-extractor.js'
 ]);
 assert.ok(/script\.src='group-trip\.js(?:\?v=[^']*)?'/.test(app), 'Group Split must remain lazy-loaded by the app');
+assert.ok(html.indexOf('one-share-links.js') >= 0 && html.indexOf('one-share-links.js') < html.indexOf('app.js?v='), 'Shared link core must load before lazy feature modules');
+assert.ok(shareLinks.includes('randomHex') && shareLinks.includes('sha256Hex') && shareLinks.includes('buildUrl'), 'Shared link core must provide token, hash and URL helpers');
+assert.ok(quickLists.includes('window.OneShareLinks') && groupTrip.includes('window.OneShareLinks'), 'Quick Lists and Group Split must reuse the same secure link core');
 assert.ok(app.includes("script.src='workspace-upgrades.js?v="), 'Workspace upgrades must remain lazy-loaded');
 assert.ok(app.includes("script.src='one-life-tools.js?v="), 'Life Tools must remain lazy-loaded');
 assert.ok(/loadAskScript\(['"]ask-one-command-ui\.js(?:\?[^'"]*)?['"]/.test(app) && /loadAskScript\(['"]ask-one-reply-actions\.js(?:\?[^'"]*)?['"]/.test(app), 'Ask One command/reply modules must remain lazy-loaded through the shared script loader');
