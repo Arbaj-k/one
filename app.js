@@ -1111,7 +1111,7 @@ function smartProjectProgress(){
   return {project,total:tasks.length,done,percent:tasks.length?Math.round(done/tasks.length*100):0};
  }).sort((a,b)=>(a.project.targetDate||'9999').localeCompare(b.project.targetDate||'9999')).slice(0,3);
 }
-function upcomingLoans & Repayments(){
+function upcomingUdhaar(){
  const rows=(data.expenses||[]).filter(e=>['lent','borrowed'].includes(e.kind)&&e.dueDate&&e.dueDate<=addDaysToDate(today(),7));
  return rows.filter(entry=>{
   const same=(data.expenses||[]).filter(e=>normalizeLoanPerson(e.person)===normalizeLoanPerson(entry.person)&&((entry.kind==='lent'&&['lent','lent_repayment'].includes(e.kind))||(entry.kind==='borrowed'&&['borrowed','borrowed_repayment'].includes(e.kind))));
