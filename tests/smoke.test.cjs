@@ -393,7 +393,7 @@ assert.ok(source.includes('data-page="search"'), 'Today dashboard should expose 
 const universalSearchCss=fs.readFileSync('universal-search.css','utf8');
 assert.ok(universalSearchCss.includes('.universal-search-result{'), 'Universal Search results should have dedicated readable styling');
 assert.ok(universalSearchCss.includes('@media(max-width:640px)'), 'Universal Search should adapt to mobile screens');
-assert.ok(/href=["'][^"']*universal-search\.css(?:\?[^"']*)?["']/.test(html), 'Universal Search stylesheet should be loaded by the app');
+assert.ok(/route==='search'\?ensureOneStylesheet\(['"]universal-search\.css(?:\?v=[^'"]+)?['"],['"]universal-search['"]\)/.test(source), 'Universal Search stylesheet should load on demand with its route');
 
 assert.ok(source.includes("function ensureOneCommandEngine()"), 'Ask One command engine should load on demand');
 assert.ok(source.includes("loadAskScript('commands.js?v="), 'Legacy command parser should be loaded lazily with a cache version');
