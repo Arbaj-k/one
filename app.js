@@ -639,7 +639,7 @@ window.OneAddExpenseFromSharedList = async function({itemId,title,amount,categor
 window.OneHasGroupTripExpense = function({tripId,expenseId}={}){const key=String(tripId||'')+':'+String(expenseId||'');return Array.isArray(data.expenses)&&data.expenses.some(entry=>entry.source==='group_trip'&&entry.groupTripExpenseKey===key);};
 window.OneAddGroupTripExpense = async function({tripId,expenseId,title,amount,date}={}){
  const cleanTitle=String(title||'').trim(),value=Number(amount),key=String(tripId||'')+':'+String(expenseId||'');
- if(!cleanTitle||!key||!Number.isFinite(value)||value<=0||value>10000000)throw new Error('The group share details are invalid.');
+ if(!tripId||!expenseId||!cleanTitle||!Number.isFinite(value)||value<=0||value>10000000)throw new Error('The group share details are invalid.');
  if(!Array.isArray(data.expenses))data.expenses=[];
  if(data.expenses.some(entry=>entry.source==='group_trip'&&entry.groupTripExpenseKey===key))throw new Error('Your share is already in Money.');
  const now=Date.now(),expense={id:typeof uid==='function'?uid():crypto.randomUUID(),description:'Group split · '+cleanTitle,amount:Number(value.toFixed(2)),kind:'expense',category:'Shared expenses',date:String(date||today()),source:'group_trip',groupTripExpenseKey:key,created:now,updated:now};
@@ -1641,7 +1641,7 @@ function splitBillsPage(){
  if(!window.OneGroupTrips&&!window._oneGroupTripsLoading){
   window._oneGroupTripsLoading=new Promise(resolve=>{
    const script=document.createElement('script');
-   script.src='group-trip.js?v=20270102-group-split3';
+   script.src='group-trip.js?v=20270102-group-split4';
    script.onload=()=>{window._oneGroupTripsLoading=null;resolve();window.render?.()};
    script.onerror=()=>{window._oneGroupTripsLoading=null;resolve()};
    document.head.appendChild(script);
