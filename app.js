@@ -636,6 +636,7 @@ window.OneAddExpenseFromSharedList = async function({itemId,title,amount,categor
  toast('Added to Money.');
  return expense;
 };
+window.OneHasGroupTripExpense = function({tripId,expenseId}={}){const key=String(tripId||'')+':'+String(expenseId||'');return Array.isArray(data.expenses)&&data.expenses.some(entry=>entry.source==='group_trip'&&entry.groupTripExpenseKey===key);};
 window.OneAddGroupTripExpense = async function({tripId,expenseId,title,amount,date}={}){
  const cleanTitle=String(title||'').trim(),value=Number(amount),key=String(tripId||'')+':'+String(expenseId||'');
  if(!cleanTitle||!key||!Number.isFinite(value)||value<=0||value>10000000)throw new Error('The group share details are invalid.');
