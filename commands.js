@@ -73,9 +73,9 @@
   const days={sunday:0,somvar:1,monday:1,mangalvar:2,tuesday:2,budhvar:3,wednesday:3,guruwar:4,thursday:4,shukravar:5,friday:5,shanivar:6,saturday:6,ravivar:0};
   const dayKey=Object.keys(days).find(day=>q.split(' ').includes(day));
   const daily=/\b(daily|every day|roz|roj|har roz|har din)\b/i.test(q);
-  const weekly=!!dayKey||/\b(weekly|every week|har hafte|every monday|every tuesday|every wednesday|every thursday|every friday|every saturday|every sunday|har somvar|har mangalvar|har budhvar|har guruwar|har shukravar|har shanivar|har ravivar)\b/i.test(q);
+  const weekly=/\b(weekly|every week|har hafte|every monday|every tuesday|every wednesday|every thursday|every friday|every saturday|every sunday|har somvar|har mangalvar|har budhvar|har guruwar|har shukravar|har shanivar|har ravivar)\b/i.test(q);
   const monthly=/\b(monthly|every month|each month|har mahine|mahine me ek baar|mahine mein ek baar)\b/i.test(q);
-  return {repeatRule:daily?'daily':weekly?'weekly':monthly?'monthly':'none',repeatDay:dayKey?days[dayKey]:null};
+  return {repeatRule:daily?'daily':weekly?'weekly':monthly?'monthly':'none',repeatDay:weekly&&dayKey?days[dayKey]:null};
  }
  function parseCommand(query){
   const q=norm(query);
