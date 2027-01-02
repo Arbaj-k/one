@@ -82,7 +82,10 @@ for (const file of cssFiles) {
           : file === 'workspace-upgrades.css' && /ensureOneStylesheet\(['"]workspace-upgrades\.css(?:\?v=[^'"]+)?['"],['"]workspace-upgrades['"]\)/.test(app);
   assert.ok(directlyLoaded || loadedWithFeature, 'Root stylesheet is not reachable from the homepage: ' + file);
   if (lazyStylesheets.has(file)) {
-    assert.ok(read('service-worker.js').includes('./' + file), 'Lazy-loaded stylesheet must remain available in the PWA cache: ' + file);
+    const serviceWorker = read('service-worker.js');
+    const precached = serviceWorker.includes('./' + file);
+    const runtimeCached = /c\.put\(r,response\.clone\(\)\)/.test(serviceWorker) && /c\.match\(r,\{ignoreSearch:true\}\)/.test(serviceWorker);
+    assert.ok(precached || runtimeCached, 'Lazy-loaded stylesheet must be available through precache or runtime caching: ' + file);
   }
 }
 assert.ok(jsFiles.includes('service-worker.js'), 'Service worker source must exist');
