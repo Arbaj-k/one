@@ -241,7 +241,11 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
       await page.locator('#money-budget-extra-amount').fill('700');
       await page.locator('#money-budget-extra-purpose').fill('Isolation extra');
       await page.locator('[data-action="add-money-budget-extra"]').click();
-      await page.locator('[data-action="delete-money-budget-extra"]').waitFor();
+      await page.waitForFunction(() => {
+        const d = JSON.parse(localStorage.getItem('student-brain-data-v1-guest') || '{}');
+        return (d.moneyBudgets || []).some(b => (b.adjustments || []).some(x => x.purpose === 'Isolation extra' && Number(x.amount) === 700));
+      });
+      await page.locator('[data-action="delete-money-budget-extra"]').waitFor({ state: 'visible' });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#page-content');
       await page.locator('.kuro-nav button[data-page="expenses"]').first().click();
