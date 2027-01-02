@@ -67,8 +67,13 @@
     if (!title) return;
     button.disabled = true;
     try {
-      const result = await client.rpc('one_create_shared_quick_list', { p_title: title });
-      if (result.error) throw result.error;
+      const created = await client.from('one_shared_quick_lists').insert({ title, created_by: user.id }).select('id').single();
+      if (created.error) throw created.error;
+      const membership = await client.from('one_shared_quick_list_members').insert({ list_id: created.data.id, user_id: user.id, role: 'owner' });
+      if (membership.error) {
+        await client.from('one_shared_quick_lists').delete().eq('id', created.data.id);
+        throw membership.error;
+      }
       createForm.reset(); say('Quick List created. Add items and share its link.');
       await load();
     } catch (error) { say(error?.message || 'Could not create this list.', true); }
@@ -91,10 +96,12 @@
       if (!requireUser()) return;
       share.disabled = true;
       try {
-        const result = await client.rpc('one_create_shared_quick_list_link', { p_list_id: share.dataset.quickShare });
-        if (result.error) throw result.error;
-        const token = String(result.data || '');
-        if (!/^[a-f0-9]{96}$/.test(token)) throw new Error('The secure share link could not be created.');
+        const bytes = crypto.getRandomValues(new Uint8Array(48));
+        const token = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+        const tokenHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+        const saved = await client.from('one_shared_quick_list_links').insert({ list_id: share.dataset.quickShare, token_hash: tokenHash, created_by: user.id });
+        if (saved.error) throw saved.error;
         const url = new URL('/shared-list/', location.origin); url.searchParams.set('token', token);
         const target = root.querySelector('[data-quick-share-result="' + CSS.escape(share.dataset.quickShare) + '"]');
         target.innerHTML = '<p>Anyone with this link can view. Sign-in is required to edit.</p><div><input readonly value="' + esc(url.href) + '" aria-label="Quick List share link"><button type="button" class="btn small" data-quick-copy>Copy</button><button type="button" class="btn small" data-quick-native-share>Share</button></div>';
@@ -108,7 +115,7 @@
     if (revoke) {
       if (!requireUser() || !confirm('Revoke every active share link for this list? Existing links will stop opening.')) return;
       revoke.disabled = true;
-      try { const result = await client.rpc('one_revoke_shared_quick_list_links', { p_list_id: revoke.dataset.quickRevoke }); if (result.error) throw result.error; const target = root.querySelector('[data-quick-share-result="' + CSS.escape(revoke.dataset.quickRevoke) + '"]'); if (target) { target.hidden = true; target.textContent = ''; } say('All share links for this list have been revoked.'); }
+      try { const result = await client.from('one_shared_quick_list_links').update({ revoked_at: new Date().toISOString() }).eq('list_id', revoke.dataset.quickRevoke).is('revoked_at', null); if (result.error) throw result.error; const target = root.querySelector('[data-quick-share-result="' + CSS.escape(revoke.dataset.quickRevoke) + '"]'); if (target) { target.hidden = true; target.textContent = ''; } say('All share links for this list have been revoked.'); }
       catch (error) { say(error?.message || 'Could not revoke the share link.', true); }
       finally { revoke.disabled = false; }
       return;
