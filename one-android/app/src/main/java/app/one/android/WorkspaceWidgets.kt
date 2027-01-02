@@ -22,7 +22,7 @@ import java.net.URL
 import java.time.LocalDate
 import java.util.UUID
 
-private object WidgetData {
+internal object WidgetData {
     private const val BASE = "https://tcthrfpkydcmenxwajfg.supabase.co"
     private const val KEY = "sb_publishable_-PlVhv38rbHYFqsfvJ42AQ_S6-2A7JT"
     private val pendingQueueLock = Any()
@@ -286,25 +286,43 @@ private object WidgetData {
             }
         }
     }
-    suspend fun addNote(c: Context, title: String, body: String) {
-        mutate(c) { data ->
-            val rows = data.optJSONArray("notes") ?: JSONArray()
-            rows.put(JSONObject().put("id", "android-" + UUID.randomUUID())
-                .put("title", title.ifBlank { "Quick note" }).put("content", body)
-                .put("subject", "Quick note").put("tags", "quick capture")
-                .put("created", System.currentTimeMillis()).put("updated", System.currentTimeMillis()))
-            data.put("notes", rows)
+    private suspend fun saveLocalFirst(c: Context, op: JSONObject, collection: String) {
+        synchronized(pendingQueueLock) {
+            val p = prefs(c)
+            val data = p.getString("widget_last_snapshot", null)?.let {
+                runCatching { JSONObject(it) }.getOrNull()
+            } ?: JSONObject()
+            val rows = data.optJSONArray(collection) ?: JSONArray()
+            rows.put(op.getJSONObject("value"))
+            data.put(collection, rows)
+            val queue = runCatching { JSONArray(p.getString("widget_pending_ops", "[]")) }.getOrDefault(JSONArray())
+            queue.put(op)
+            val committed = p.edit().putString("widget_last_snapshot", data.toString())
+                .putString("widget_pending_ops", queue.toString()).commit()
+            if (!committed) throw IllegalStateException("Could not save locally. Please check device storage and try again.")
         }
+        // If online, sync immediately. If offline or a revision conflict occurs, keep the encrypted queue.
+        runCatching { snapshot(c) }
+    }
+    suspend fun addNote(c: Context, title: String, body: String) {
+        require(body.isNotBlank()) { "Write something before saving." }
+        val now = System.currentTimeMillis()
+        val value = JSONObject().put("id", "android-" + UUID.randomUUID())
+            .put("title", title.ifBlank { "Quick note" }).put("content", body)
+            .put("subject", "Quick note").put("tags", "quick capture")
+            .put("created", now).put("updated", now)
+        saveLocalFirst(c, JSONObject().put("opId", UUID.randomUUID().toString())
+            .put("type", "note_add").put("value", value), "notes")
     }
     suspend fun addExpense(c: Context, description: String, amount: Double) {
-        mutate(c) { data ->
-            val rows = data.optJSONArray("expenses") ?: JSONArray()
-            rows.put(JSONObject().put("id", "android-" + UUID.randomUUID())
-                .put("description", description.ifBlank { "Home screen expense" }).put("amount", amount)
-                .put("category", "Other").put("kind", "expense").put("date", LocalDate.now().toString())
-                .put("created", System.currentTimeMillis()).put("updated", System.currentTimeMillis()))
-            data.put("expenses", rows)
-        }
+        require(amount.isFinite() && amount > 0) { "Enter an amount greater than zero." }
+        val now = System.currentTimeMillis()
+        val value = JSONObject().put("id", "android-" + UUID.randomUUID())
+            .put("description", description.ifBlank { "Home screen expense" }).put("amount", amount)
+            .put("category", "Other").put("kind", "expense").put("date", LocalDate.now().toString())
+            .put("created", now).put("updated", now)
+        saveLocalFirst(c, JSONObject().put("opId", UUID.randomUUID().toString())
+            .put("type", "expense_add").put("value", value), "expenses")
     }
     private suspend fun mutate(c: Context, edit: (JSONObject) -> Unit) {
         val token = access(c)
