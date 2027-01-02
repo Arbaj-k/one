@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-const cors=(req:Request)=>{const origin=req.headers.get("Origin")||"";const ok=new Set(["https://arbaj-k.github.io","https://one-7na.pages.dev"]);return {"Access-Control-Allow-Origin":ok.has(origin)?origin:"https://arbaj-k.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}};
+const cors=(req:Request)=>{const origin=req.headers.get("Origin")||"";const ok=new Set(["https://onebuddy.cv","https://www.onebuddy.cv","https://arbaj-k.github.io","https://one-7na.pages.dev"]);return {"Access-Control-Allow-Origin":ok.has(origin)?origin:"https://arbaj-k.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}};
 const json=(r:Request,d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{...cors(r),"Content-Type":"application/json","Cache-Control":"no-store"}});
 const txt=(v:unknown,n=200)=>typeof v==="string"?v.trim().slice(0,n):"";
 const isUuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -23,7 +23,7 @@ const verifyDevice=async(admin:any,b:any,code:string,me:any,action:string)=>{
  if(error)throw new Error("Request already used or invalid. Retry.");
 };
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS"){const origin=req.headers.get("Origin")||"";if(origin&&!new Set(["https://arbaj-k.github.io","https://one-7na.pages.dev"]).has(origin))return new Response("Forbidden",{status:403});return new Response("ok",{headers:cors(req)});}
+ if(req.method==="OPTIONS"){const origin=req.headers.get("Origin")||"";if(origin&&!new Set(["https://onebuddy.cv","https://www.onebuddy.cv","https://arbaj-k.github.io","https://one-7na.pages.dev"]).has(origin))return new Response("Forbidden",{status:403});return new Response("ok",{headers:cors(req)});}
  if(req.method!=="POST")return json(req,{error:"POST required"},405);
  try{
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -41,10 +41,10 @@ Deno.serve(async(req:Request)=>{
    if(!bearer)throw new Error("Sign in to One to create a trip");
    const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}}),{data:a,error:ae}=await auth.auth.getUser(bearer);
    if(ae||!a.user)throw new Error("Your One session has expired. Sign in again.");
-   const title=txt(b.title,80),name=txt(b.name,60);if(title.length<2||!name)throw new Error("Enter a trip title and your name");
+   const title=txt(b.title,80),name=txt(b.name,60),templateKey=["trip","home","party"].includes(txt(b.template_key,20))?txt(b.template_key,20):"trip";if(title.length<2||!name)throw new Error("Enter a group name and your name");
    const invite=crypto.randomUUID().replace(/-/g,"").slice(0,18),raw=makeToken();
    if(!validJwk(b.device_public_key))throw new Error("Secure device setup is required. Reload and retry.");
-   const {data:t,error:te}=await admin.from("one_trip_groups").insert({owner_id:a.user.id,title,invite_code:invite,require_approval:b.require_approval!==false}).select("id,title,invite_code").single();if(te)throw te;
+   const {data:t,error:te}=await admin.from("one_trip_groups").insert({owner_id:a.user.id,title,invite_code:invite,require_approval:b.require_approval!==false,template_key:templateKey}).select("id,title,invite_code").single();if(te)throw te;
    const {data:m,error:me}=await admin.from("one_trip_members").insert({trip_id:t.id,display_name:name,upi_id:txt(b.upi_id,100)||null,upi_phone:txt(b.upi_phone,20)||null,upi_qr_data:qrData(b.upi_qr_data),token_hash:await hash(raw),is_owner:true,approval_status:"approved",device_public_key:b.device_public_key}).select("id").single();if(me)throw me;
    return json(req,{trip_id:t.id,invite_code:t.invite_code,member_id:m.id,member_token:raw,title:t.title,approval_status:"approved"});
   }
@@ -83,10 +83,13 @@ Deno.serve(async(req:Request)=>{
   if(action==="approve_member"||action==="reject_member"){if(!me.is_owner)throw new Error("Only the trip creator can review join requests");const memberId=b.member_id;if(!isUuid(memberId))throw new Error("Invalid member request");const next=action==="approve_member"?"approved":"rejected";const {data:r,error}=await admin.from("one_trip_members").update({approval_status:next}).eq("id",memberId).eq("trip_id",trip.id).eq("approval_status","pending").select("id").maybeSingle();if(error)throw error;if(!r)throw new Error("This request is no longer pending");return json(req,{success:true,approval_status:next});}
   if(action==="profile"){active();const qr=qrData(b.upi_qr_data);const {error}=await admin.from("one_trip_members").update({upi_id:txt(b.upi_id,100)||null,upi_phone:txt(b.upi_phone,20)||null,upi_qr_data:qr}).eq("id",me.id).eq("trip_id",trip.id);if(error)throw error;return json(req,{success:true});}
   if(action==="expense"){
-   active();const description=txt(b.description,100),amount=Number(b.amount_paise),ids=Array.isArray(b.split_member_ids)?[...new Set(b.split_member_ids.filter(isUuid))]:[],payer=isUuid(b.payer_member_id)?b.payer_member_id:me.id;
-   if(!description||!Number.isSafeInteger(amount)||amount<=0||amount>1000000000||!ids.length||ids.length!==(b.split_member_ids||[]).length)throw new Error("Enter a valid expense and split");
-   const wanted=[...new Set([...ids,payer])],{data:valid,error:ve}=await admin.from("one_trip_members").select("id").eq("trip_id",trip.id).in("id",wanted);if(ve)throw ve;if(new Set((valid||[]).map(x=>x.id)).size!==wanted.length)throw new Error("A selected member does not belong to this trip");
-   const {data,error}=await admin.from("one_trip_expenses").insert({trip_id:trip.id,payer_member_id:payer,created_by_member_id:me.id,description,amount_paise:amount,split_member_ids:ids}).select("*").single();if(error)throw error;return json(req,{expense:data});
+   active();const description=txt(b.description,100),amount=Number(b.amount_paise),mode=["equal","custom","percentage"].includes(txt(b.split_mode,20))?txt(b.split_mode,20):"equal",payer=isUuid(b.payer_member_id)?b.payer_member_id:me.id;
+   if(!description||!Number.isSafeInteger(amount)||amount<=0||amount>1000000000)throw new Error("Enter a valid expense and split");
+   const shares:Record<string,number>={};
+   if(mode==="equal"){const ids=Array.isArray(b.shares)?b.shares.map((x:any)=>x?.member_id):[];const unique=[...new Set(ids.filter(isUuid))];if(!unique.length||unique.length!==ids.length)throw new Error("Select valid group members.");const base=Math.floor(amount/unique.length),remainder=amount%unique.length;unique.forEach((id,index)=>shares[id]=base+(index<remainder?1:0));}
+   else{if(!Array.isArray(b.shares)||!b.shares.length||b.shares.length>100)throw new Error("Enter valid member shares.");const rows=b.shares.map((row:any)=>({id:row?.member_id,value:Number(row?.value)}));if(rows.some(row=>!isUuid(row.id)||!Number.isFinite(row.value)||row.value<=0)||new Set(rows.map(row=>row.id)).size!==rows.length)throw new Error("Each selected member needs one positive share.");if(mode==="custom"){rows.forEach(row=>shares[row.id]=Math.round(row.value*100));if(Object.values(shares).reduce((sum,value)=>sum+value,0)!==amount)throw new Error("Custom amounts must add up exactly to the bill total.");}else{const totalPercent=rows.reduce((sum,row)=>sum+row.value,0);if(Math.abs(totalPercent-100)>0.01)throw new Error("Percentage shares must add up to 100%.");let assigned=0;rows.forEach((row,index)=>{const value=index===rows.length-1?amount-assigned:Math.round(amount*row.value/100);shares[row.id]=value;assigned+=value;});if(Object.values(shares).some(value=>value<=0)||Object.values(shares).reduce((sum,value)=>sum+value,0)!==amount)throw new Error("Percentage split produced an invalid share. Adjust the percentages.");}}
+   const ids=Object.keys(shares),wanted=[...new Set([...ids,payer])],{data:valid,error:ve}=await admin.from("one_trip_members").select("id").eq("trip_id",trip.id).in("id",wanted);if(ve)throw ve;if(new Set((valid||[]).map(x=>x.id)).size!==wanted.length)throw new Error("A selected member does not belong to this group");
+   const {data,error}=await admin.from("one_trip_expenses").insert({trip_id:trip.id,payer_member_id:payer,created_by_member_id:me.id,description,amount_paise:amount,split_member_ids:ids,split_mode:mode,shares_paise:shares}).select("*").single();if(error)throw error;return json(req,{expense:data});
   }
   if(action==="transfer"){
    active();const to=b.to_member_id,amount=Number(b.amount_paise);if(!isUuid(to)||to===me.id||!Number.isSafeInteger(amount)||amount<=0)throw new Error("Invalid transfer");
