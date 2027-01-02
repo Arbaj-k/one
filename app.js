@@ -1800,6 +1800,27 @@ function expenses(){
  return moneyTabs(tab)+titleBlock('EVERYDAY MONEY','Spending Overview',tab==='income'?'Track salary, refunds and other money received.':'Track everyday expenses and spending in one place.','<div class="money-heading-actions"><button type="button" class="btn" data-money-tab="split">÷ Split a bill</button>'+btn('+ Add transaction','new-expense',true)+'</div>')+'<div class="toolbar"><input id="expense-month" type="month" class="search" style="max-width:210px" value="'+esc(month)+'">'+btn('Show all','all-expenses')+'</div><div class="grid stats money-summary-grid">'+expenseStat('Spending this month',money(spent),'Expenses recorded this month','','expense')+expenseStat('You are owed',money(lent),'Total lent minus repayments','↗','lent')+expenseStat('You owe others',money(borrowed),'Borrowed less repayments','↙','borrowed')+'<div class="card"><span class="stat-label">Income this month</span><div class="stat-number">'+money(income)+'</div><small class="stat-note">Money received this month</small></div></div>'+'<div class="card"><div class="list">'+(records.length?records.slice(0,collectionVisibleCount('money',records.length)).map(e=>'<div class="list-item money-transaction-row"><div class="list-icon">₹</div><div class="list-copy"><b>'+esc(e.description)+'</b><small>'+esc(kind(e)==='income'?'Income received':'Expense')+' · '+esc(e.category||'Other')+' · '+dateFmt(e.date)+'</small></div><b>'+money(e.amount)+'</b><button class="btn small" data-action="edit-expense" data-id="'+e.id+'">Edit</button><button class="btn small danger" data-action="delete-expense" data-id="'+e.id+'" aria-label="Delete transaction" title="Delete transaction">Delete</button></div>').join('')+collectionMoreButton('money',records.length,collectionVisibleCount('money',records.length)):empty('You have not tracked any '+(tab==='income'?'income':'expenses')+' this month. '+(tab==='income'?'Add an income record':'Log a purchase')+' to get started.','₹'))+'</div></div>';
 }function ask(){const hasMessages=data.messages.length>0;return `<section class="chat-shell ${hasMessages?"has-messages":"is-empty"}" aria-label="Ask One chat"><header class="chat-intro"><button type="button" class="chat-back" data-page="overview" aria-label="Back to Today" title="Back to Today">←</button><div class="chat-brand-mark" aria-hidden="true">✦</div><div class="chat-intro-copy"><div class="eyebrow">YOUR PERSONAL ASSISTANT</div><h2>Ask One</h2><p>Ask about your saved notes, files, tasks, projects and money.</p></div><span class="chat-context-pill"><span aria-hidden="true">●</span> Saved context</span></header>${!hasMessages?`<div class="chat-welcome">
 <div class="ask-welcome-heading"><p>What would you like to get done?</p><span>Ask in your own words. One can help plan, find and organize.</span></div>
+<section class="ask-example-section" aria-label="Example questions and answers">
+ <div class="ask-example-heading"><h3>See what you can ask</h3><span>Example conversations · Tap a question to try it</span></div>
+ <div class="ask-example-grid">
+  <button type="button" class="ask-example-card" data-question="What should I focus on today?">
+   <span class="ask-example-label">EXAMPLE · PLANNING</span><b class="ask-example-question">“What should I focus on today?”</b>
+   <span class="ask-example-answer"><strong>One can:</strong> Review your due and overdue tasks, then suggest a practical order for the day.</span>
+   <span class="ask-example-try">Try this question ↗</span>
+  </button>
+  <button type="button" class="ask-example-card" data-question="Find my saved rent agreement PDF">
+   <span class="ask-example-label">EXAMPLE · DOCUMENTS</span><b class="ask-example-question">“Find my saved rent agreement PDF.”</b>
+   <span class="ask-example-answer"><strong>One can:</strong> Search your saved documents and show matching files and available source details.</span>
+   <span class="ask-example-try">Try this question ↗</span>
+  </button>
+  <button type="button" class="ask-example-card" data-question="How much have I spent this month?">
+   <span class="ask-example-label">EXAMPLE · MONEY</span><b class="ask-example-question">“How much have I spent this month?”</b>
+   <span class="ask-example-answer"><strong>One can:</strong> Add up the expenses recorded for this month and summarize the main categories.</span>
+   <span class="ask-example-try">Try this question ↗</span>
+  </button>
+ </div>
+ <p class="ask-example-disclaimer">These are examples, not your account data. Answers depend on the information saved in your workspace.</p>
+</section>
 <section class="ask-prompt-group" aria-label="Create and organize"><h3>Take action</h3><div class="suggestions">
 <button class="suggestion" data-question="Create a task to finish my assignment tomorrow">＋ Create a task</button>
 <button class="suggestion" data-question="Remind me tomorrow at 9 AM to study">◷ Set a reminder</button>
