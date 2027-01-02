@@ -159,6 +159,7 @@ assert.match(naturalReminderQuery.answer,/saved reminders/i,'natural Hinglish re
 const hinglishMoneyReminder=commandWindow.OneCommands.executeCommand('Rahul ko 500 rupee diye Friday ko yaad dilana');
 assert.match(hinglishMoneyReminder.answer,/Reminder set: Rahul ko ₹500 diye/i,'Hinglish money follow-up should create a clear reminder title');
 assert.equal(commandData.tasks.at(-1).due,'2026-11-20','Friday follow-up should resolve to the next Friday');
+assert.equal(commandData.tasks.at(-1).repeatRule,'none','a single Friday reminder must not silently repeat every week');
 assert.equal(commandData.tasks.at(-1).reminderTime,'09:00','date-only reminder should use the existing default reminder time');
 commandData.tasks.length=0;
 const reminderQuery=commandWindow.OneCommands.executeCommand('reminder mai ky set hai batao');
