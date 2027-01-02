@@ -126,6 +126,10 @@ assert.ok(app.includes('function openUploadForm(){'), 'Upload must use the same 
 assert.ok(app.includes("'quick-add-upload':()=>openUploadForm()"), 'The Upload radial option must open the create upload screen.');
 assert.ok(app.includes("if(formType==='quickUpload')"), 'Upload form submission must process selected files.');
 assert.ok(app.includes('data-choice-name'), 'Choice controls must update their FormData values.');
+assert.ok(app.includes('Built for your personal projects'), 'Projects must explain that they are for personal projects.');
+assert.ok(app.includes('not a team collaboration or shared project-management tool'), 'Projects must not imply team collaboration.');
+assert.ok(app.includes('EXAMPLE PROJECT')&&app.includes('Nothing has been saved'), 'Empty Projects state must show a clearly labelled illustrative example, not fake saved data.');
+assert.ok(css.includes('.project-empty-start')&&css.includes('.project-purpose-card'), 'Personal Projects onboarding must have responsive styling.');
 assert.ok(css.includes('.create-form-screen'), 'Create form screen must have full-screen styling.');
 assert.ok(css.includes('.choice-options'), 'Category and priority chips must be styled.');
 
