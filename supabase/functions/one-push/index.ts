@@ -55,6 +55,59 @@ Deno.serve(async(req:Request)=>{
     const note=(workspace.workspace_data?.notes||[]).find((n:any)=>n.id===task.relatedNoteId),doc=(workspace.workspace_data?.documents||[]).find((d:any)=>d.id===task.relatedDocumentId),linked=note?" · Note: "+(note.title||"Saved note"):doc?" · Document: "+(doc.name||"Saved document"):"";
     const result=await sendToUser(workspace.user_id,{title:"One · Task reminder",body:task.title+" · Due "+occurrence+" at "+dueTime+linked,tag:key,url:"./?open=task&id="+encodeURIComponent(task.id)});sent+=result.sent;if(result.sent){await admin.from("one_push_deliveries").update({sent_at:new Date().toISOString(),last_error:null}).eq("id",claim.id);}else{await admin.from("one_push_deliveries").delete().eq("id",claim.id);}
    }}
+   // Shared Quick List item reminders: deliver to every current list member,
+   // even when One is closed. Repeating reminders advance their next due time.
+   const {data:quickItems,error:quickItemsError}=await admin.from("one_shared_quick_list_items")
+    .select("id,title,list_id,remind_at,remind_repeat,is_done")
+    .not("remind_at","is",null).eq("is_done",false).lte("remind_at",now.toISOString()).limit(500);
+   if(quickItemsError)throw quickItemsError;
+   const advanceQuickReminder=(value:Date,repeat:string)=>{
+    const next=new Date(value);
+    if(repeat==="daily")next.setUTCDate(next.getUTCDate()+1);
+    else if(repeat==="weekly")next.setUTCDate(next.getUTCDate()+7);
+    else if(repeat==="monthly"){
+     const day=next.getUTCDate();next.setUTCDate(1);next.setUTCMonth(next.getUTCMonth()+1);
+     next.setUTCDate(Math.min(day,new Date(Date.UTC(next.getUTCFullYear(),next.getUTCMonth()+1,0)).getUTCDate()));
+    }
+    return next;
+   };
+   for(const item of quickItems||[]){
+    const repeat=String(item.remind_repeat||"never"),anchor=new Date(item.remind_at);
+    if(!Number.isFinite(anchor.getTime()))continue;
+    let due=new Date(anchor),nextDue:Date|null=null;
+    if(repeat!=="never"){
+     if(!["daily","weekly","monthly"].includes(repeat))continue;
+     let guard=0;
+     while(due.getTime()<=now.getTime()&&guard++<1200){nextDue=advanceQuickReminder(due,repeat);if(nextDue.getTime()>now.getTime())break;due=nextDue;}
+     if(!nextDue||nextDue.getTime()<=now.getTime())continue;
+    }else if(due.getTime()>now.getTime())continue;
+    const {data:list,error:listError}=await admin.from("one_shared_quick_lists").select("id,title").eq("id",item.list_id).maybeSingle();
+    if(listError)throw listError;if(!list)continue;
+    const {data:members,error:membersError}=await admin.from("one_shared_quick_list_members").select("user_id").eq("list_id",item.list_id);
+    if(membersError)throw membersError;
+    const recipients=[...new Set((members||[]).map((member:any)=>String(member.user_id||"")).filter(Boolean))];
+    if(!recipients.length)continue;
+    const key="quick-list:"+item.id+":"+due.toISOString();
+    for(const recipient of recipients){
+     const {data:claim,error:claimError}=await admin.from("one_push_deliveries")
+      .insert({user_id:recipient,delivery_key:key,notification_type:"quick_list"})
+      .select("id").maybeSingle();
+     if(claimError?.code==="23505")continue;if(claimError)throw claimError;if(!claim)continue;
+     const result=await sendToUser(recipient,{
+      title:"One · Quick List reminder",
+      body:String(item.title||"List item")+" · "+String(list.title||"Shared list"),
+      tag:key,url:"./?open=quick-list&id="+encodeURIComponent(item.list_id)
+     });
+     sent+=result.sent;
+     if(result.sent)await admin.from("one_push_deliveries").update({sent_at:new Date().toISOString(),last_error:null}).eq("id",claim.id);
+     else await admin.from("one_push_deliveries").delete().eq("id",claim.id);
+    }
+    if(nextDue){
+     const advanced=await admin.from("one_shared_quick_list_items").update({remind_at:nextDue.toISOString()})
+      .eq("id",item.id).eq("remind_at",item.remind_at);
+     if(advanced.error)throw advanced.error;
+    }
+   }
    // Project deadlines and document expiries use per-record lead-day settings and an idempotency ledger.
    for(const workspace of workspaces||[]){
     const wd=workspace.workspace_data||{},projects=Array.isArray(wd.projects)?wd.projects:[],documents=Array.isArray(wd.documents)?wd.documents:[];
