@@ -10,8 +10,8 @@
   if(refreshing){queued=true;return} refreshing=true;
   try{
    const auth=await client.auth.getSession();if(auth.error)throw auth.error;user=auth.data?.session?.user||null;
-   const result=await client.rpc('one_get_shared_quick_list_by_token',{p_token:token});if(result.error)throw result.error;
-   const payload=result.data;
+   const result=await client.functions.invoke('shared-quick-list-view',{body:{token}});if(result.error)throw result.error;
+   const payload=result.data?.data||null;
    if(!payload?.list){root.innerHTML='<div class="quick-share-empty"><h1>This link is unavailable</h1><p>It may have been revoked by its owner or copied incorrectly.</p><a href="/">Open One</a></div>';if(channel){await client.removeChannel(channel);channel=null}return}
    listId=payload.list.id;
    const member=user?await client.from('one_shared_quick_list_members').select('role').eq('list_id',listId).eq('user_id',user.id).maybeSingle():{data:null,error:null};
