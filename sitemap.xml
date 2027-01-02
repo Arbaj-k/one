@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://onebuddy.cv/</loc></url>
-  <url><loc>https://onebuddy.cv/about.html</loc></url>
-  <url><loc>https://onebuddy.cv/sitemap.html</loc></url>
-  <url><loc>https://onebuddy.cv/privacy.html</loc></url>
-  <url><loc>https://onebuddy.cv/terms.html</loc></url>
+  <url><loc>https://onebuddy.cv/about/</loc></url>
+  <url><loc>https://onebuddy.cv/sitemap/</loc></url>
+  <url><loc>https://onebuddy.cv/privacy/</loc></url>
+  <url><loc>https://onebuddy.cv/terms/</loc></url>
   <url><loc>https://onebuddy.cv/features/ai-task-manager/</loc></url>
   <url><loc>https://onebuddy.cv/features/notes-and-memory/</loc></url>
   <url><loc>https://onebuddy.cv/features/expense-tracker/</loc></url>
