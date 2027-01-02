@@ -35,12 +35,17 @@
   async function load() {
     if (loading) { rerun = true; return; }
     loading = true;
+    cards.setAttribute('aria-busy', 'true');
+    if (!cards.querySelector('.quick-list-card')) {
+      cards.innerHTML = '<div class="quick-list-loading" role="status" aria-live="polite"><span class="quick-list-spinner" aria-hidden="true"></span><div><b>Getting your lists ready</b><p>Checking your account and shared items…</p></div><div class="quick-list-skeleton"><i></i><i></i><i></i></div></div>';
+    }
     try {
       const auth = await client.auth.getSession();
       if (auth.error) throw auth.error;
       user = auth.data?.session?.user || null;
       await resetChannels();
       if (!user) {
+        cards.removeAttribute('aria-busy');
         cards.innerHTML = '<div class="quick-list-empty"><h3>Your shared lists live here</h3><p>Sign in to create a list or join one from a shared link.</p><button class="btn primary" type="button" data-quick-signin>Sign in</button></div>';
         return;
       }
@@ -48,6 +53,7 @@
       if (result.error) throw result.error;
       const lists = result.data || [];
       if (!lists.length) {
+        cards.removeAttribute('aria-busy');
         cards.innerHTML = '<div class="quick-list-empty"><h3>Start with one simple list</h3><p>Create a grocery, home or trip list, then share its link with your people.</p></div>';
         return;
       }
@@ -101,8 +107,10 @@
         return '<article class="quick-list-card" data-quick-card="' + list.id + '"><header><div><span class="eyebrow">QUICK LIST</span><h3>' + esc(list.title) + '</h3><small>' + items.filter(x => x.is_done).length + ' of ' + items.length + ' done</small></div>' + (isOwner ? '<div class="quick-list-owner-actions"><button type="button" class="btn small" data-quick-share="' + list.id + '">Share link</button><button type="button" class="btn small" data-quick-revoke="' + list.id + '">Revoke link</button></div>' : '<span class="quick-list-member-label">Shared with you</span>') + '</header>' + (isOwner ? '<label class="quick-list-reset">Auto-reset <select data-quick-reset="' + list.id + '" aria-label="Automatic reset schedule"><option value="never"' + ((list.reset_frequency || 'never') === 'never' ? ' selected' : '') + '>Off</option><option value="daily"' + (list.reset_frequency === 'daily' ? ' selected' : '') + '>Daily</option><option value="weekly"' + (list.reset_frequency === 'weekly' ? ' selected' : '') + '>Weekly</option><option value="monthly"' + (list.reset_frequency === 'monthly' ? ' selected' : '') + '>Monthly</option></select></label>' : '') + '<form class="quick-list-add" data-quick-add="' + list.id + '"><input name="title" maxlength="180" placeholder="Add an item…" aria-label="Add item to ' + esc(list.title) + '" required><input name="category" maxlength="40" placeholder="Group (optional)" aria-label="Item group"><input name="remind_at" type="datetime-local" aria-label="Reminder date and time" title="Optional reminder"><select name="remind_repeat" aria-label="Repeat reminder"><option value="never">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><button type="submit" aria-label="Add item">＋</button></form><div class="quick-list-items">' + (groups || '<p class="quick-list-empty-line">Your list is empty. Add the first item above.</p>') + '</div><details class="quick-list-history"><summary>Activity history</summary><ul>' + activityHtml + '</ul></details><div class="quick-list-share-result" data-quick-share-result="' + list.id + '" hidden></div></article>';
       }));
       cards.innerHTML = rendered.join('');
+      cards.removeAttribute('aria-busy');
     } catch (error) {
       // Keep the last successful list visible during transient refresh failures.
+      cards.removeAttribute('aria-busy');
       const message = error?.message || 'Please try again.';
       if (!cards.querySelector('.quick-list-card')) {
         cards.innerHTML = '<div class="collab-error"><b>Quick Lists could not load.</b><p>' + esc(message) + '</p><button type="button" class="btn small" data-quick-retry>Try again</button></div>';
