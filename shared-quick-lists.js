@@ -249,6 +249,9 @@
   load();
   client.auth.onAuthStateChange((event, session) => { if (['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event)) queueMicrotask(() => { user = session?.user || null; load(); }); });
   }
+  // The route module is loaded before the collaboration page HTML exists.
+  // Expose an explicit mount hook so app.js can initialise it after rendering.
+  window.OneQuickListsMount = mount;
   window.addEventListener('one:page-rendered', mount);
   if (document.readyState !== 'loading') mount();
   else document.addEventListener('DOMContentLoaded', mount);
