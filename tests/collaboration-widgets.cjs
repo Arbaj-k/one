@@ -33,6 +33,8 @@ assert.ok(migration.includes("extensions.digest") && migration.includes("token_h
 const rlsWrites=fs.readFileSync('supabase/migrations/20270102183000_use_rls_for_quick_list_management.sql','utf8');
 assert.ok(rlsWrites.includes("one_shared_quick_lists_owner_insert") && rlsWrites.includes("one_shared_quick_list_links_owner_update"), 'List creation and revocation must be owner-scoped by RLS');
 assert.ok(rlsWrites.includes("drop function if exists public.one_join_shared_quick_list_by_token"), 'Link redemption must not be exposed as a SECURITY DEFINER RPC');
+const ownerBootstrap=fs.readFileSync('supabase/migrations/20270102184000_allow_owner_read_before_membership.sql','utf8');
+assert.ok(ownerBootstrap.includes('created_by=(select auth.uid())'), 'Owners must be able to read a newly created list before inserting their membership');
 assert.ok(migration.includes("enable row level security") && migration.includes("supabase_realtime"), 'Quick Lists must use RLS and Realtime publication');
 assert.ok(!/user_workspaces|one_user_documents|vault|money/i.test(migration), 'Quick Lists must not expose personal workspace, Vault or Money data');
 const publicPage=fs.readFileSync('shared-list/index.html','utf8');
