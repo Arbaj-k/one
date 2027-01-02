@@ -131,7 +131,7 @@
         if(location.search||location.hash)history.replaceState({},document.title,location.pathname);
       }else if(callbackError){
         open();
-        status(decodeURIComponent(callbackError.replace(/\\+/g,' ')),true);
+        status(callbackError,true);
       }else if(params.get('auth')==='login')open();
     }catch(err){
       console.warn('Authentication bootstrap failed:',err?.message||'unknown error');
