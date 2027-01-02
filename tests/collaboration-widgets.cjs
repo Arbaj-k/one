@@ -30,6 +30,8 @@ assert.ok(app.includes("shared-quick-lists.js?v=20270102-live-lists3"), 'Quick L
 assert.ok(quickLists.includes("one_shared_quick_lists") && quickLists.includes("one_shared_quick_list_links"), 'Quick Lists must support RLS-scoped list and link creation');
 assert.ok(quickLists.includes("postgres_changes") && quickLists.includes("one_shared_quick_list_items"), 'Quick Lists must subscribe to live item changes');
 assert.ok(quickLists.includes("one_shared_quick_list_activity") && quickLists.includes("Activity history"), 'Quick Lists must show recent member activity');
+assert.ok(quickLists.includes("data-quick-expense") && quickLists.includes("OneAddExpenseFromSharedList"), 'Completed Quick List items must offer an explicit Money action');
+assert.ok(app.includes("OneAddExpenseFromSharedList") && app.includes("sharedQuickListItemId") && app.includes("source:'shared_quick_list'"), 'Shared list expenses must be saved into the existing One Money workspace and deduplicated');
 const activityMigration=fs.readFileSync('supabase/migrations/20270102190000_shared_quick_list_activity_history.sql','utf8');
 assert.ok(activityMigration.includes('one_shared_quick_list_activity_log') && activityMigration.includes('item_checked') && activityMigration.includes('item_removed'), 'Quick List item changes must be recorded automatically');
 assert.ok(activityMigration.includes('one_shared_quick_list_activity_member_read') && activityMigration.includes('enable row level security'), 'Activity history must be readable only by list members');
