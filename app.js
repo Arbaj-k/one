@@ -71,11 +71,11 @@ const oneRouteModuleAssets={
  collaboration:[['collaboration.js?v=20261229-shared-checkin1','__oneCollaborationLoaded']],
  profile:[['profile.js','__oneProfileLoaded']],
  analytics:[['analytics.js','__oneAnalyticsLoaded']],
- expenses:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
- spending:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
- income:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
- udhaar:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
- loans:[['loan-sharing.js?v=20261224-udhaar-ledger2','__oneLoanSharingLoaded']],
+ expenses:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
+ spending:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
+ income:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
+ udhaar:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
+ loans:[['loan-sharing.js?v=20270102-english-loans1','__oneLoanSharingLoaded']],
  habits:[['habits.js?v=20270102-habit-copy1','__oneHabitsLoaded']],
  weekly:[['habits.js?v=20270102-habit-copy1','__oneHabitsLoaded']],
  engagement:[['engagement.js?v=20261229-focus-overdue1','__oneEngagementLoaded']]
@@ -1250,7 +1250,7 @@ function overview(){
    <footer><span>${limit?money(Math.max(0,limit-spend))+' left in '+money(limit)+' budget':'No monthly budget set'}</span><button type="button" data-page="expenses">Money details ↗</button></footer>
    ${safe!==null?'<p class="today-safe-spend">Safe to spend: <b>'+money(safe)+'</b> <small>after unpaid bills</small></p>':''}
   </section>
-  ${followups.length?`<section class="today-card today-followups"><header><h2>Loans & Repayments & repayments</h2><span>${followups.length}</span></header>${followMarkup}<button type="button" class="today-view-all" data-action="go-udhaar">Open Loans & Repayments →</button></section>`:""}
+  ${followups.length?`<section class="today-card today-followups"><header><h2>Loans & repayments</h2><span>${followups.length}</span></header>${followMarkup}<button type="button" class="today-view-all" data-action="go-udhaar">Open Loans & Repayments →</button></section>`:""}
   <section class="today-weekly-review"><div><b>Habits</b><small class="today-habits-count">· ${(data.habits||[]).filter(h=>habitDateKeys(h).includes(today())).length}/${(data.habits||[]).length} done</small></div><button type="button" data-page="habits">Check in →</button></section>
   <section class="today-card today-student-tools" aria-label="Student planner">
    <header><div><h2>Student planner</h2><p>Keep exams, assignments and pocket money in view.</p></div><span class="today-recap-spark" aria-hidden="true">✎</span></header>
@@ -3399,7 +3399,7 @@ async function chatActionIntent(question){
   const parsedDate=m=>{if(!m)return '';const month=monthMap[m[2].slice(0,3).toLowerCase()],year=Number(m[3]||new Date().getFullYear()),day=Number(m[1]),d=new Date(year,month,day);return d.getFullYear()===year&&d.getMonth()===month&&d.getDate()===day?year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'):''};
   const transactionDate=parsedDate(dateMatches[0])||today(),dueDate=parsedDate(dateMatches[1])||'',isLoan=udhaarCommand;
   const kind=isLoan?(/\b(?:borrowed|borrow|liya|liye)\b/i.test(lower)?'borrowed':/\b(?:returned|return|repaid|repayment|paid back|wapas)\b/i.test(lower)?'lent_repayment':/\bpaid\b/i.test(lower)?'borrowed_repayment':'lent'):explicitIncomeCommand?'income':'expense';
-  if(isLoan&&!person)return {answer:'Loans & Repayments record ke liye person ka naam bhi chahiye. Example: “Raj ko ₹500 udhaar diye”. Koi record save nahi hua.',sources:['Money & Loans']};
+  if(isLoan&&!person)return {answer:'Please add the person's name to this loan record. Example: “Raj ko ₹500 udhaar diye”. Koi record save nahi hua.',sources:['Money & Loans']};
   if(!Number.isFinite(amount)||amount<=0)return {answer:'Amount valid nahi hai. Example: expense add 50 rupee. Koi record save nahi hua.',sources:['Money & Loans']};
   let category=kind==='income'?'Income':'Other';
   if(kind==='expense'&&/food|biryani|lunch|dinner|breakfast|khana|khaye|khaya|ate|grocery|groceries/i.test(lower))category='Food';
@@ -3409,7 +3409,7 @@ async function chatActionIntent(question){
   const duplicate=(data.expenses||[]).find(e=>e.kind===kind&&Number(e.amount)===amount&&e.date===transactionDate&&String(e.person||'').toLowerCase()===String(person||'').toLowerCase()&&String(e.description||'').toLowerCase()===description.toLowerCase());
   if(duplicate)return {answer:'Yeh record pehle se saved hai: '+fmtMoney(amount)+' · '+description+'. Duplicate nahi banaya.',sources:['Money & Loans']};
   const record={id:uid(),description,person:person||'',amount:String(amount),category,date:transactionDate,dueDate,kind,updated:Date.now(),created:Date.now()};
-  pendingAction={type:'create-record',collection:'expenses',record,source:'Money & Loans',page:'expenses',moneyTab:isLoan?'udhaar':'spending',expenseMonth:transactionDate.slice(0,7),successMessage:(isLoan?'Money & Loans mein saved: ':'Expense saved: ')+fmtMoney(amount)+' · '+description+(dueDate?' · due '+dateFmt(dueDate):'')+'. Record verify kar liya hai.',requestedAt:Date.now()};
+  pendingAction={type:'create-record',collection:'expenses',record,source:'Money & Loans',page:'expenses',moneyTab:isLoan?'udhaar':'spending',expenseMonth:transactionDate.slice(0,7),successMessage:(isLoan?'Loan saved: ':'Expense saved: ')+fmtMoney(amount)+' · '+description+(dueDate?' · due '+dateFmt(dueDate):'')+'. Record verify kar liya hai.',requestedAt:Date.now()};
   return {answer:isLoan?'Please confirm this money record: '+fmtMoney(amount)+' · '+description+(dueDate?' · due '+dateFmt(dueDate):'')+'. Reply YES to save or NO to cancel. Abhi koi record add nahi hua.':'Please confirm expense/income: '+fmtMoney(amount)+' · '+description+'. Reply YES to save or NO to cancel. Abhi koi record add nahi hua.',sources:['Money & Loans']};
  }
  const noteReminderIntent=/\b(?:is|iss|us|uss|ye|this|that)\s+(?:note|notes)\s+(?:ka|ki|ke)?\s*(?:reminder|yaad)\b|\b(?:is|iss|us|uss|iska|uska|in notes? ka|note ka|note ki)\s+(?:reminder|yaad|laga do|set karo|set kar do)\b|\b(?:remind me|yaad dilana|yaad dila do)\s+(?:about|for|from)\s+(?:my\s+)?notes?\b/i.test(lower);
@@ -4136,7 +4136,7 @@ window.handleStudentBrainVoiceCommand = function(raw) {
   person.interactions.push({id:uid(),date:structuredCapture.transactionDate,summary:structuredCapture.text,source:'voice'});
   data.expenses.push(expense);if(task)data.tasks.push(task);data.notes.push(note);
   persist();page='expenses';window.moneyTab='udhaar';render();
-  const done='Saved structured capture: '+money(structuredCapture.amount)+' udhaar for '+structuredCapture.person+(structuredCapture.dueDate?', return due '+dateFmt(structuredCapture.dueDate):'')+(task?'; follow-up task and note saved.':'; note saved.');
+  const done='Saved structured capture: '+money(structuredCapture.amount)+' loan for '+structuredCapture.person+(structuredCapture.dueDate?', return due '+dateFmt(structuredCapture.dueDate):'')+(task?'; follow-up task and note saved.':'; note saved.');
   toast('Voice capture saved to One');const s=document.querySelector('#voice-status');if(s)s.textContent=done;speakVoiceConfirmation(done);return true;
  }
  const localDateString=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -4162,7 +4162,7 @@ window.handleStudentBrainVoiceCommand = function(raw) {
  const moneyIntent=amount!==null&&/rupee|rs\.?|₹|udhaar|lend|lent|borrow|paid|spent|kharch|diye|diya|wapas|return|expense|lunch|food|रुपये|रुपए/i.test(lower);
  if(moneyIntent){
   let category='Other',kind='expense';
-  if(/udhaar|lend|lent|diye|diya|gave/i.test(lower)){category='Lent / Loans & Repayments';kind='lent'}
+  if(/udhaar|lend|lent|diye|diya|gave/i.test(lower)){category='Lent / Loan';kind='lent'}
   else if(/wapas|return|repay|repaid/i.test(lower)){category='Loans & Repayments returned';kind='repayment'}
   else if(/food|lunch|dinner|breakfast|khana/i.test(lower))category='Food';
   else if(/travel|bus|cab|auto/i.test(lower))category='Travel';
