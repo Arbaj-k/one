@@ -51,6 +51,8 @@ jobs:
         run: node tests/performance-budget.cjs
       - name: Run Ask One undo safety guardrails
         run: node tests/ask-one-undo-safety.cjs
+      - name: Run Ask One natural-language command cases
+        run: node tests/ask-one-command-cases.mjs
       - name: Run unified authentication guardrails
         run: node tests/auth-guardrails.cjs
       - name: Run P0 core reliability guardrails
