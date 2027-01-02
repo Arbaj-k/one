@@ -32,7 +32,7 @@ assert.ok(!files.home.includes('seo-home-intro'),'removed homepage SEO intro mus
 assert.ok(!files.home.includes('money-split-bill'),'removed homepage feature links must not return');
 assert.match(files.home,/"@type":"FAQPage"/);
 assert.match(files.home,/personal AI assistant/i);
-assert.ok(files.about.includes('rel="canonical" href="'+base+'about.html"'));
+assert.ok(files.about.includes('rel="canonical" href="'+base+'about/"'));
 for (const [key,slug] of [['ai','personal-ai-assistant'],['projects','project-organizer'],['documents','document-organizer']]) {
  assert.match(files[key],/<title>[^<]+<\/title>/,key+' title');
  assert.match(files[key],/name="description"/,key+' description');
@@ -41,8 +41,8 @@ for (const [key,slug] of [['ai','personal-ai-assistant'],['projects','project-or
  assert.ok(files.sitemap.includes(base+'features/'+slug+'/'),'missing '+slug+' in sitemap');
  assert.ok(files.llms.includes(base+'features/'+slug+'/'),'missing '+slug+' in llms.txt');
 }
-assert.ok(files.terms.includes('rel="canonical" href="'+base+'terms.html"'));
-assert.ok(files.privacy.includes('rel="canonical" href="'+base+'privacy.html"'));
+assert.ok(files.terms.includes('rel="canonical" href="'+base+'terms/"'));
+assert.ok(files.privacy.includes('rel="canonical" href="'+base+'privacy/"'));
 assert.match(files.privacy,/<h1>Privacy Policy<\/h1>/);
 assert.ok(files.privacy.includes('Google Gemini'));
 assert.ok(files.privacy.includes('Google Analytics 4'));
@@ -82,7 +82,7 @@ for (const [key,slug] of [['dailyGuide','daily-planning-system'],['notesGuide','
 }
 assert.ok(files.guides.includes('daily-planning-system/'));
 assert.ok(files.sitemap.includes(base+'guides/'));
-for (const path of ['', 'about.html', 'features/ai-task-manager/', 'features/notes-and-memory/', 'features/expense-tracker/', 'features/personal-ai-assistant/', 'features/project-organizer/', 'features/document-organizer/', 'guides/', 'guides/daily-planning-system/', 'guides/personal-knowledge-management/', 'guides/expense-tracking-basics/', 'terms.html']) {
+for (const path of ['', 'about/', 'features/ai-task-manager/', 'features/notes-and-memory/', 'features/expense-tracker/', 'features/personal-ai-assistant/', 'features/project-organizer/', 'features/document-organizer/', 'guides/', 'guides/daily-planning-system/', 'guides/personal-knowledge-management/', 'guides/expense-tracking-basics/', 'terms/']) {
  assert.ok(files.sitemap.includes('<loc>'+base+path+'</loc>'),'missing sitemap URL '+path);
 }
 
