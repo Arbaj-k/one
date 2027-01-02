@@ -129,17 +129,7 @@ object OneApi {
         }
 
     suspend fun addQuickNote(context: Context, title: String, content: String) {
-        var access = prefs(context).getString("access_token", null)
-            ?: throw IllegalStateException("Sign in with Google to One first.")
-        val now = System.currentTimeMillis()
-        val note = JSONObject().put("id", "android-" + UUID.randomUUID())
-            .put("title", title.ifBlank { "Quick note" }).put("content", content)
-            .put("subject", "Quick note").put("tags", "quick capture").put("created", now).put("updated", now)
-        try { request("/rest/v1/rpc/add_workspace_note", "POST", access, JSONObject().put("note", note)) }
-        catch (error: IllegalStateException) {
-            if (!error.message.orEmpty().contains("401")) throw error
-            access = freshToken(context)
-            request("/rest/v1/rpc/add_workspace_note", "POST", access, JSONObject().put("note", note))
-        }
+        if (!hasSession(context)) throw IllegalStateException("Sign in with Google to One first.")
+        WidgetData.addNote(context, title, content)
     }
 }
