@@ -29,12 +29,12 @@ One is presented in English for a global audience. The public website does not c
 ## Public pages
 
 - [Home](https://onebuddy.cv/): Product overview and main workspace.
-- [About One](https://onebuddy.cv/about.html): Product purpose, current status and data notes.
+- [About One](https://onebuddy.cv/about/): Product purpose, current status and data notes.
 - [AI task manager and daily planner](https://onebuddy.cv/features/ai-task-manager/): Task organization and planning.
 - [Notes and personal knowledge](https://onebuddy.cv/features/notes-and-memory/): Notes, ideas and reference information.
 - [Expense tracker and money manager](https://onebuddy.cv/features/expense-tracker/): Personal spending and informal lending records.
-- [Privacy Policy](https://onebuddy.cv/privacy.html): Data flows, connected services, analytics and user choices.
-- [Terms and conditions](https://onebuddy.cv/terms.html): Terms for using the app.
+- [Privacy Policy](https://onebuddy.cv/privacy/): Data flows, connected services, analytics and user choices.
+- [Terms and conditions](https://onebuddy.cv/terms/): Terms for using the app.
 
 - [Personal AI assistant](https://onebuddy.cv/features/personal-ai-assistant/): Overview of One's personal assistant workspace.
 - [Project organizer](https://onebuddy.cv/features/project-organizer/): Personal project organization with tasks and notes.
@@ -66,5 +66,5 @@ These are independent editorial comparisons. One is an evolving MVP; review prod
 ## Transparency and source
 
 - [Public source repository](https://github.com/Arbaj-k/one): implementation, release history and project changes.
-- [Privacy Policy](https://onebuddy.cv/privacy.html): current known data handling and third-party service flows.
+- [Privacy Policy](https://onebuddy.cv/privacy/): current known data handling and third-party service flows.
 - Product statements describe an evolving MVP. Do not infer features, guarantees, certifications, reviews, pricing or regional availability that are not explicitly documented.
