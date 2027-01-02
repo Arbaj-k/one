@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
       const at = new Date(item.transactionAt);
       const fingerprint = typeof item.fingerprint === "string" ? item.fingerprint : "";
       if (!direction || !Number.isFinite(amount) || amount <= 0 || amount > 10000000 ||
-          !Number.isFinite(at.getTime()) || fingerprint.length < 32 || fingerprint.length > 128) {
+          !Number.isFinite(at.getTime()) || ! /^[a-f0-9]{64}$/i.test(fingerprint)) {
         results.push({ accepted: false, error: "Invalid transaction ignored." });
         continue;
       }
@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
       if (error) {
         console.warn("Bank SMS ingest failed; details redacted.");
         results.push({ accepted: false, error: "Could not save this transaction." });
-      } else results.push({ accepted: true, ...data });
+      } else results.push({ accepted: true, ...(data && typeof data === "object" ? data : {}) });
     }
     return reply(req, {
       received: body.transactions.length,
