@@ -404,7 +404,7 @@ assert.ok(loanSharing.includes('function loanTracker(){'), 'Udhaar tracker must 
 assert.ok(app.includes("udhaar:()=>{window.moneyTab='udhaar';return expenses()}"), 'Udhaar route must open the Udhaar section inside Money Spending.');
 assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Legacy loan route must open the same Udhaar section.');
 assert.ok(app.includes("loans:()=>{window.moneyTab='udhaar';return expenses()}"), 'Legacy loan links must redirect into Money Spending.');
-assert.ok(app.includes("field('Due date (udhaar)','dueDate'"), 'Udhaar entries must support due dates.');
+assert.ok(app.includes("field('Loan due date','dueDate'"), 'Loan entries must support due dates.');
 assert.ok(app.includes("'loan-repayment':()=>"), 'Loan tracker must support repayment entry.');
 assert.ok(loanSharing.includes('window.loanPersonFilter'), 'Loan history must be filterable by person.');
 assert.ok(html.includes('data-page="expenses"') && !html.includes('data-page="loans"'), 'Money Spending must be accessible from the unified workspace navigation without a duplicate Loans page.');
