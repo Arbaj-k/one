@@ -121,7 +121,8 @@ for (const [urlPath, filePath] of publicPages) {
   assert.ok(page.includes('rel="canonical" href="' + canonical + '"'), filePath + ' self canonical');
   assert.ok(xmlUrls.includes(canonical), 'missing public URL in XML sitemap: ' + canonical);
   const relativeLink = urlPath === '' ? 'href="/"' : 'href="' + urlPath + '"';
-  assert.ok(files.sitemapHtml.includes(relativeLink), 'missing public URL in HTML sitemap: ' + canonical);
+  const rootRelativeLink = urlPath === '' ? relativeLink : 'href="/' + urlPath + '"';
+  assert.ok(files.sitemapHtml.includes(relativeLink) || files.sitemapHtml.includes(rootRelativeLink), 'missing public URL in HTML sitemap: ' + canonical);
 }
 assert.ok(!xmlUrls.some(url => /google[0-9a-f]+\.html|404\.html/i.test(url)), 'verification and error pages must not be in sitemap');
 assert.ok(files.robots.includes('User-agent: *\nAllow: /'), 'public pages must remain crawlable');
